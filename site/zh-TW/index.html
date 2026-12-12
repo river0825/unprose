@@ -176,7 +176,7 @@
           <a class="frame" href="../assets/workflow.webp"><img src="../assets/workflow.webp" width="1800" height="755" loading="lazy" alt="Issue triage 的 workflow board：trigger、fetch、由 @triager 執行的 AI step triage、route gate、ask-reporter、confirm 和 park。右側 Inspector 顯示 triage step 的 agent、model、prompt、input、output 和限制。"></a>
         </article>
       </div>
-      <p class="note">在 Claude Code 輸入 <code>/unprose:</code> 就能開始：<code>/unprose:eventstorm</code>、<code>/unprose:domain-story</code>、<code>/unprose:storymap</code>、<code>/unprose:kanban</code>、<code>/unprose:mockup</code>、<code>/unprose:wireframe</code>，或用 <code>/unprose:help</code> 找出適合的那一個。Codex 和其他 MCP agent 會以 MCP prompts 取得同樣的功能。User journey 也是支援的圖之一。</p>
+      <p class="note">裝了 Claude Code plugin 後，輸入 <code>/unprose:</code> 就能開始：<code>/unprose:eventstorm</code>、<code>/unprose:domain-story</code>、<code>/unprose:storymap</code>、<code>/unprose:kanban</code>、<code>/unprose:mockup</code>、<code>/unprose:wireframe</code>，或用 <code>/unprose:help</code> 找出適合的那一個。Codex 和其他 MCP agent 會以 MCP prompts 取得同樣的功能。User journey 也是支援的圖之一。</p>
     </div>
   </section>
 
@@ -212,27 +212,32 @@
     <div class="wrap">
       <div class="section-head">
         <h2 id="start-title">五分鐘就能開始。</h2>
-        <p>需要 Node.js 20 以上和 git。不用 <code>npm install</code>：repo 已附可直接執行的 build。</p>
+        <p>需要 Node.js 20 以上和 git。不用 <code>npm install</code>：下載後就能直接執行。下面的方式選一種就好。</p>
       </div>
       <div class="start">
         <article class="card main">
-          <h3>Claude Code</h3>
+          <h3>Claude Code plugin <span class="pick">建議</span></h3>
+          <p>不用 clone。打開終端機，在哪個資料夾都可以，執行：</p>
+          <div class="code"><pre><code>claude plugin marketplace add river0825/unprose
+claude plugin install unprose@unprose</code></pre></div>
+          <p>接著在任何專案打開 Claude Code，跟它說：<em>「在 Unprose 上畫一張我們註冊流程的 EventStorming。」</em>不知道從哪裡開始？輸入 <code>/unprose:help</code>。Plugin 會幫你在 <code>http://localhost:4400</code> 啟動 canvas，更新後也會自動重啟。</p>
+          <p>已經在 Claude Code 裡？先輸入 <code>/plugin marketplace add river0825/unprose</code>，再輸入 <code>/plugin install unprose@unprose</code>，一次一行，最後執行 <code>/reload-plugins</code>。</p>
+        </article>
+        <article class="card">
+          <h3>Claude Code（手動安裝）</h3>
           <p>Clone 下來並啟動 canvas，board 會開在 <code>http://localhost:4400</code>。</p>
           <div class="code"><pre><code>git clone https://github.com/river0825/unprose &amp;&amp; cd unprose
 node scripts/canvas.mjs</code></pre></div>
-          <p>讓它繼續跑著。在另一個終端機把 Claude Code 連到 board：</p>
-          <div class="code"><pre><code>claude mcp add unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"</code></pre></div>
-          <p>接著在任何專案打開 Claude Code，問它：<em>「在 Unprose 上畫一張我們註冊流程的 EventStorming。」</em>不知道從哪裡開始？輸入 <code>/unprose:help</code>。</p>
-        </article>
-        <article class="card">
-          <h3>Claude Code plugin <small>會一併加入 skill 和 /unprose: 指令</small></h3>
-          <div class="code"><pre><code>/plugin marketplace add river0825/unprose
-/plugin install unprose@unprose</code></pre></div>
-          <p>每次開始 session 時，它會在 <code>localhost:4400</code> 啟動 canvas；更新後會用新版本重啟。</p>
+          <p>讓它繼續跑著。<strong>在同一個 <code>unprose</code> 資料夾</strong>打開第二個終端機，把 Claude Code 連到 board：</p>
+          <div class="code"><pre><code>claude mcp add --scope user unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"</code></pre></div>
+          <p><code>--scope user</code> 讓你的每個專案都能用。接著在任何專案打開 Claude Code，問它：<em>「Unprose 能做什麼？」</em><code>/unprose:</code> 開頭的指令只有 plugin 才有。</p>
         </article>
         <article class="card">
           <h3>Codex 與其他 MCP client</h3>
-          <p>把 stdio server 加到 <code>~/.codex/config.toml</code>，並把 <code>AGENTS.md</code> 複製到你的專案：</p>
+          <p>Clone Unprose、啟動 canvas，並讓它繼續跑著：</p>
+          <div class="code"><pre><code>git clone https://github.com/river0825/unprose &amp;&amp; cd unprose
+node scripts/canvas.mjs</code></pre></div>
+          <p>把 server 加到 <code>~/.codex/config.toml</code>，並把 <code>AGENTS.md</code> 複製到你的專案。把 <code>/path/to/unprose</code> 換成你的 <code>unprose</code> 資料夾的完整路徑（在資料夾裡執行 <code>pwd</code> 就會顯示）：</p>
           <div class="code"><pre><code>[mcp_servers.unprose]
 command = "node"
 args = ["/path/to/unprose/scripts/mcp.mjs"]

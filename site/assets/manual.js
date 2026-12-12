@@ -66,9 +66,15 @@
         remember(t)
       })
     })
-    window.addEventListener('hashchange', function () {
+    function openFromHash() {
       var t = fromHash()
       if (t) { select(t, false); picker.scrollIntoView() }
+    }
+    window.addEventListener('hashchange', openFromHash)
+    // A second click on the same link changes no hash, so no hashchange comes.
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]')
+      if (a && a.getAttribute('href') === location.hash) openFromHash()
     })
   })
 })()

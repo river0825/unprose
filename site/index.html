@@ -176,7 +176,7 @@
           <a class="frame" href="assets/workflow.webp"><img src="assets/workflow.webp" width="1800" height="755" loading="lazy" alt="Workflow board for issue triage: trigger, fetch, the AI step triage run by @triager, a route gate, ask-reporter, confirm and park steps. The Inspector on the right shows the triage step: its agent, model, prompt, input, output outcomes and limits."></a>
         </article>
       </div>
-      <p class="note">In Claude Code, type <code>/unprose:</code> to start one: <code>/unprose:eventstorm</code>, <code>/unprose:domain-story</code>, <code>/unprose:storymap</code>, <code>/unprose:kanban</code>, <code>/unprose:mockup</code>, <code>/unprose:wireframe</code>, or <code>/unprose:help</code> for the one that fits. Codex and other MCP agents get the same as MCP prompts. User journeys are a diagram kind as well.</p>
+      <p class="note">With the Claude Code plugin, type <code>/unprose:</code> to start one: <code>/unprose:eventstorm</code>, <code>/unprose:domain-story</code>, <code>/unprose:storymap</code>, <code>/unprose:kanban</code>, <code>/unprose:mockup</code>, <code>/unprose:wireframe</code>, or <code>/unprose:help</code> for the one that fits. Codex and other MCP agents get the same as MCP prompts. User journeys are a diagram kind as well.</p>
     </div>
   </section>
 
@@ -212,27 +212,32 @@
     <div class="wrap">
       <div class="section-head">
         <h2 id="start-title">Get started in five minutes.</h2>
-        <p>You need Node.js 20 or later and git. No <code>npm install</code>: the repository ships a ready-to-run build.</p>
+        <p>You need Node.js 20 or later and git. No <code>npm install</code>: it ships ready to run. Pick one of these ways.</p>
       </div>
       <div class="start">
         <article class="card main">
-          <h3>Claude Code</h3>
+          <h3>Claude Code plugin <span class="pick">Recommended</span></h3>
+          <p>No clone needed. In a terminal, in any folder:</p>
+          <div class="code"><pre><code>claude plugin marketplace add river0825/unprose
+claude plugin install unprose@unprose</code></pre></div>
+          <p>Then open Claude Code in any project and ask: <em>"Draw an EventStorming of our signup flow in Unprose."</em> Not sure what to ask? Type <code>/unprose:help</code>. The plugin starts the canvas on <code>http://localhost:4400</code> for you, and restarts it after an update.</p>
+          <p>Already inside Claude Code? Type <code>/plugin marketplace add river0825/unprose</code>, then <code>/plugin install unprose@unprose</code>, one at a time, then <code>/reload-plugins</code>.</p>
+        </article>
+        <article class="card">
+          <h3>Claude Code, by hand</h3>
           <p>Clone it and start the canvas. The board opens at <code>http://localhost:4400</code>.</p>
           <div class="code"><pre><code>git clone https://github.com/river0825/unprose &amp;&amp; cd unprose
 node scripts/canvas.mjs</code></pre></div>
-          <p>Keep that running. In a second terminal, connect Claude Code to the board:</p>
-          <div class="code"><pre><code>claude mcp add unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"</code></pre></div>
-          <p>Then open Claude Code in any project and ask: <em>"Draw an EventStorming of our signup flow in Unprose."</em> Not sure what to ask? Type <code>/unprose:help</code>.</p>
-        </article>
-        <article class="card">
-          <h3>Claude Code plugin <small>adds the skill and the /unprose: commands</small></h3>
-          <div class="code"><pre><code>/plugin marketplace add river0825/unprose
-/plugin install unprose@unprose</code></pre></div>
-          <p>It starts a canvas on <code>localhost:4400</code> at the beginning of each session, and restarts it on the new version after an update.</p>
+          <p>Keep that running. Open a second terminal <strong>in the same <code>unprose</code> folder</strong> and connect Claude Code to the board:</p>
+          <div class="code"><pre><code>claude mcp add --scope user unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"</code></pre></div>
+          <p><code>--scope user</code> makes it work in all your projects. Then open Claude Code in any project and ask: <em>"What can Unprose do?"</em> The <code>/unprose:</code> commands come only with the plugin.</p>
         </article>
         <article class="card">
           <h3>Codex and other MCP clients</h3>
-          <p>Add the stdio server to <code>~/.codex/config.toml</code>, and copy <code>AGENTS.md</code> into your project:</p>
+          <p>Clone Unprose, start the canvas and keep it running:</p>
+          <div class="code"><pre><code>git clone https://github.com/river0825/unprose &amp;&amp; cd unprose
+node scripts/canvas.mjs</code></pre></div>
+          <p>Add the server to <code>~/.codex/config.toml</code>, and copy <code>AGENTS.md</code> into your project. Replace <code>/path/to/unprose</code> with the full path of your clone (run <code>pwd</code> in the <code>unprose</code> folder to see it):</p>
           <div class="code"><pre><code>[mcp_servers.unprose]
 command = "node"
 args = ["/path/to/unprose/scripts/mcp.mjs"]

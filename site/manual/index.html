@@ -87,7 +87,7 @@
 
   <div class="picker" data-picker>
     <div class="picker-tabs" role="tablist" aria-label="Your agent" hidden>
-      <button type="button" role="tab" id="tab-plugin" aria-controls="connect-plugin">Claude Code plugin</button>
+      <button type="button" role="tab" id="tab-plugin" aria-controls="connect-plugin">Claude Code plugin (recommended)</button>
       <button type="button" role="tab" id="tab-claude" aria-controls="connect-claude">Claude Code, by hand</button>
       <button type="button" role="tab" id="tab-codex" aria-controls="connect-codex">Codex</button>
       <button type="button" role="tab" id="tab-other" aria-controls="connect-other">Other MCP clients</button>
@@ -96,10 +96,10 @@
 
     <div class="panel" id="connect-plugin" role="tabpanel" aria-labelledby="tab-plugin">
       <h3>Claude Code plugin</h3>
-      <p>No clone needed. The plugin adds the Unprose skill and the <code>/unprose:</code> commands, and starts the canvas for you. In Claude Code:</p>
-      <div class="code"><pre><code>/plugin marketplace add river0825/unprose
-/plugin install unprose@unprose</code></pre></div>
-      <p>Then start a new session, or run <code>/reload-plugins</code>. At the start of every session the plugin makes sure a canvas is running on <code>http://localhost:4400</code>: it starts one if nothing answers there, and restarts it on the new version after an update.</p>
+      <p>No clone needed. The plugin adds the Unprose skill and the <code>/unprose:</code> commands, and starts the canvas for you. In a terminal, in any folder:</p>
+      <div class="code"><pre><code>claude plugin marketplace add river0825/unprose
+claude plugin install unprose@unprose</code></pre></div>
+      <p>Then open Claude Code in any project. (Already inside Claude Code? Type <code>/plugin marketplace add river0825/unprose</code>, then <code>/plugin install unprose@unprose</code>, one at a time, then <code>/reload-plugins</code>.) At the start of every session the plugin makes sure a canvas is running on <code>http://localhost:4400</code>: it starts one if nothing answers there, and restarts it on the new version after an update.</p>
       <ul>
         <li>A canvas you started yourself from somewhere else, or a remote one, is never touched. If its version differs you get a one-line note.</li>
         <li>To start the canvas yourself, turn off the plugin option <code>canvas_autostart</code> in <code>/config</code> (or set <code>AWD_CANVAS_AUTOSTART=0</code>). To use another canvas, set the <code>canvas_url</code> option.</li>
@@ -112,9 +112,9 @@
       <p>Clone Unprose and start the canvas:</p>
       <div class="code"><pre><code>git clone https://github.com/river0825/unprose &amp;&amp; cd unprose
 node scripts/canvas.mjs</code></pre></div>
-      <p>Keep that running. In a second terminal, from the same folder, register the MCP server:</p>
-      <div class="code"><pre><code>claude mcp add unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"</code></pre></div>
-      <p class="check"><strong>Check:</strong> open Claude Code in any project and type <code>/mcp</code>. <code>unprose</code> should be listed as connected. If the canvas is not running, it shows as failed with <code>unprose MCP: cannot reach &lt;url&gt;</code>: start the canvas, then try again.</p>
+      <p>Keep that running. Open a second terminal <strong>in the same <code>unprose</code> folder</strong> and register the MCP server. <code>--scope user</code> makes it work in all your projects:</p>
+      <div class="code"><pre><code>claude mcp add --scope user unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"</code></pre></div>
+      <p class="check"><strong>Check:</strong> open Claude Code in any project and type <code>/mcp</code>. <code>unprose</code> should be listed as connected. If the canvas is not running, it shows as failed with <code>unprose MCP: cannot reach &lt;url&gt;</code>: start the canvas, then try again. The <code>/unprose:</code> commands come only with the plugin; here, ask <em>"What can Unprose do?"</em>.</p>
     </div>
 
     <div class="panel" id="connect-codex" role="tabpanel" aria-labelledby="tab-codex">
@@ -148,7 +148,7 @@ tool_timeout_sec = 1900</code></pre></div>
       <h3>Another machine or the cloud</h3>
       <p>The canvas serves MCP itself at <code>https://&lt;your canvas&gt;/mcp</code>, so an agent elsewhere needs nothing installed. Make the canvas reachable first (a tunnel or a server), and set <code>UNPROSE_PUBLIC_URL</code> on it so its setup lines use that address. Then connect the agent:</p>
       <dl class="clients">
-        <div><dt>Claude Code</dt><dd><div class="code"><pre><code>claude mcp add --transport http unprose https://canvas.example.com/mcp</code></pre></div>then <code>/mcp</code> → <strong>unprose</strong> → <strong>Authenticate</strong>.</dd></div>
+        <div><dt>Claude Code</dt><dd><div class="code"><pre><code>claude mcp add --scope user --transport http unprose https://canvas.example.com/mcp</code></pre></div>then <code>/mcp</code> → <strong>unprose</strong> → <strong>Authenticate</strong>.</dd></div>
         <div><dt>claude.ai</dt><dd>Settings → Connectors → <strong>Add custom connector</strong>, URL <code>https://canvas.example.com/mcp</code> → <strong>Connect</strong>.</dd></div>
         <div><dt>ChatGPT</dt><dd>Settings → Connectors → (developer mode) <strong>Create</strong>, MCP server URL <code>https://canvas.example.com/mcp</code>, authentication <strong>OAuth</strong>.</dd></div>
         <div><dt>Codex</dt><dd><div class="code"><pre><code>[mcp_servers.unprose]
@@ -172,7 +172,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
       <h3>Ask your agent for a diagram</h3>
       <p class="turn you"><span class="who">You</span>Draw an EventStorming of our signup flow in Unprose.</p>
       <p class="turn agent"><span class="who">Agent</span>Writes <code>design/signup.es.yaml</code> in your repo, checks it, draws it on a board and gives you the link.</p>
-      <p>Not sure what to ask? In Claude Code, type <code>/unprose:</code> for the ways to start (<a href="#commands">the list</a>). In Codex and other clients, the same are MCP prompts, or ask <em>"What can Unprose do?"</em>.</p>
+      <p>Not sure what to ask? With the Claude Code plugin, type <code>/unprose:</code> for the ways to start (<a href="#commands">the list</a>). Connected by hand, or in Codex and other clients, the same are MCP prompts, or ask <em>"What can Unprose do?"</em>.</p>
     </li>
     <li>
       <h3>Open the board</h3>
@@ -205,7 +205,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
   </ul>
   <div class="table-wrap" id="commands">
     <table>
-      <caption>Ways to start, in Claude Code. Codex and other MCP clients get the same as MCP prompts.</caption>
+      <caption>Ways to start, with the Claude Code plugin. Claude Code connected by hand, Codex and other MCP clients get the same as MCP prompts.</caption>
       <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
       <tbody>
         <tr><td><code>/unprose:help</code></td><td>What Unprose can do, and the command that fits your project</td></tr>
@@ -331,6 +331,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
   <h2 id="trouble-title">When something goes wrong</h2>
   <dl class="faq">
     <div><dt><code>/mcp</code> shows <code>unprose</code> as failed: <em>cannot reach &lt;url&gt;</em></dt><dd>The canvas is not running, or <code>AWD_CANVAS_URL</code> points elsewhere. Start it with <code>node scripts/canvas.mjs</code> in your clone, or let the plugin start it, and check the address.</dd></div>
+    <div><dt>Claude Code has <code>unprose</code> in the <code>unprose</code> folder, but not in your other projects</dt><dd>It was added without <code>--scope user</code>. In the <code>unprose</code> folder run <code>claude mcp remove unprose</code>, then the command from <a href="#connect-claude">Claude Code, by hand</a> again.</dd></div>
     <div><dt>Codex stops waiting for comments after a minute</dt><dd>Set <code>tool_timeout_sec = 1900</code> in its <code>[mcp_servers.unprose]</code> table. If a client gives up anyway, nothing breaks: the agent waits again from where it was.</dd></div>
     <div><dt>Claude Code over the remote <code>/mcp</code> stops waiting after five minutes</dt><dd>Its idle limit, <code>CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT</code>, ends quiet calls. Raise it.</dd></div>
     <div><dt>A script of your own gets HTTP 403 through a Cloudflare tunnel</dt><dd>Cloudflare blocks requests without a <code>User-Agent</code> or with a script's default one before they reach the canvas. Send your own, such as <code>curl -A "my-agent/1.0"</code>. Unprose's own clients already do.</dd></div>

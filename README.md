@@ -14,36 +14,40 @@
 
 ## Try it in 5 minutes
 
-You need **Node.js 20+**, **git**, and **Claude Code** (other agents: see below). No `npm install`:
-the repository ships a ready-to-run build in `dist/`.
+You need **Node.js 20+**, **git**, and **Claude Code** (other agents: see below). No `npm install`: it ships
+ready to run.
+
+**Install the Claude Code plugin** (recommended). In a terminal, in any folder:
 
 ```bash
-git clone https://github.com/river0825/unprose && cd unprose
-node scripts/canvas.mjs       # the board opens at http://localhost:4400 (a project's boards live in <project>/.unprose/boards)
+claude plugin marketplace add river0825/unprose
+claude plugin install unprose@unprose
 ```
 
-Keep that running. In a second terminal, connect Claude Code to the board:
-
-```bash
-claude mcp add unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"
-```
-
-That's it. Open Claude Code in any project and follow **Your first session** below.
+That's it. Open Claude Code in any project and follow **Your first session** below. The plugin starts the canvas on
+`http://localhost:4400` for you and adds the `/unprose:` commands. (Already inside Claude Code? Type
+`/plugin marketplace add river0825/unprose`, then `/plugin install unprose@unprose`, one at a time, then
+`/reload-plugins`.)
 
 <details>
-<summary><b>Other ways to connect</b> (Claude Code plugin, Codex, other MCP clients)</summary>
+<summary><b>Other ways to connect</b> (Claude Code by hand, Codex, other MCP clients)</summary>
 
-- **Claude Code plugin** (adds the Unprose skill and a Domain Storytelling skill too):
+- **Claude Code, by hand.** Clone Unprose, start the canvas and keep it running:
+  ```bash
+  git clone https://github.com/river0825/unprose && cd unprose
+  node scripts/canvas.mjs       # the board opens at http://localhost:4400 (a project's boards live in <project>/.unprose/boards)
   ```
-  /plugin marketplace add river0825/unprose
-  /plugin install unprose@unprose
+  Open a second terminal **in the same `unprose` folder** and connect Claude Code (`--scope user`: in all your projects):
+  ```bash
+  claude mcp add --scope user unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"
   ```
-  It runs as installed and looks after itself: at the start of every session it makes sure its runtime is
+  The `/unprose:` commands come only with the plugin; here, ask *"What can Unprose do?"*.
+- **More about the plugin.** It runs as installed and looks after itself: at the start of every session it makes sure its runtime is
   there (fetching this version's from the GitHub release if the install lacks it) and that a canvas is
   running on `http://localhost:4400` — started for you, and **restarted on the new version after
   `/plugin` update**. A canvas you started yourself from elsewhere (a checkout), or a remote one (`AWD_CANVAS_URL`), is never touched;
   you get a one-line note if its version differs. Turn the automatic start off with the plugin option `canvas_autostart` (in `/config`) or `AWD_CANVAS_AUTOSTART=0`; point it at another canvas with the `canvas_url` option.
-- **Codex:** add to `~/.codex/config.toml`, and copy [AGENTS.md](AGENTS.md) into your project:
+- **Codex:** clone and start the canvas as above, then add to `~/.codex/config.toml`, and copy [AGENTS.md](AGENTS.md) into your project:
   ```toml
   [mcp_servers.unprose]
   command = "node"
@@ -65,7 +69,7 @@ Working on Unprose itself: `npm install && npm run build`; the launchers in `scr
 
 The agent writes `design/signup.es.yaml` in your repo and draws it on the board.
 
-Not sure what to ask? In Claude Code, type `/unprose:` to see the ways to start:
+Not sure what to ask? With the plugin, type `/unprose:` in Claude Code to see the ways to start:
 
 | Command | What it does |
 |---|---|
@@ -195,7 +199,7 @@ notices the new version within about ten seconds and restarts on it by itself, k
 
 Agents on another machine and cloud agents (claude.ai connectors, ChatGPT, cloud Codex / Claude Code) connect to
 the canvas's own MCP endpoint, `https://<your canvas>/mcp` — e.g.
-`claude mcp add --transport http unprose https://canvas.example.com/mcp`, or a claude.ai custom connector with that
+`claude mcp add --scope user --transport http unprose https://canvas.example.com/mcp`, or a claude.ai custom connector with that
 URL. When one connects, the agent's browser shows a one-time **pairing code** and every open canvas page shows
 *"<agent> wants to connect"*: type the code and press **Allow** (on the canvas's own machine one click is enough).
 Or make a token on the **Connected agents** page (read or read-and-draw, all or some projects). Each agent's

@@ -17,10 +17,13 @@ Below, `<unprose>` is the absolute path of that checkout.
 **As a plugin** (skill + MCP server). This repository is also a plugin marketplace
 (`.claude-plugin/marketplace.json`):
 
+```bash
+claude plugin marketplace add river0825/unprose
+claude plugin install unprose@unprose
 ```
-/plugin marketplace add river0825/unprose
-/plugin install unprose@unprose
-```
+
+Inside Claude Code the same is `/plugin marketplace add river0825/unprose`, then `/plugin install unprose@unprose` (one at a
+time), then `/reload-plugins`.
 
 The plugin declares its MCP server in `.claude-plugin/plugin.json` (`mcpServers`): `node
 ${CLAUDE_PLUGIN_ROOT}/scripts/mcp.mjs`, which runs the bundled server in `dist/` — nothing to install or build.
@@ -65,12 +68,14 @@ when it starts):
 3. The `canvas_autostart` option (or `AWD_CANVAS_AUTOSTART=0`) turns step 2 off (you start the canvas yourself). The hook prints at most a few
    short lines, and nothing when all is well. Its log: `${CLAUDE_PLUGIN_DATA}/canvas.log`.
 
-**As a project MCP server** (no plugin): register it for your project (the public repository ships no root
+**As an MCP server** (no plugin): register it once for all your projects with `--scope user`. Without it Claude Code
+keeps the server for the folder you ran the command in, and other projects do not see it. The `/unprose:` commands come
+only with the plugin. (The public repository ships no root
 `.mcp.json` — a plugin's root `.mcp.json` is loaded too, and one with `${CLAUDE_PLUGIN_ROOT:-.}` resolved to
-the user's project, so the MCP server never started):
+the user's project, so the MCP server never started.)
 
 ```bash
-claude mcp add unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node <unprose>/scripts/mcp.mjs
+claude mcp add --scope user unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node <unprose>/scripts/mcp.mjs
 ```
 
 ### A canvas that is not on localhost
@@ -91,7 +96,7 @@ serves every tool — the canvas tools, `design_draw` and the other design tools
 token on the canvas page **Connected agents** and pass it:
 
 ```bash
-claude mcp add unprose -e AWD_CANVAS_URL=https://canvas.example.com -e UNPROSE_TOKEN=unp_… -e UNPROSE_AGENT_NAME=claude-laptop -- node <unprose>/scripts/mcp.mjs
+claude mcp add --scope user unprose -e AWD_CANVAS_URL=https://canvas.example.com -e UNPROSE_TOKEN=unp_… -e UNPROSE_AGENT_NAME=claude-laptop -- node <unprose>/scripts/mcp.mjs
 ```
 
 `UNPROSE_AGENT_NAME` names your agent: its changes read `[7 claude-laptop] …` in the change feed (also for a local
@@ -142,14 +147,14 @@ Set `UNPROSE_PUBLIC_URL=https://<canvas>` on the canvas so the page's setup line
 ### Claude Code (another machine)
 
 ```bash
-claude mcp add --transport http unprose https://canvas.example.com/mcp
+claude mcp add --scope user --transport http unprose https://canvas.example.com/mcp
 ```
 
 then `/mcp` in Claude Code → **unprose → Authenticate**: the browser opens the canvas's connect page with a code;
 type it on the canvas (or click Allow on a page on the canvas machine). With a token instead:
 
 ```bash
-claude mcp add --transport http unprose https://canvas.example.com/mcp --header "Authorization: Bearer unp_…"
+claude mcp add --scope user --transport http unprose https://canvas.example.com/mcp --header "Authorization: Bearer unp_…"
 ```
 
 ### claude.ai (custom connector)

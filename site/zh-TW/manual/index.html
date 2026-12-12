@@ -87,7 +87,7 @@
 
   <div class="picker" data-picker>
     <div class="picker-tabs" role="tablist" aria-label="你的 agent" hidden>
-      <button type="button" role="tab" id="tab-plugin" aria-controls="connect-plugin">Claude Code plugin</button>
+      <button type="button" role="tab" id="tab-plugin" aria-controls="connect-plugin">Claude Code plugin（建議）</button>
       <button type="button" role="tab" id="tab-claude" aria-controls="connect-claude">Claude Code（手動）</button>
       <button type="button" role="tab" id="tab-codex" aria-controls="connect-codex">Codex</button>
       <button type="button" role="tab" id="tab-other" aria-controls="connect-other">其他 MCP client</button>
@@ -96,10 +96,10 @@
 
     <div class="panel" id="connect-plugin" role="tabpanel" aria-labelledby="tab-plugin">
       <h3>Claude Code plugin</h3>
-      <p>不用 clone。Plugin 會加入 Unprose skill 和 <code>/unprose:</code> 指令，並幫你啟動 canvas。在 Claude Code 裡輸入：</p>
-      <div class="code"><pre><code>/plugin marketplace add river0825/unprose
-/plugin install unprose@unprose</code></pre></div>
-      <p>接著開一個新的 session，或執行 <code>/reload-plugins</code>。每次 session 開始時，plugin 會確認 <code>http://localhost:4400</code> 有 canvas 在跑：沒有回應就啟動一個，更新後會用新版本重啟。</p>
+      <p>不用 clone。Plugin 會加入 Unprose skill 和 <code>/unprose:</code> 指令，並幫你啟動 canvas。打開終端機，在哪個資料夾都可以，執行：</p>
+      <div class="code"><pre><code>claude plugin marketplace add river0825/unprose
+claude plugin install unprose@unprose</code></pre></div>
+      <p>接著在任何專案打開 Claude Code。（已經在 Claude Code 裡？先輸入 <code>/plugin marketplace add river0825/unprose</code>，再輸入 <code>/plugin install unprose@unprose</code>，一次一行，最後執行 <code>/reload-plugins</code>。）每次 session 開始時，plugin 會確認 <code>http://localhost:4400</code> 有 canvas 在跑：沒有回應就啟動一個，更新後會用新版本重啟。</p>
       <ul>
         <li>你從別處自己啟動的 canvas，或遠端的 canvas，一律不動。版本不同時只會提示一行。</li>
         <li>想自己啟動 canvas，在 <code>/config</code> 關掉 plugin 選項 <code>canvas_autostart</code>（或設 <code>AWD_CANVAS_AUTOSTART=0</code>）。要連到別的 canvas，設 <code>canvas_url</code> 選項。</li>
@@ -112,9 +112,9 @@
       <p>Clone Unprose 並啟動 canvas：</p>
       <div class="code"><pre><code>git clone https://github.com/river0825/unprose &amp;&amp; cd unprose
 node scripts/canvas.mjs</code></pre></div>
-      <p>讓它繼續跑著。在同一個資料夾開第二個終端機，註冊 MCP server：</p>
-      <div class="code"><pre><code>claude mcp add unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"</code></pre></div>
-      <p class="check"><strong>檢查：</strong>在任何專案打開 Claude Code，輸入 <code>/mcp</code>，<code>unprose</code> 應該顯示為已連線。Canvas 沒在跑的話，它會顯示失敗並附上 <code>unprose MCP: cannot reach &lt;url&gt;</code>：先啟動 canvas 再試一次。</p>
+      <p>讓它繼續跑著。<strong>在同一個 <code>unprose</code> 資料夾</strong>打開第二個終端機，註冊 MCP server。<code>--scope user</code> 讓你的每個專案都能用：</p>
+      <div class="code"><pre><code>claude mcp add --scope user unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"</code></pre></div>
+      <p class="check"><strong>檢查：</strong>在任何專案打開 Claude Code，輸入 <code>/mcp</code>，<code>unprose</code> 應該顯示為已連線。Canvas 沒在跑的話，它會顯示失敗並附上 <code>unprose MCP: cannot reach &lt;url&gt;</code>：先啟動 canvas 再試一次。<code>/unprose:</code> 開頭的指令只有 plugin 才有；手動安裝的話，直接問「Unprose 能做什麼？」。</p>
     </div>
 
     <div class="panel" id="connect-codex" role="tabpanel" aria-labelledby="tab-codex">
@@ -148,7 +148,7 @@ tool_timeout_sec = 1900</code></pre></div>
       <h3>另一台電腦或雲端</h3>
       <p>Canvas 自己就在 <code>https://&lt;你的 canvas&gt;/mcp</code> 提供 MCP，別處的 agent 不用安裝任何東西。先讓 canvas 能從外面連到（tunnel 或 server），並在 canvas 上設 <code>UNPROSE_PUBLIC_URL</code>，讓它顯示的設定指令用這個網址。接著連接 agent：</p>
       <dl class="clients">
-        <div><dt>Claude Code</dt><dd><div class="code"><pre><code>claude mcp add --transport http unprose https://canvas.example.com/mcp</code></pre></div>再到 <code>/mcp</code> → <strong>unprose</strong> → <strong>Authenticate</strong>。</dd></div>
+        <div><dt>Claude Code</dt><dd><div class="code"><pre><code>claude mcp add --scope user --transport http unprose https://canvas.example.com/mcp</code></pre></div>再到 <code>/mcp</code> → <strong>unprose</strong> → <strong>Authenticate</strong>。</dd></div>
         <div><dt>claude.ai</dt><dd>Settings → Connectors → <strong>Add custom connector</strong>，URL 填 <code>https://canvas.example.com/mcp</code> → <strong>Connect</strong>。</dd></div>
         <div><dt>ChatGPT</dt><dd>Settings → Connectors →（developer mode）<strong>Create</strong>，MCP server URL 填 <code>https://canvas.example.com/mcp</code>，驗證方式選 <strong>OAuth</strong>。</dd></div>
         <div><dt>Codex</dt><dd><div class="code"><pre><code>[mcp_servers.unprose]
@@ -172,7 +172,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
       <h3>請 agent 畫一張圖</h3>
       <p class="turn you"><span class="who">你</span>在 Unprose 上畫一張我們註冊流程的 EventStorming。</p>
       <p class="turn agent"><span class="who">Agent</span>在你的 repo 寫出 <code>design/signup.es.yaml</code>、檢查、畫到 board 上，然後給你連結。</p>
-      <p>不知道要問什麼？在 Claude Code 輸入 <code>/unprose:</code>，會列出開始的方式（<a href="#commands">完整列表</a>）。在 Codex 和其他 client 裡，同樣的東西是 MCP prompt，或直接問「Unprose 能做什麼？」。</p>
+      <p>不知道要問什麼？裝了 Claude Code plugin 的話，輸入 <code>/unprose:</code> 會列出開始的方式（<a href="#commands">完整列表</a>）。手動安裝，或在 Codex 和其他 client 裡，同樣的東西是 MCP prompt，或直接問「Unprose 能做什麼？」。</p>
     </li>
     <li>
       <h3>打開 board</h3>
@@ -205,7 +205,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
   </ul>
   <div class="table-wrap" id="commands">
     <table>
-      <caption>Claude Code 裡開始的方式。Codex 和其他 MCP client 以 MCP prompt 的形式取得同樣的內容。</caption>
+      <caption>裝了 Claude Code plugin 後開始的方式。手動安裝的 Claude Code、Codex 和其他 MCP client 以 MCP prompt 的形式取得同樣的內容。</caption>
       <thead><tr><th scope="col">指令</th><th scope="col">做什麼</th></tr></thead>
       <tbody>
         <tr><td><code>/unprose:help</code></td><td>Unprose 能做什麼，以及適合你專案的指令</td></tr>
@@ -331,6 +331,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
   <h2 id="trouble-title">出問題時</h2>
   <dl class="faq">
     <div><dt><code>/mcp</code> 顯示 <code>unprose</code> 失敗：<em>cannot reach &lt;url&gt;</em></dt><dd>Canvas 沒在跑，或 <code>AWD_CANVAS_URL</code> 指到別的地方。在你的 clone 裡執行 <code>node scripts/canvas.mjs</code>，或讓 plugin 幫你啟動，並確認網址。</dd></div>
+    <div><dt>Claude Code 只有在 <code>unprose</code> 資料夾看得到 <code>unprose</code>，其他專案沒有</dt><dd>註冊時少了 <code>--scope user</code>。在 <code>unprose</code> 資料夾執行 <code>claude mcp remove unprose</code>，再照〈<a href="#connect-claude">Claude Code（手動）</a>〉的指令註冊一次。</dd></div>
     <div><dt>Codex 等留言等一分鐘就放棄</dt><dd>在它的 <code>[mcp_servers.unprose]</code> 設 <code>tool_timeout_sec = 1900</code>。就算 client 還是先放棄了也不會壞：agent 會從原本的位置再等一次。</dd></div>
     <div><dt>Claude Code 透過遠端 <code>/mcp</code> 等五分鐘就停</dt><dd>這是它的閒置上限 <code>CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT</code>，把它調高。</dd></div>
     <div><dt>自己寫的 script 透過 Cloudflare tunnel 收到 HTTP 403</dt><dd>Cloudflare 會在請求到達 canvas 之前，擋掉沒有 <code>User-Agent</code> 或用 script 預設值的請求。自己帶一個，例如 <code>curl -A "my-agent/1.0"</code>。Unprose 自己的 client 都已經帶了。</dd></div>

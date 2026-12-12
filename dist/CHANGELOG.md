@@ -6,6 +6,12 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+### Fixed
+- **The install steps work in every project** (website, manual, README, docs/agents-setup.md; English and Traditional
+  Chinese): `claude mcp add` now has `--scope user` — without it Unprose was connected only in its own folder — the
+  second terminal is said to be in the `unprose` folder, and `/unprose:help` is named only where the plugin is installed.
+  The two-line plugin install comes first.
+
 ## [0.31.0] — 2026-11-17
 
 ### Added

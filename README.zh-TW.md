@@ -14,35 +14,37 @@
 
 ## 5 分鐘試用
 
-需要 **Node.js 20+**、**git**，以及 **Claude Code**（其他 agent 見下方）。不用 `npm install`：
-repo 的 `dist/` 裡已經有可以直接執行的 build。
+需要 **Node.js 20+**、**git**，以及 **Claude Code**（其他 agent 見下方）。不用 `npm install`，下載後就能直接執行。
+
+**安裝 Claude Code plugin**（建議）。打開終端機，在哪個資料夾都可以，執行：
 
 ```bash
-git clone https://github.com/river0825/unprose && cd unprose
-node scripts/canvas.mjs       # board 會開在 http://localhost:4400（專案的 board 存在 <專案>/.unprose/boards）
+claude plugin marketplace add river0825/unprose
+claude plugin install unprose@unprose
 ```
 
-讓它繼續跑著。在另一個終端機把 Claude Code 連到 board：
-
-```bash
-claude mcp add unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"
-```
-
-這樣就好了。在任何專案打開 Claude Code，照著下面的「第一次使用」做。
+這樣就好了。在任何專案打開 Claude Code，照著下面的「第一次使用」做。Plugin 會幫你在 `http://localhost:4400` 啟動
+canvas，並加入 `/unprose:` 指令。（已經在 Claude Code 裡？先輸入 `/plugin marketplace add river0825/unprose`，再輸入
+`/plugin install unprose@unprose`，一次一行，最後執行 `/reload-plugins`。）
 
 <details>
-<summary><b>其他連接方式</b>（Claude Code plugin、Codex、其他 MCP client）</summary>
+<summary><b>其他連接方式</b>（Claude Code 手動安裝、Codex、其他 MCP client）</summary>
 
-- **Claude Code plugin**（會一併加入 Unprose skill 和 Domain Storytelling skill）：
+- **Claude Code（手動安裝）**：clone Unprose、啟動 canvas，並讓它繼續跑著：
+  ```bash
+  git clone https://github.com/river0825/unprose && cd unprose
+  node scripts/canvas.mjs       # board 會開在 http://localhost:4400（專案的 board 存在 <專案>/.unprose/boards）
   ```
-  /plugin marketplace add river0825/unprose
-  /plugin install unprose@unprose
+  **在同一個 `unprose` 資料夾**打開第二個終端機，把 Claude Code 連上（`--scope user` 讓你的每個專案都能用）：
+  ```bash
+  claude mcp add --scope user unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scripts/mcp.mjs"
   ```
-  裝好就能用，而且會自己維護：每次開始 session 時，它會確認執行檔存在（安裝的副本裡沒有時，會從 GitHub release
+  `/unprose:` 開頭的指令只有 plugin 才有；手動安裝的話，直接問「Unprose 能做什麼？」。
+- **Plugin 的細節**：裝好就能用，而且會自己維護：每次開始 session 時，它會確認執行檔存在（安裝的副本裡沒有時，會從 GitHub release
   下載這個版本的），並確認 `http://localhost:4400` 有 canvas 在跑——沒有就幫你啟動，**`/plugin` 更新後會用新版本
   重啟**。你從別處（例如原始碼 checkout）自己啟動的 canvas，或遠端的 canvas（`AWD_CANVAS_URL`）一律不動，版本不同時只會提示一行。
   不想自動啟動，在 `/config` 關掉 plugin 選項 `canvas_autostart`（或設 `AWD_CANVAS_AUTOSTART=0`）；要連到別的 canvas，設 `canvas_url` 選項。
-- **Codex**：加到 `~/.codex/config.toml`，並把 [AGENTS.md](AGENTS.md) 複製到你的專案：
+- **Codex**：照上面 clone 並啟動 canvas，再加到 `~/.codex/config.toml`，並把 [AGENTS.md](AGENTS.md) 複製到你的專案：
   ```toml
   [mcp_servers.unprose]
   command = "node"
@@ -64,7 +66,7 @@ claude mcp add unprose -e AWD_CANVAS_URL=http://localhost:4400 -- node "$PWD/scr
 
 Agent 會在你的 repo 寫出 `design/signup.es.yaml`，並畫到 board 上。
 
-不知道從哪裡開始？在 Claude Code 輸入 `/unprose:` 就會列出可用的指令：
+不知道從哪裡開始？裝了 plugin 的話，在 Claude Code 輸入 `/unprose:` 就會列出可用的指令：
 
 | 指令 | 做什麼 |
 |---|---|
@@ -187,7 +189,7 @@ runtime），再用新版重新啟動 canvas，頁面會自動重新連線。只
 ## 遠端 agent
 
 在別台機器上的 agent，以及雲端 agent（claude.ai connector、ChatGPT、雲端 Codex / Claude Code），可以連到 canvas
-自己的 MCP endpoint：`https://<你的 canvas>/mcp`——例如 `claude mcp add --transport http unprose https://canvas.example.com/mcp`，
+自己的 MCP endpoint：`https://<你的 canvas>/mcp`——例如 `claude mcp add --scope user --transport http unprose https://canvas.example.com/mcp`，
 或在 claude.ai 新增 custom connector 填這個網址。連線時，agent 那邊的瀏覽器會顯示一組一次性的**配對碼**，
 所有開著的 canvas 頁面同時跳出「<agent> wants to connect」：輸入配對碼再按 **Allow** 即可（在 canvas 所在的機器上開的頁面，
 直接按一下就行）。也可以在 **Connected agents** 頁面產生 token（唯讀或可讀寫、全部或部分專案）。每個 agent 的修改都會標上它的名字，
