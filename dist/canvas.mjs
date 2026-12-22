@@ -49287,7 +49287,7 @@ function issueUrl(input2) {
 }
 
 // packages/canvas/dist/version.js
-var VERSION = "0.31.4";
+var VERSION = "0.31.5";
 function userAgent(component) {
   return `unprose/${VERSION} (${component.replace(/[^\w .:/-]+/g, " ").trim() || "client"})`;
 }
@@ -49874,6 +49874,8 @@ var AccessService = class {
       lim = { ...lim, boards: lim.boards?.filter((x2) => approver.boards.includes(x2)) ?? approver.boards };
     if (lim.projects && !lim.projects.length)
       return { ok: false, error: "none of those projects are yours to give", http: 403 };
+    if (lim.boards && !lim.boards.length)
+      return { ok: false, error: "none of those boards are yours to give", http: 403 };
     p.decision = { scope, ...lim, name: cleanName(d.name, p.name), by, manage: local && p.via === "browser" && !!d.manage };
     this.log(by, `let in ${p.decision.name} (${p.via}): ${describeAccess(p.decision)}${p.decision.manage ? ", may manage agents" : ""}`);
     return this.finish(p, "approved");
@@ -50435,8 +50437,12 @@ async function accessRoute(req, res, url2, method, ctx, auth) {
       return json2(res, 403, { error: "only a page on the canvas machine (opened as localhost) or a signed-in page can approve" }), true;
     const b2 = await readForm(req);
     const approver = localPage(req, grant) ? grant : { ...grant, kind: grant.kind === "local" ? "open" : grant.kind };
-    const allow = b2.allow;
-    const r2 = access.decide(decide[1], { allow: allow === true || allow === "true", scope: b2.scope, projects: b2.projects, boards: b2.boards, name: b2.name, code: b2.code, manage: b2.manage === true }, approver);
+    const said = b2.allow;
+    const allow = said === true || said === "true";
+    const problem = allow ? limitsProblem(b2, ctx.hasBoard) : void 0;
+    if (problem)
+      return json2(res, 400, problem), true;
+    const r2 = access.decide(decide[1], { allow, scope: b2.scope, projects: b2.projects, boards: b2.boards, name: b2.name, code: b2.code, manage: b2.manage === true }, approver);
     if (!r2.ok)
       return json2(res, r2.http ?? 400, { error: r2.error, ...r2.attemptsLeft !== void 0 ? { attemptsLeft: r2.attemptsLeft } : {}, ...r2.status ? { status: r2.status } : {} }), true;
     json2(res, 200, { status: r2.status });
@@ -50447,6 +50453,9 @@ async function accessRoute(req, res, url2, method, ctx, auth) {
       return json2(res, 403, { error: "only a page on the canvas machine or a signed-in page can approve" }), true;
     const b2 = await readForm(req);
     const approver = localPage(req, grant) ? grant : { ...grant, kind: grant.kind === "local" ? "open" : grant.kind };
+    const problem = limitsProblem(b2, ctx.hasBoard);
+    if (problem)
+      return json2(res, 400, problem), true;
     const r2 = access.decideByCode(b2.code, { scope: b2.scope, projects: b2.projects, boards: b2.boards, name: b2.name }, approver, grant.agentId ?? clientIp(req));
     if (!r2.ok)
       return json2(res, r2.http ?? 400, { error: r2.error, ...r2.attemptsLeft !== void 0 ? { attemptsLeft: r2.attemptsLeft } : {} }), true;
@@ -63260,7 +63269,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.31.4" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.31.5" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c) => {

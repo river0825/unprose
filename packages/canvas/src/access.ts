@@ -602,6 +602,7 @@ export class AccessService {
     if (approver.projects?.length) lim = { ...lim, projects: lim.projects?.filter((x) => approver.projects!.includes(x)) ?? approver.projects }
     if (approver.boards?.length) lim = { ...lim, boards: lim.boards?.filter((x) => approver.boards!.includes(x)) ?? approver.boards }
     if (lim.projects && !lim.projects.length) return { ok: false, error: 'none of those projects are yours to give', http: 403 }
+    if (lim.boards && !lim.boards.length) return { ok: false, error: 'none of those boards are yours to give', http: 403 }
     p.decision = { scope, ...lim, name: cleanName(d.name, p.name), by, manage: local && p.via === 'browser' && !!d.manage }
     this.log(by, `let in ${p.decision.name} (${p.via}): ${describeAccess(p.decision)}${p.decision.manage ? ', may manage agents' : ''}`)
     return this.finish(p, 'approved')

@@ -1002,7 +1002,7 @@ longest field is cut and ends in `… (cut)`. `<repo>` is `UNPROSE_ISSUES_REPO`,
 | PATCH | `/api/access/agents/:id` | `{ name?, scope?, projects?, boards? }` | rename and / or change access in place (`[]` or `null` = no limit) → `{ ok, from?, name, agent, changed }`; logged; boards naming a renamed agent follow |
 | POST/GET | `/api/access/manage-request` · `/api/access/manage-request/:id` | | a signed-in browser that may not manage asks for the right → `{ id, code, expiresAt }` · its status (`pending` / `approved` / `denied` / `expired`); approved with `/api/access/requests/:id` or `/api/access/approve` by a page that manages |
 | GET | `/api/access/feedback` | | `{ feedback }` — the agents page's *Feedback from agents* (manage only) |
-| GET/POST | `/api/access/requests` · `/api/access/requests/:id` · `/api/access/approve` | `{ allow, scope?, projects?, boards?, name?, code?, manage? }` · `{ code, … }` | pending requests · allow / deny one · allow the one whose code this is |
+| GET/POST | `/api/access/requests` · `/api/access/requests/:id` · `/api/access/approve` | `{ allow, scope?, projects?, boards?, name?, code?, manage? }` · `{ code, … }` | pending requests · allow / deny one · allow the one whose code this is; a project or board id that cannot be kept → `400 { error, field }`, the request keeps waiting |
 | WS | `/ws` | | the server socket: `access-request` / `access-resolved` (pages that may approve; a request for manage rights only to pages that may manage), `access-changed` |
 | WS | `/ws/:id` | | `{ type:'hello', board }` then `{ type:'change', change }` per change |
 

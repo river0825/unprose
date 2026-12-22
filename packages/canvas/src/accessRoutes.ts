@@ -362,8 +362,11 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
     if (!mayApprove(req, grant)) return json(res, 403, { error: 'only a page on the canvas machine (opened as localhost) or a signed-in page can approve' }), true
     const b = (await readForm(req)) as Decision & Record<string, unknown>
     const approver: Grant = localPage(req, grant) ? grant : { ...grant, kind: grant.kind === 'local' ? 'open' : grant.kind }
-    const allow = (b as Record<string, unknown>).allow
-    const r = access.decide(decide[1], { allow: allow === true || allow === 'true', scope: b.scope, projects: b.projects, boards: b.boards, name: b.name, code: b.code, manage: b.manage === true }, approver)
+    const said = (b as Record<string, unknown>).allow
+    const allow = said === true || said === 'true'
+    const problem = allow ? limitsProblem(b, ctx.hasBoard) : undefined
+    if (problem) return json(res, 400, problem), true
+    const r = access.decide(decide[1], { allow, scope: b.scope, projects: b.projects, boards: b.boards, name: b.name, code: b.code, manage: b.manage === true }, approver)
     if (!r.ok) return json(res, r.http ?? 400, { error: r.error, ...(r.attemptsLeft !== undefined ? { attemptsLeft: r.attemptsLeft } : {}), ...(r.status ? { status: r.status } : {}) }), true
     json(res, 200, { status: r.status })
     return true
@@ -372,6 +375,8 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
     if (!mayApprove(req, grant)) return json(res, 403, { error: 'only a page on the canvas machine or a signed-in page can approve' }), true
     const b = (await readForm(req)) as Decision & Record<string, unknown>
     const approver: Grant = localPage(req, grant) ? grant : { ...grant, kind: grant.kind === 'local' ? 'open' : grant.kind }
+    const problem = limitsProblem(b, ctx.hasBoard)
+    if (problem) return json(res, 400, problem), true
     // the code is required here even on this machine: it is how the request is found
     const r = access.decideByCode(b.code, { scope: b.scope, projects: b.projects, boards: b.boards, name: b.name }, approver, grant.agentId ?? clientIp(req))
     if (!r.ok) return json(res, r.http ?? 400, { error: r.error, ...(r.attemptsLeft !== undefined ? { attemptsLeft: r.attemptsLeft } : {}) }), true

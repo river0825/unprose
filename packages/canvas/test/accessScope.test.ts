@@ -116,6 +116,55 @@ test('a limit that cannot be kept is refused, not dropped: no token for everythi
   assert.equal((await send('PATCH', `/api/access/agents/${agent.id}`, { scope: 'read', boards: ['b_deleted', board.id] }, localPage())).status, 200)
 })
 
+test('approving a connect request: a limit that cannot be kept is refused, not dropped, and the request can still be approved', async () => {
+  const board = store.create({ title: 'approve limits', kind: 'freeform' })
+  const bad: Array<[Record<string, unknown>, 'boards' | 'projects']> = [
+    [{ boards: ['看板'] }, 'boards'],
+    [{ boards: [`http://localhost:4400/b/${board.id}`] }, 'boards'],
+    [{ boards: ['b_nope'] }, 'boards'],
+    [{ boards: [board.id, 'b_nope'] }, 'boards'],
+    [{ boards: board.id }, 'boards'],
+    [{ projects: ['店面'] }, 'projects'],
+    [{ projects: 'shop' }, 'projects'],
+  ]
+  // the same for both ways to approve: the request itself, and its code typed on the agents page
+  const approve = {
+    request: (p: { ref: string }, body: object) => send('POST', `/api/access/requests/${p.ref}`, { allow: true, ...body }, localPage()),
+    code: (p: { code: string }, body: object) => send('POST', '/api/access/approve', { code: p.code, ...body }, localPage()),
+  }
+  for (const [way, decide] of Object.entries(approve)) {
+    const name = `limited-by-${way}`
+    const { deviceCode, pending } = access.startDevice({ name, scope: 'write', ip: '198.51.100.90' })
+    for (const [body, field] of bad) {
+      const r = await decide(pending!, body)
+      assert.equal(r.status, 400, `${way} ${JSON.stringify(body)}`)
+      assert.equal((await r.json()).field, field)
+    }
+    assert.ok(access.pendingViews().some((p) => p.id === pending!.ref), 'still waiting for an answer')
+    assert.equal((await decide(pending!, { boards: [board.id] })).status, 200)
+    assert.ok(access.pollDevice({ device_code: deviceCode }).tokens)
+    assert.deepEqual(access.list().find((a) => a.name === name)!.boards, [board.id])
+  }
+
+  // saying no needs no limits
+  const { pending } = access.startDevice({ name: 'unwanted', scope: 'write', ip: '198.51.100.91' })
+  assert.equal((await send('POST', `/api/access/requests/${pending!.ref}`, { allow: false, boards: ['看板'] }, localPage())).status, 200)
+})
+
+test('a browser limited to one board cannot let an agent in to another: refused, not a token for every board', async () => {
+  const mine = store.create({ title: 'mine', kind: 'freeform' })
+  const other = store.create({ title: 'not mine', kind: 'freeform' })
+  const { agent } = access.createToken({ name: 'board-only', boards: [mine.id] }, 'this machine')
+  const { deviceCode, pending } = access.startDevice({ name: 'via-limited', scope: 'write', ip: '198.51.100.92' })
+  const approver = { kind: 'token' as const, name: 'board-only', scope: 'write' as const, manage: false, as: 'browser' as const, agentId: agent.id, boards: [mine.id] }
+  const no = access.decide(pending!.ref, { allow: true, code: pending!.code, boards: [other.id] }, approver)
+  assert.equal(no.ok, false)
+  assert.equal(no.http, 403)
+  assert.equal(access.decide(pending!.ref, { allow: true, code: pending!.code }, approver).ok, true)
+  assert.ok(access.pollDevice({ device_code: deviceCode }).tokens)
+  assert.deepEqual(access.list().find((a) => a.name === 'via-limited')!.boards, [mine.id])
+})
+
 test('manage rights for a browser elsewhere: request → a managing page types the code → this browser manages', async () => {
   const cookie = await remoteBrowser('198.51.100.40')
   const h = remote({ cookie })

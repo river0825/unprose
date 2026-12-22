@@ -6,6 +6,15 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.31.5] — 2026-12-22
+
+### Fixed
+- **Approving a connect request with a project or board id that cannot be kept is refused** (`400`, the request keeps
+  waiting), for `POST /api/access/requests/:id` and `/api/access/approve`. Before, the id was left out, and the agent
+  could use **every** project or board. The approve page itself only sends projects it lists.
+- **A browser limited to some boards cannot let an agent in to others**: refused (`403`). Before, naming only boards that
+  were not its own let the agent in to every board.
+
 ## [0.31.4] — 2026-12-22
 
 ### Changed
@@ -1200,7 +1209,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.4...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.5...HEAD
+[0.31.5]: https://github.com/river0825/unprose/compare/v0.31.4...v0.31.5
 [0.31.4]: https://github.com/river0825/unprose/compare/v0.31.3...v0.31.4
 [0.31.3]: https://github.com/river0825/unprose/compare/v0.31.2...v0.31.3
 [0.31.2]: https://github.com/river0825/unprose/compare/v0.31.1...v0.31.2
