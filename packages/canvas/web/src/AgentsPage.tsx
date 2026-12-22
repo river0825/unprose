@@ -598,7 +598,9 @@ function AccessEditor({ a, projects, boards, onDone, onCancel }: { a: AgentView;
   const [gone, setGone] = useState<GoneBoards | null>(null)
   const [err, setErr] = useState<Error | null>(null)
   const [busy, setBusy] = useState(false)
-  const save = async () => {
+  const [fromSearch, setFromSearch] = useState(false) // where it was pressed: errors are said there
+  const save = async (search = false) => {
+    setFromSearch(search)
     setBusy(true)
     setErr(null)
     setGone(null)
@@ -648,7 +650,7 @@ function AccessEditor({ a, projects, boards, onDone, onCancel }: { a: AgentView;
           ))}
         </fieldset>
       )}
-      <BoardPicker boards={boards} projects={projects} value={onlyBoards} had={had} inProjects={picked.length > 0} gone={gone} onChange={(ids) => (setOnlyBoards(ids), setGone(null), setErr(null))} />
+      <BoardPicker boards={boards} projects={projects} value={onlyBoards} had={had} inProjects={picked.length} gone={gone} action={{ label: 'Save access', busy, error: fromSearch ? err : null, press: () => void save(true) }} onChange={(ids) => (setOnlyBoards(ids), setGone(null), setErr(null))} />
       <div className="access-card-actions">
         <button type="submit" className="primary small" disabled={busy}>
           Save access
@@ -657,7 +659,7 @@ function AccessEditor({ a, projects, boards, onDone, onCancel }: { a: AgentView;
           Cancel
         </button>
       </div>
-      {err && (
+      {err && !fromSearch && (
         <p className="access-error" role="alert">
           {err.message}
         </p>
@@ -897,7 +899,9 @@ function NewToken({ projects, boards, publicUrl, onCreated, onCancel }: { projec
   // Zhuyin symbols in a name are a word not chosen yet: asked about once. (The order in which a phone ends the typing
   // and presses the button is not to be relied on, so the name itself is looked at.)
   const askedAbout = useRef('')
-  const submit = async () => {
+  const [fromSearch, setFromSearch] = useState(false) // where it was pressed: errors are said there
+  const submit = async (search = false) => {
+    setFromSearch(search)
     if (/[\u3105-\u312f]/.test(name) && askedAbout.current !== name.trim()) {
       askedAbout.current = name.trim()
       return setErr(new Error(`“${name.trim()}” still has Zhuyin symbols in it. Check the name, then press Make token again.`))
@@ -962,7 +966,7 @@ function NewToken({ projects, boards, publicUrl, onCreated, onCancel }: { projec
             ))}
           </fieldset>
         )}
-        <BoardPicker boards={boards} projects={projects} value={onlyBoards} had={NONE} inProjects={picked.length > 0} gone={gone} onChange={(ids) => (setOnlyBoards(ids), setGone(null), setErr(null))} />
+        <BoardPicker boards={boards} projects={projects} value={onlyBoards} had={NONE} inProjects={picked.length} gone={gone} action={{ label: 'Make token', busy, error: fromSearch ? err : null, press: () => void submit(true) }} onChange={(ids) => (setOnlyBoards(ids), setGone(null), setErr(null))} />
       </details>
       {/* last, right above the button: a phone's keyboard then leaves both in view */}
       <div className="access-field">
@@ -972,7 +976,7 @@ function NewToken({ projects, boards, publicUrl, onCreated, onCancel }: { projec
         <span id="new-token-name-hint">Shown on every change it makes. Leave it empty and it gets a name like agent-7; you can rename it later.</span>
         <input id="new-token-name" aria-describedby="new-token-name-hint" value={name} onChange={(e) => setName(e.target.value)} placeholder="codex-laptop" maxLength={60} />
       </div>
-      {err && (
+      {err && !fromSearch && (
         <p className="access-error" role="alert">
           {err.message}
         </p>

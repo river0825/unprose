@@ -371,7 +371,11 @@ button.danger {
   min-height: 126px; /* see BoardPicker.tsx */
 }
 .board-picker .access-field {
+  position: relative;
   margin-bottom: 4px;
+}
+.board-picker-go {
+  display: none; /* touch only, below */
 }
 .board-picker-list label {
   flex-wrap: nowrap;
@@ -598,5 +602,16 @@ button.danger {
   }
   .board-picker-list label {
     padding: 11px 0;
+  }
+  /* While typing, the keyboard covers the button at the end of the form. In the line of the label, over the empty space
+     right of it, so nothing moves; not right above the keyboard, where Safari takes the taps for its own bar. */
+  .board-picker .access-field:focus-within > .board-picker-go {
+    display: block;
+    position: absolute;
+    top: -4px;
+    right: 0;
+    padding: 0 10px;
+    font-size: 12.5px;
+    white-space: nowrap;
   }
 }

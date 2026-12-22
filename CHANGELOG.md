@@ -6,6 +6,12 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.31.7] — 2026-12-22
+
+### Fixed
+- Connected agents on a phone or tablet: while typing in the board search the keyboard covered *Make token* and *Save
+  access*. The button is now also next to *Find a board*, and says how far the access goes: *Make token for all boards*.
+
 ## [0.31.6] — 2026-12-22
 
 ### Changed
@@ -1230,7 +1236,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.6...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.7...HEAD
+[0.31.7]: https://github.com/river0825/unprose/compare/v0.31.6...v0.31.7
 [0.31.6]: https://github.com/river0825/unprose/compare/v0.31.5...v0.31.6
 [0.31.5]: https://github.com/river0825/unprose/compare/v0.31.4...v0.31.5
 [0.31.4]: https://github.com/river0825/unprose/compare/v0.31.3...v0.31.4
