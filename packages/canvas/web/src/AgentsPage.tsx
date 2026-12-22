@@ -27,6 +27,7 @@ export function AgentsPage() {
   const couldNot = useRef(false)
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [created, setCreated] = useState<{ agent: AgentView; token: string; setup: Setup } | null>(null)
+  const newToken = useRef<HTMLHeadingElement>(null)
   const live = usePendingRequests(me.canApprove)
 
   const load = useCallback(() => {
@@ -63,6 +64,9 @@ export function AgentsPage() {
     <main className="list-page agents-page">
       <div className="list-head">
         <h1>Connected agents</h1>
+        <a className="docs-link" href="#new-token">
+          New token
+        </a>
         <a
           className="docs-link"
           href="/"
@@ -152,11 +156,20 @@ export function AgentsPage() {
 
       {canManage && <FeedbackSection />}
 
-      <section className="agents-section" aria-labelledby="new-h">
-        <h2 id="new-h">New token</h2>
+      <section className="agents-section" aria-labelledby="new-token">
+        {/* tabIndex: the link in the page head and "Done" move the focus here */}
+        <h2 id="new-token" tabIndex={-1} ref={newToken}>
+          New token
+        </h2>
         {canManage ? (
           created ? (
-            <Created c={created} onClose={() => setCreated(null)} />
+            <Created
+              c={created}
+              onClose={() => {
+                setCreated(null)
+                newToken.current?.focus()
+              }}
+            />
           ) : (
             <NewToken projects={projects} publicUrl={me.publicUrl} onCreated={(c) => (setCreated(c), load())} />
           )
@@ -684,7 +697,8 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
   )
 }
 
-function Copyable({ label, text }: { label: string; text: string }) {
+/** `note` is said next to the text, never copied with it. */
+function Copyable({ label, text, note }: { label: string; text: string; note?: string }) {
   const [copied, setCopied] = useState(false)
   const [refused, setRefused] = useState(0)
   const box = useRef<HTMLPreElement>(null)
@@ -711,6 +725,7 @@ function Copyable({ label, text }: { label: string; text: string }) {
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
+      {note && <p className="copyable-note">{note}</p>}
       <pre className="mono" ref={box}>
         {text}
       </pre>
@@ -720,15 +735,22 @@ function Copyable({ label, text }: { label: string; text: string }) {
 }
 
 function Created({ c, onClose }: { c: { agent: AgentView; token: string; setup: Setup }; onClose: () => void }) {
+  // "Make token" went away with its form: carry on from the line about the new token, not from the top of the page
+  const head = useRef<HTMLParagraphElement>(null)
+  useEffect(() => head.current?.focus(), [])
   return (
     <div className="created">
-      <p className="created-warn" role="status">
+      <p className="created-warn" tabIndex={-1} ref={head}>
         <strong>Token for {c.agent.name}.</strong> Copy it now — it is not shown again (only its fingerprint is kept).
       </p>
       <Copyable label="Token" text={c.token} />
       <Copyable label="Claude Code" text={c.setup.claudeCode} />
       <Copyable label="Codex (~/.codex/config.toml)" text={c.setup.codex} />
-      <Copyable label="claude.ai connector (OAuth, no token)" text={c.setup.claudeAi} />
+      <Copyable
+        label="claude.ai connector (OAuth, no token)"
+        text={c.setup.claudeAi}
+        note="In claude.ai, open Settings → Connectors → Add custom connector and paste this address. It needs no token: you approve it on the canvas."
+      />
       <Copyable label="Any agent, stdio MCP server" text={c.setup.stdio} />
       <Copyable label="MCP JSON config" text={c.setup.json} />
       <button type="button" onClick={onClose}>

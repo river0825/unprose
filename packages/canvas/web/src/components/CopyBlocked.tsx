@@ -11,17 +11,11 @@ export function CopyBlocked({ target }: { target: RefObject<HTMLElement | null> 
     const selection = window.getSelection()
     if (!el || !selection) return setSelected(false)
     const check = () => setSelected(!selection.isCollapsed && el.contains(selection.anchorNode))
-    // Safari does not paint a selection that is set again to the same text: clear it, then select in the next frame.
-    selection.removeAllRanges()
-    const frame = requestAnimationFrame(() => {
-      selection.selectAllChildren(el)
-      note.current?.scrollIntoView({ block: 'nearest' })
-      document.addEventListener('selectionchange', check)
-    })
-    return () => {
-      cancelAnimationFrame(frame)
-      document.removeEventListener('selectionchange', check)
-    }
+    // copyText leaves the page's selection alone, so Safari on iPhone shows this one on every press
+    selection.selectAllChildren(el)
+    note.current?.scrollIntoView({ block: 'nearest' })
+    document.addEventListener('selectionchange', check)
+    return () => document.removeEventListener('selectionchange', check)
   }, [target])
   return (
     <span className="copy-blocked" role="alert" ref={note}>

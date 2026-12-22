@@ -129,7 +129,7 @@ export function setupFor(origin: string, token: string, name: string) {
     mcpUrl: mcp,
     claudeCode: `claude mcp add --scope user --transport http unprose ${mcp} --header "Authorization: Bearer ${token}"`,
     codex: `[mcp_servers.unprose]\nurl = "${mcp}"\nbearer_token_env_var = "UNPROSE_TOKEN"\n# and in your shell: export UNPROSE_TOKEN=${token}`,
-    claudeAi: `${mcp}  (claude.ai → Settings → Connectors → Add custom connector; it connects with OAuth — no token needed, you approve it on the canvas)`,
+    claudeAi: mcp,
     stdio: `AWD_CANVAS_URL=${origin} UNPROSE_TOKEN=${token} UNPROSE_AGENT_NAME=${id} node <unprose>/scripts/mcp.mjs`,
     json: JSON.stringify({ mcpServers: { unprose: { type: 'http', url: mcp, headers: { Authorization: `Bearer ${token}` } } } }, null, 2),
   }

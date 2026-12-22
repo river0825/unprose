@@ -62,6 +62,10 @@ test('the Claude Code command for a new token registers it for every project, no
   assert.equal(setupFor('https://canvas.example.com', 'unp_x', 'laptop').claudeCode, 'claude mcp add --scope user --transport http unprose https://canvas.example.com/mcp --header "Authorization: Bearer unp_x"')
 })
 
+test('the claude.ai connector line is only the address: it is copied into an address field', () => {
+  assert.equal(setupFor('https://canvas.example.com', 'unp_x', 'laptop').claudeAi, 'https://canvas.example.com/mcp')
+})
+
 test('secrets: PKCE S256, pairing codes, redirect URIs', () => {
   const { verifier, challenge } = pkce()
   assert.ok(pkceMatches(verifier, challenge))

@@ -287,6 +287,14 @@ button.danger {
   color: var(--ink-2);
   border-bottom: 1px solid var(--rule);
 }
+.copyable-note {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--rule);
+}
 .copyable pre {
   margin: 0;
   padding: 8px 10px;
@@ -300,6 +308,20 @@ button.danger {
 
 /* Phone: full-width cards at the top, under the header; never wider than the screen. */
 @media (max-width: 720px) {
+  /* the title on its own line, the links under it */
+  .agents-page .list-head {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .agents-page .list-head h1 {
+    flex-basis: 100%;
+  }
+  .agents-page .list-head .docs-link {
+    margin-left: 0;
+  }
+  .agents-page .list-head h1 + .docs-link {
+    margin-left: -10px;
+  }
   .access-stack {
     left: 8px;
     right: 8px;
@@ -366,6 +388,10 @@ button.danger {
 
 /* Touch: Safari zooms the page in on a field under 16px and stays there, which pushed the Copy buttons off the screen. */
 @media (pointer: coarse) {
+  /* Safari draws the keyboard's focus ring here after a tap on the link in the page head */
+  #new-token:focus {
+    outline: none;
+  }
   .access-field input,
   .access-field select,
   .signin-token input,

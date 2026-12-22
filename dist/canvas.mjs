@@ -49287,7 +49287,7 @@ function issueUrl(input2) {
 }
 
 // packages/canvas/dist/version.js
-var VERSION = "0.31.1";
+var VERSION = "0.31.2";
 function userAgent(component) {
   return `unprose/${VERSION} (${component.replace(/[^\w .:/-]+/g, " ").trim() || "client"})`;
 }
@@ -50200,7 +50200,7 @@ function setupFor(origin, token, name) {
 url = "${mcp}"
 bearer_token_env_var = "UNPROSE_TOKEN"
 # and in your shell: export UNPROSE_TOKEN=${token}`,
-    claudeAi: `${mcp}  (claude.ai \u2192 Settings \u2192 Connectors \u2192 Add custom connector; it connects with OAuth \u2014 no token needed, you approve it on the canvas)`,
+    claudeAi: mcp,
     stdio: `AWD_CANVAS_URL=${origin} UNPROSE_TOKEN=${token} UNPROSE_AGENT_NAME=${id} node <unprose>/scripts/mcp.mjs`,
     json: JSON.stringify({ mcpServers: { unprose: { type: "http", url: mcp, headers: { Authorization: `Bearer ${token}` } } } }, null, 2)
   };
@@ -63238,7 +63238,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.31.1" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.31.2" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c) => {

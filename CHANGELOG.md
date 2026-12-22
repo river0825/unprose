@@ -6,10 +6,17 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.31.2] — 2026-12-22
+
 ### Fixed
 - **The website's first button is clear of Safari's bottom bar on a 320 px wide screen too** (an iPhone SE with Display
   Zoom on; English and Traditional Chinese): below 360 px the title and the spacing are smaller, and the English
   introduction is shorter. The install section now links to the manual's install chapter at its start as well.
+- **Connected agents: the selected text is visible every time Copy is refused on an iPhone**, not only the first time (also
+  in the update notice). Copying on a canvas opened over plain http no longer moves the selection or the focus.
+- **Connected agents: the claude.ai connector box copies only the address**; how to add it is said next to it.
+- **Connected agents: a *New token* link at the top** goes to the form at the bottom of the page. After *Make token* the
+  keyboard focus is on the line about the new token, and after *Done* on the form's heading, not at the top of the page.
 
 ## [0.31.1] — 2026-12-22
 
@@ -1160,7 +1167,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.1...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.2...HEAD
+[0.31.2]: https://github.com/river0825/unprose/compare/v0.31.1...v0.31.2
 [0.31.1]: https://github.com/river0825/unprose/compare/v0.31.0...v0.31.1
 [0.31.0]: https://github.com/river0825/unprose/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/river0825/unprose/compare/v0.30.0...v0.30.1
