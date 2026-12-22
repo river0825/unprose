@@ -199,6 +199,7 @@ button.danger {
 .agents-table-wrap {
   position: relative; /* holds the visually hidden header, which otherwise widens the page on a phone */
   overflow-x: auto;
+  container-type: inline-size; /* the form in a row is as wide as what is seen of the table */
   border: 1px solid var(--rule);
   border-radius: var(--radius);
 }
@@ -350,6 +351,53 @@ button.danger {
   margin-left: 0;
 }
 
+.access-field input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+/* in the line of the heading, over the empty space right of it */
+.agents-section:has(> .waiting-below) {
+  position: relative;
+}
+.waiting-below {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 14px;
+  line-height: 24px;
+}
+.waiting-below a {
+  display: block;
+  padding: 10px 0;
+  margin: -10px 0;
+}
+
+.close-uncopied {
+  width: min(400px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--chrome);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.close-uncopied::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.close-uncopied h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.close-uncopied p {
+  margin: 6px 0 14px;
+}
+.close-uncopied-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Phone: full-width cards at the top, under the header; never wider than the screen. */
 @media (max-width: 720px) {
   /* the title on its own line, the links under it */
@@ -421,7 +469,16 @@ button.danger {
 .actions-off button[disabled] { opacity: 0.55; cursor: not-allowed; }
 .why-link { font-size: 12.5px; color: var(--ink-2); }
 .access-edit-row td { background: var(--paper); }
-.access-editor { display: grid; gap: 8px; max-width: 560px; padding: 4px 0; }
+.access-editor {
+  /* stays put while the table under it is scrolled sideways */
+  position: sticky;
+  left: 10px;
+  width: min(560px, calc(100cqi - 20px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 4px 0;
+}
 .access-editor .access-fieldset { margin: 0; }
 .audit-list li { font-size: 13px; }
 /* an agent's @handle next to its name (what people mention it by) */
@@ -445,6 +502,8 @@ button.danger {
   .copyable-head button.small,
   .created > button,
   .created-head button,
+  .close-uncopied button,
+  .access-editor .access-card-actions button,
   .access-fieldset label {
     min-height: 44px;
   }

@@ -6,6 +6,24 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.31.4] — 2026-12-22
+
+### Changed
+- **Connected agents: a new token's result is above the lists while it is open**, so an agent that connects meanwhile
+  does not push *Copy* and *Done* away. It says what the token may do and where.
+- **Connected agents: *Done* asks first if the token was not copied**, and so do *Boards*, *Docs* and, on a computer, a
+  reload: it is not shown again.
+
+### Fixed
+- **A token limited to a board that does not exist is refused, and the page says which id is wrong.** Before, an id with
+  characters no id has (a board's title in Chinese, a pasted link) was left out, and the token could use **every**
+  board. The same in *Change access*, and for `POST` / `PATCH /api/access/agents`.
+- Connected agents on a phone: the *Change access* form fits the screen and its buttons are 44 px high; a name
+  that still has Zhuyin symbols in it (no word chosen yet) is asked about before the token is made; *Save access* works
+  at the first press with the keyboard open (Safari took the tap for its address bar).
+- Connected agents: when the canvas does not answer, the page says so instead of *Load failed*, and the list is
+  loaded again when it is back.
+
 ## [0.31.3] — 2026-12-22
 
 ### Changed
@@ -1182,7 +1200,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.3...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.4...HEAD
+[0.31.4]: https://github.com/river0825/unprose/compare/v0.31.3...v0.31.4
 [0.31.3]: https://github.com/river0825/unprose/compare/v0.31.2...v0.31.3
 [0.31.2]: https://github.com/river0825/unprose/compare/v0.31.1...v0.31.2
 [0.31.1]: https://github.com/river0825/unprose/compare/v0.31.0...v0.31.1

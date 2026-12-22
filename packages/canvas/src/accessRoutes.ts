@@ -6,7 +6,7 @@
 //   the Connected agents page — /api/access/agents, /api/access/requests, /api/access/approve.
 import type http from 'node:http'
 import crypto from 'node:crypto'
-import { clientIp, cookieOf, SESSION_COOKIE, type AccessService, type AuthResult, type Decision } from './access.js'
+import { clientIp, cookieOf, isLimitId, SESSION_COOKIE, type AccessService, type AuthResult, type Decision } from './access.js'
 import type { Grant } from './accessPolicy.js'
 import { isLocalRequest } from './projectsApi.js'
 
@@ -16,6 +16,7 @@ export interface AccessRouteContext {
   publicOrigin(req: http.IncomingMessage): string
   /** Projects a local approver can limit a grant to. */
   projects(): Array<{ id: string; name: string }>
+  hasBoard(id: string): boolean
   /** An agent was renamed: boards that name it (responder, file holders) follow (docs/canvas.md "Several agents on one board"). */
   onRename?(from: string, to: string): void
   /** What agents said about Unprose (`unprose_feedback`), for the agents page. */
@@ -90,6 +91,23 @@ export function localPage(req: http.IncomingMessage, grant: Grant | undefined): 
 const mayApprove = (req: http.IncomingMessage, g: Grant | undefined) => localPage(req, g) || (g?.as === 'browser' && sameOrigin(req))
 /** May this caller create and revoke tokens? */
 const mayManage = (req: http.IncomingMessage, g: Grant | undefined) => localPage(req, g) || (g?.as === 'browser' && g.manage && sameOrigin(req))
+
+/**
+ * What is wrong with the project / board limits asked for. Refused, never left out: a limit that is dropped makes a
+ * token for everything. `had`: what the agent is limited to already — a board of those may be deleted by now.
+ */
+function limitsProblem(b: Record<string, unknown>, hasBoard: (id: string) => boolean, had: string[] = []): { error: string; field: 'projects' | 'boards' } | undefined {
+  for (const field of ['projects', 'boards'] as const) {
+    const v = b[field]
+    if (v === undefined || v === null) continue
+    if (!Array.isArray(v)) return { error: `${field} must be a list of ids`, field }
+    const wrong = v.filter((x) => !isLimitId(x) || (field === 'boards' && !had.includes(x) && !hasBoard(x))).map((x) => String(x).slice(0, 80))
+    if (!wrong.length) continue
+    if (field === 'projects') return { error: `not a project id: ${wrong.join(', ')}`, field }
+    return { error: `No board here has the id ${wrong.join(', ')}. A board’s id is the last part of its address (…/b/b_…).`, field }
+  }
+  return undefined
+}
 
 /** Who did it, for the access log: 'this machine' or the browser session's name. */
 const who = (req: http.IncomingMessage, g: Grant) => (localPage(req, g) ? 'this machine' : g.name)
@@ -377,6 +395,8 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
   if (p === '/api/access/agents' && method === 'POST') {
     if (!mayManage(req, grant)) return json(res, 403, { error: `tokens can only be made by a page that may manage agents — ${whyNotManage(req, grant).text}` }), true
     const b = await readForm(req)
+    const problem = limitsProblem(b, ctx.hasBoard)
+    if (problem) return json(res, 400, problem), true
     const r = access.createToken(b, who(req, grant))
     const o = typeof b.publicUrl === 'string' && /^https?:\/\//.test(b.publicUrl) ? b.publicUrl.replace(/\/+$/, '') : origin()
     json(res, 201, { agent: r.agent, token: r.token, setup: setupFor(o, r.token) })
@@ -396,6 +416,8 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
     let changed: string[] = []
     if ('scope' in b || 'projects' in b || 'boards' in b) {
       if (b.scope !== undefined && b.scope !== 'read' && b.scope !== 'write') return json(res, 400, { error: "scope must be 'read' or 'write'" }), true
+      const problem = limitsProblem(b, ctx.hasBoard, access.list().find((a) => a.id === one[1])?.boards)
+      if (problem) return json(res, 400, problem), true
       const u = access.updateAccess(one[1], { scope: b.scope, projects: b.projects === null ? [] : b.projects, boards: b.boards === null ? [] : b.boards }, by)
       if (!u) return json(res, 404, { error: 'no such agent (or revoked)' }), true
       changed = u.changed

@@ -92,6 +92,30 @@ test('change a token\'s access and scope in place: logged, takes effect at once,
   ])
 })
 
+test('a limit that cannot be kept is refused, not dropped: no token for everything by a mistyped board id', async () => {
+  const board = store.create({ title: 'limits', kind: 'freeform' })
+  const make = (body: unknown) => send('POST', '/api/access/agents', { name: 'limited', ...(body as object) }, localPage())
+  const before = access.list().length
+  for (const boards of [['b_nope'], [board.id, 'b_nope'], ['看板'], [`http://localhost:4400/b/${board.id}`], [7], 'b_nope']) {
+    const r = await make({ boards })
+    assert.equal(r.status, 400, JSON.stringify(boards))
+    assert.equal((await r.json()).field, 'boards')
+  }
+  assert.match((await (await make({ boards: [board.id, 'b_nope'] })).json()).error, /^No board here has the id b_nope\. /)
+  assert.equal((await (await make({ projects: ['店面'] })).json()).field, 'projects')
+  assert.equal(access.list().length, before, 'nothing was made')
+
+  const ok = await (await make({ boards: [board.id] })).json()
+  assert.deepEqual(ok.agent.boards, [board.id])
+  const patch = (body: unknown) => send('PATCH', `/api/access/agents/${ok.agent.id}`, body, localPage())
+  assert.equal((await patch({ boards: ['b_nope'] })).status, 400)
+  assert.deepEqual(access.list().find((a) => a.id === ok.agent.id)!.boards, [board.id], 'the old limit stays')
+
+  // a board it had that is gone by now does not stand in the way of another change
+  const { agent } = access.createToken({ name: 'old', boards: ['b_deleted'] }, 'this machine')
+  assert.equal((await send('PATCH', `/api/access/agents/${agent.id}`, { scope: 'read', boards: ['b_deleted', board.id] }, localPage())).status, 200)
+})
+
 test('manage rights for a browser elsewhere: request → a managing page types the code → this browser manages', async () => {
   const cookie = await remoteBrowser('198.51.100.40')
   const h = remote({ cookie })

@@ -75,34 +75,46 @@ export const FALLBACK_ME: AccessMe = { grant: null, signedIn: true, local: true,
 export const AccessContext = createContext<AccessMe>(FALLBACK_ME)
 export const useAccess = () => useContext(AccessContext)
 
+/** No answer from the canvas (it stopped, the network went): said in our words, not the browser's "Load failed". */
+export class Unreachable extends Error {
+  constructor() {
+    super('Could not reach the canvas. Check that it is running, then try again.')
+  }
+}
+const reach = (url: string, init?: RequestInit) =>
+  fetch(url, init).catch(() => {
+    throw new Unreachable()
+  })
+
 async function body<T>(r: Response): Promise<T> {
-  const j = (await r.json().catch(() => ({}))) as T & { error?: string; attemptsLeft?: number }
-  if (!r.ok) throw Object.assign(new Error(j.error ?? `${r.status} ${r.statusText}`), { status: r.status, attemptsLeft: j.attemptsLeft })
+  const j = (await r.json().catch(() => null)) as (T & { error?: string; attemptsLeft?: number; field?: string }) | null
+  if (!r.ok) throw Object.assign(new Error(j?.error ?? `${r.status} ${r.statusText}`), { status: r.status, attemptsLeft: j?.attemptsLeft, field: j?.field })
+  if (!j) throw new Unreachable() // cut off half way
   return j
 }
-const post = (url: string, data?: unknown) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data ?? {}) })
+const post = (url: string, data?: unknown) => reach(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data ?? {}) })
 
 export const accessApi = {
-  me: () => fetch('/api/access/me').then((r) => (r.ok ? (r.json() as Promise<AccessMe>) : FALLBACK_ME)).catch(() => FALLBACK_ME),
+  me: () => reach('/api/access/me').then((r) => (r.ok ? (r.json() as Promise<AccessMe>) : FALLBACK_ME)).catch(() => FALLBACK_ME),
   startSignIn: () => post('/api/access/signin').then((r) => body<{ id: string; code: string; expiresAt: string }>(r)),
-  pollSignIn: (id: string) => fetch(`/api/access/signin/${encodeURIComponent(id)}`).then((r) => body<{ status: 'pending' | 'approved' | 'denied' | 'expired' | 'unknown'; locked?: boolean }>(r)),
+  pollSignIn: (id: string) => reach(`/api/access/signin/${encodeURIComponent(id)}`).then((r) => body<{ status: 'pending' | 'approved' | 'denied' | 'expired' | 'unknown'; locked?: boolean }>(r)),
   session: (token: string) => post('/api/access/session', { token }).then((r) => body<{ ok: true }>(r)),
   signOut: () => post('/api/access/signout').then((r) => body<{ ok: true }>(r)),
-  agents: () => fetch('/api/access/agents').then((r) => body<{ agents: AgentView[]; requests: AccessRequestView[]; canManage: boolean; whyNotManage?: WhyNotManage; oneClick: boolean; store?: string; audit?: AuditEntry[] }>(r)),
+  agents: () => reach('/api/access/agents').then((r) => body<{ agents: AgentView[]; requests: AccessRequestView[]; canManage: boolean; whyNotManage?: WhyNotManage; oneClick: boolean; store?: string; audit?: AuditEntry[] }>(r)),
   /** Change an agent's access (read ↔ read and draw) and its project / board limits (an empty list = no limit); logged. */
   updateAccess: (id: string, patch: { scope?: 'read' | 'write'; projects?: string[]; boards?: string[] }) =>
-    fetch(`/api/access/agents/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) }).then((r) => body<{ ok: true; agent: AgentView; changed: string[] }>(r)),
+    reach(`/api/access/agents/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) }).then((r) => body<{ ok: true; agent: AgentView; changed: string[] }>(r)),
   /** Ask for the right to manage agents for this browser: a pairing code that a managing page (or the canvas machine) approves. */
   requestManage: () => post('/api/access/manage-request').then((r) => body<{ id: string; code: string; expiresAt: string }>(r)),
-  pollManage: (id: string) => fetch(`/api/access/manage-request/${encodeURIComponent(id)}`).then((r) => body<{ status: 'pending' | 'approved' | 'denied' | 'expired' | 'unknown'; locked?: boolean }>(r)),
+  pollManage: (id: string) => reach(`/api/access/manage-request/${encodeURIComponent(id)}`).then((r) => body<{ status: 'pending' | 'approved' | 'denied' | 'expired' | 'unknown'; locked?: boolean }>(r)),
   create: (input: { name: string; scope: 'read' | 'write'; projects?: string[]; boards?: string[]; publicUrl?: string }) =>
     post('/api/access/agents', input).then((r) => body<{ agent: AgentView; token: string; setup: Setup }>(r)),
   /** Rename an agent: the name its changes are signed with from now on, and the one people @mention. */
   rename: (id: string, name: string) =>
-    fetch(`/api/access/agents/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) }).then((r) => body<{ ok: true; from: string; name: string }>(r)),
+    reach(`/api/access/agents/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) }).then((r) => body<{ ok: true; from: string; name: string }>(r)),
   /** What agents said about Unprose (unprose_feedback) — on this machine or a page that manages agents. */
-  feedback: () => fetch('/api/access/feedback').then((r) => body<{ feedback: Array<{ id: string; at: string; by: string; via: string; text: string; kind?: 'bug' | 'idea'; title?: string; board?: string; about?: string[] }> }>(r)),
-  revoke: (id: string, forget = false) => fetch(`/api/access/agents/${encodeURIComponent(id)}${forget ? '?forget=1' : ''}`, { method: 'DELETE' }).then((r) => body<{ ok: true }>(r)),
+  feedback: () => reach('/api/access/feedback').then((r) => body<{ feedback: Array<{ id: string; at: string; by: string; via: string; text: string; kind?: 'bug' | 'idea'; title?: string; board?: string; about?: string[] }> }>(r)),
+  revoke: (id: string, forget = false) => reach(`/api/access/agents/${encodeURIComponent(id)}${forget ? '?forget=1' : ''}`, { method: 'DELETE' }).then((r) => body<{ ok: true }>(r)),
   decide: (id: string, d: { allow: boolean; scope?: 'read' | 'write'; code?: string; manage?: boolean }) => post(`/api/access/requests/${encodeURIComponent(id)}`, d).then((r) => body<{ status: string }>(r)),
   approveCode: (code: string, scope: 'read' | 'write') => post('/api/access/approve', { code, scope }).then((r) => body<{ status: string }>(r)),
 }
@@ -124,10 +136,11 @@ export const VIA_TEXT: Record<AccessRequestView['via'], string> = {
 }
 
 /** Reconnecting server socket (`/ws`): connect requests and agents-list changes. */
-export function connectServer(onMessage: (m: WsMessage) => void): () => void {
+export function connectServer(onMessage: (m: WsMessage) => void, onBack?: () => void): () => void {
   let ws: WebSocket | null = null
   let closed = false
   let retry = 500
+  let before = false
   let timer: ReturnType<typeof setTimeout> | undefined
   const open = () => {
     if (closed) return
@@ -135,6 +148,8 @@ export function connectServer(onMessage: (m: WsMessage) => void): () => void {
     ws = new WebSocket(`${proto}://${location.host}/ws`)
     ws.onopen = () => {
       retry = 500
+      if (before) onBack?.() // what changed while the canvas was away was not sent
+      before = true
     }
     ws.onmessage = (ev) => {
       try {

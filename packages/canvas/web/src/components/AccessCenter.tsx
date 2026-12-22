@@ -10,11 +10,12 @@ export function usePendingRequests(enabled: boolean): AccessRequestView[] {
   const [requests, setRequests] = useState<AccessRequestView[]>([])
   useEffect(() => {
     if (!enabled) return
+    const changed = () => window.dispatchEvent(new Event(ACCESS_CHANGED_EVENT))
     return connectServer((m) => {
       if (m.type === 'access-request') setRequests((rs) => [m.request, ...rs.filter((r) => r.id !== m.request.id)])
       else if (m.type === 'access-resolved') setRequests((rs) => rs.filter((r) => r.id !== m.id))
-      else if (m.type === 'access-changed') window.dispatchEvent(new Event(ACCESS_CHANGED_EVENT))
-    })
+      else if (m.type === 'access-changed') changed()
+    }, changed)
   }, [enabled])
   return requests
 }

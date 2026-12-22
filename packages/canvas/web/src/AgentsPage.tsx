@@ -1,7 +1,7 @@
 // Connected agents (docs/canvas.md "Remote agents"): the agents and browsers let in from elsewhere, the
 // requests waiting, "Enter a code", and new access tokens (made only on a page on the canvas machine).
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ACCESS_CHANGED_EVENT, accessApi, shortUa, useAccess, type AccessRequestView, type AgentView, type AuditEntry, type Setup, type WhyNotManage } from './access'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { ACCESS_CHANGED_EVENT, accessApi, shortUa, Unreachable, useAccess, type AccessRequestView, type AgentView, type AuditEntry, type Setup, type WhyNotManage } from './access'
 import { api, type ProjectSummary } from './api'
 import { navigate } from './BoardPage'
 import { copyText } from './clipboard'
@@ -27,6 +27,18 @@ export function AgentsPage() {
   const couldNot = useRef(false)
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [created, setCreated] = useState<{ agent: AgentView; token: string; setup: Setup } | null>(null)
+  // the open result's token was copied; if not, everything that would lose it asks first (`leave`)
+  const saved = useRef(false)
+  const [leaving, setLeaving] = useState<{ go: () => void } | null>(null)
+  const leave = (go: () => void) => (created && !saved.current ? setLeaving({ go }) : go())
+  useEffect(() => {
+    if (!created) return
+    const warn = (e: BeforeUnloadEvent) => {
+      if (!saved.current) e.preventDefault()
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [created])
   const newToken = useRef<HTMLHeadingElement>(null)
   const live = usePendingRequests(me.canApprove)
 
@@ -64,15 +76,43 @@ export function AgentsPage() {
     newToken.current.focus({ preventScroll: true })
     return holdAtTop(newToken.current, page.current)
   }, [])
-  // the result starts at the heading, wherever the form was scrolled to while it was filled in
+  // the result starts at the heading, wherever the form was scrolled to while it was filled in; so does the form after
+  const hadResult = useRef(false)
   useLayoutEffect(() => {
-    if (created && page.current && newToken.current) return holdAtTop(newToken.current, page.current)
+    if (!page.current || !newToken.current || (!created && !hadResult.current)) return
+    hadResult.current = !!created
+    if (!created) newToken.current.focus({ preventScroll: true })
+    return holdAtTop(newToken.current, page.current)
   }, [created])
 
   // the server socket sends every pending request when it opens, then each new one
   const requests: AccessRequestView[] = live
   const [gone, setGone] = useState<Set<string>>(new Set())
   const waiting = requests.filter((r) => !gone.has(r.id) && (r.via !== 'manage' || canManage))
+
+  const newTokenSection = (
+    <section key="new-token" className="agents-section" aria-labelledby="new-token">
+      {/* tabIndex: the link in the page head and "Done" move the focus here */}
+      <h2 id="new-token" tabIndex={-1} ref={newToken}>
+        New token
+      </h2>
+      {/* the requests themselves are below the whole result; takes no height, so nothing moves when it appears */}
+      {created && (
+        <div className="waiting-below" role="status">
+          {waiting.length > 0 && <a href="#waiting-h">{waiting.length} waiting to connect ↓</a>}
+        </div>
+      )}
+      {created ? (
+        <Created c={created} projects={projects} saved={saved} onClose={() => leave(() => setCreated(null))} />
+      ) : canManage ? (
+        <NewToken projects={projects} publicUrl={me.publicUrl} onCreated={(c) => ((saved.current = false), setCreated(c), load())} />
+      ) : (
+        <p className="muted" aria-describedby="why-manage">
+          Tokens are made on a page that may manage agents — see <a href="#why-manage">why this page cannot, and how to get the right</a>. From here you can approve agents that show you a code.
+        </p>
+      )}
+    </section>
+  )
 
   return (
     <main
@@ -91,12 +131,19 @@ export function AgentsPage() {
           href="/"
           onClick={(e) => {
             e.preventDefault()
-            navigate('/')
+            leave(() => navigate('/'))
           }}
         >
           Boards
         </a>
-        <a className="docs-link" href="/docs/canvas#remote-agents">
+        <a className="docs-link" href="/docs/canvas#remote-agents"
+          onClick={(e) => {
+            if (!created || saved.current || e.metaKey || e.ctrlKey || e.shiftKey) return
+            const { href } = e.currentTarget
+            e.preventDefault()
+            leave(() => location.assign(href))
+          }}
+        >
           Docs
         </a>
         {me.grant?.as === 'browser' && (
@@ -114,6 +161,8 @@ export function AgentsPage() {
       <p className="sub">
         Agents on other machines and cloud agents (claude.ai, ChatGPT, cloud Codex) connect to <code className="mono">{me.publicUrl}/mcp</code>. Every change they make is signed with their name. Revoke one and it is out at once.
       </p>
+      {/* above everything that can grow: an agent that connects meanwhile must not push Copy and Done away */}
+      {created && newTokenSection}
       {error && (
         <div className="empty" role="alert">
           {error}
@@ -175,29 +224,17 @@ export function AgentsPage() {
 
       {canManage && <FeedbackSection />}
 
-      <section className="agents-section" aria-labelledby="new-token">
-        {/* tabIndex: the link in the page head and "Done" move the focus here */}
-        <h2 id="new-token" tabIndex={-1} ref={newToken}>
-          New token
-        </h2>
-        {canManage ? (
-          created ? (
-            <Created
-              c={created}
-              onClose={() => {
-                setCreated(null)
-                newToken.current?.focus()
-              }}
-            />
-          ) : (
-            <NewToken projects={projects} publicUrl={me.publicUrl} onCreated={(c) => (setCreated(c), load())} />
-          )
-        ) : (
-          <p className="muted" aria-describedby="why-manage">
-            Tokens are made on a page that may manage agents — see <a href="#why-manage">why this page cannot, and how to get the right</a>. From here you can approve agents that show you a code.
-          </p>
-        )}
-      </section>
+      {!created && newTokenSection}
+      {leaving && (
+        <CloseUncopied
+          onKeep={() => setLeaving(null)}
+          onClose={() => {
+            saved.current = true // decided: the browser does not ask again
+            setLeaving(null)
+            leaving.go()
+          }}
+        />
+      )}
     </main>
   )
 }
@@ -401,29 +438,57 @@ function AuditSection({ audit }: { audit: AuditEntry[] }) {
   )
 }
 
+const boardIds = (text: string) => text.split(/[\s,]+/).filter(Boolean)
+
+/** The ids of the boards an agent is limited to. What the canvas says is wrong with them is said here, and focused. */
+function BoardsField({ label, value, onChange, error }: { label: string; value: string; onChange: (v: string) => void; error: Error | null }) {
+  const input = useRef<HTMLInputElement>(null)
+  const errorId = useId()
+  useEffect(() => {
+    if (error) input.current?.focus()
+  }, [error])
+  return (
+    <label className="access-field">
+      <span>{label}</span>
+      {error && (
+        <span className="access-error" role="alert" id={errorId}>
+          {error.message}
+        </span>
+      )}
+      <input className="mono" ref={input} value={value} onChange={(e) => onChange(e.target.value)} placeholder="b_… b_…" aria-invalid={!!error} aria-describedby={error ? errorId : undefined} />
+    </label>
+  )
+}
+
+const isAboutBoards = (e: Error | null) => (e as { field?: string } | null)?.field === 'boards'
+
 /** Change an agent's access and its project / board limits in place. */
 function AccessEditor({ a, projects, onDone, onCancel }: { a: AgentView; projects: ProjectSummary[]; onDone: () => void; onCancel: () => void }) {
   const [scope, setScope] = useState<'read' | 'write'>(a.scope)
   const [picked, setPicked] = useState<string[]>(a.projects ?? [])
   const [boards, setBoards] = useState((a.boards ?? []).join(' '))
-  const [err, setErr] = useState<string | null>(null)
+  const [err, setErr] = useState<Error | null>(null)
   const [busy, setBusy] = useState(false)
   const save = async () => {
     setBusy(true)
     setErr(null)
     try {
-      await accessApi.updateAccess(a.id, { scope, projects: picked, boards: boards.split(/[\s,]+/).filter(Boolean) })
+      await accessApi.updateAccess(a.id, { scope, projects: picked, boards: boardIds(boards) })
       onDone()
     } catch (e) {
-      setErr((e as Error).message)
+      setErr(e as Error)
     } finally {
       setBusy(false)
     }
   }
+  const form = useRef<HTMLFormElement>(null)
+  // the link that opened it is gone: go on from here (not on the boards field: no keyboard on a phone)
+  useEffect(() => form.current?.querySelector<HTMLElement>('input:checked')?.focus({ preventScroll: true }), [])
   // projects it is limited to that this page does not list (another machine's) stay selectable
   const all = [...projects.map((p) => ({ id: p.id, name: p.name })), ...(a.projects ?? []).filter((id) => !projects.some((p) => p.id === id)).map((id) => ({ id, name: id }))]
   return (
     <form
+      ref={form}
       className="access-editor"
       aria-label={`Access of ${a.name}`}
       onSubmit={(e) => {
@@ -450,16 +515,9 @@ function AccessEditor({ a, projects, onDone, onCancel }: { a: AgentView; project
           ))}
         </fieldset>
       )}
-      <label className="access-field">
-        <span>Only these boards (ids, empty = all)</span>
-        <input className="mono" value={boards} onChange={(e) => setBoards(e.target.value)} placeholder="b_… b_…" />
-      </label>
-      <p className="muted">Takes effect on its next request; the change is written to the access log.</p>
-      {err && (
-        <p className="access-error" role="alert">
-          {err}
-        </p>
-      )}
+      <BoardsField label="Only these boards (ids, empty = all)" value={boards} onChange={(v) => (setBoards(v), setErr(null))} error={isAboutBoards(err) ? err : null} />
+      {/* Save directly under the field: a phone puts the field in the middle above its keyboard, and Safari takes taps
+          just above the keyboard for its address bar. So nothing goes in between, neither the note nor the error. */}
       <div className="access-card-actions">
         <button type="submit" className="primary small" disabled={busy}>
           Save access
@@ -468,6 +526,12 @@ function AccessEditor({ a, projects, onDone, onCancel }: { a: AgentView; project
           Cancel
         </button>
       </div>
+      {err && !isAboutBoards(err) && (
+        <p className="access-error" role="alert">
+          {err.message}
+        </p>
+      )}
+      <p className="muted">Takes effect on its next request; the change is written to the access log.</p>
     </form>
   )
 }
@@ -671,23 +735,33 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
   const [picked, setPicked] = useState<string[]>([])
   const [boards, setBoards] = useState('')
   const [url, setUrl] = useState(publicUrl)
-  const [err, setErr] = useState<string | null>(null)
+  const [err, setErr] = useState<Error | null>(null)
   const [busy, setBusy] = useState(false)
+  const more = useRef<HTMLDetailsElement>(null)
+  // Zhuyin symbols in a name are a word not chosen yet: asked about once. (The order in which a phone ends the typing
+  // and presses the button is not to be relied on, so the name itself is looked at.)
+  const askedAbout = useRef('')
   const submit = async () => {
+    if (/[\u3105-\u312f]/.test(name) && askedAbout.current !== name.trim()) {
+      askedAbout.current = name.trim()
+      return setErr(new Error(`“${name.trim()}” still has Zhuyin symbols in it. Check the name, then press Make token again.`))
+    }
     setBusy(true)
     setErr(null)
     try {
-      onCreated(await accessApi.create({ name: name.trim() || 'agent', scope, ...(picked.length ? { projects: picked } : {}), ...(boardIds.length ? { boards: boardIds } : {}), publicUrl: url.trim() || undefined }))
+      onCreated(await accessApi.create({ name: name.trim() || 'agent', scope, ...(picked.length ? { projects: picked } : {}), ...(onlyBoards.length ? { boards: onlyBoards } : {}), publicUrl: url.trim() || undefined }))
     } catch (e) {
-      setErr((e as Error).message)
+      // no answer is not "nothing made": the canvas may have stopped after making it
+      setErr(e instanceof Unreachable ? new Error(`${e.message} If a new agent shows up in the list above, revoke it: its token was never shown.`) : (e as Error))
+      if (isAboutBoards(e as Error) && more.current) more.current.open = true // before the field takes the focus
     } finally {
       setBusy(false)
     }
   }
-  const boardIds = boards.split(/[\s,]+/).filter(Boolean)
+  const onlyBoards = boardIds(boards)
   const limitedTo = [
     picked.length ? projects.filter((p) => picked.includes(p.id)).map((p) => p.name).join(', ') : '',
-    boardIds.length ? `only ${boardIds.length} ${boardIds.length === 1 ? 'board' : 'boards'}` : '',
+    onlyBoards.length ? `only ${onlyBoards.length} ${onlyBoards.length === 1 ? 'board' : 'boards'}` : '',
   ].filter(Boolean)
   return (
     <form
@@ -706,7 +780,7 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
           <input type="radio" name="scope" checked={scope === 'read'} onChange={() => setScope('read')} /> Read only
         </label>
       </fieldset>
-      <details className="new-token-more">
+      <details className="new-token-more" ref={more}>
         <summary>
           <strong>More options</strong>{' '}
           <span className="muted">
@@ -724,10 +798,7 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
             ))}
           </fieldset>
         )}
-        <label className="access-field">
-          <span>Only these boards (ids, optional)</span>
-          <input className="mono" value={boards} onChange={(e) => setBoards(e.target.value)} placeholder="b_… b_…" />
-        </label>
+        <BoardsField label="Only these boards (ids, optional)" value={boards} onChange={(v) => (setBoards(v), setErr(null))} error={isAboutBoards(err) ? err : null} />
         <label className="access-field">
           <span>Canvas address agents use</span>
           <input className="mono" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://canvas.example.com" />
@@ -738,12 +809,12 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
         <label className="new-token-name" htmlFor="new-token-name">
           Name
         </label>
-        <span id="new-token-name-hint">Shown on every change it makes. Leave it empty and it is called agent-2, agent-3 and so on; you can rename it later.</span>
+        <span id="new-token-name-hint">Shown on every change it makes. Leave it empty and it gets a name like agent-7; you can rename it later.</span>
         <input id="new-token-name" aria-describedby="new-token-name-hint" value={name} onChange={(e) => setName(e.target.value)} placeholder="codex-laptop" maxLength={60} />
       </div>
-      {err && (
+      {err && !isAboutBoards(err) && (
         <p className="access-error" role="alert">
-          {err}
+          {err.message}
         </p>
       )}
       <div>
@@ -756,7 +827,7 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
 }
 
 /** `note` is said next to the text, never copied with it. */
-function Copyable({ label, text, note }: { label: string; text: string; note?: string }) {
+function Copyable({ label, text, note, onCopied }: { label: string; text: string; note?: string; onCopied: (text: string) => void }) {
   const [copied, setCopied] = useState(false)
   const [refused, setRefused] = useState(0)
   const box = useRef<HTMLPreElement>(null)
@@ -768,7 +839,9 @@ function Copyable({ label, text, note }: { label: string; text: string; note?: s
     setCopied(ok)
     // a refusal stays on the page: a token is shown only once, so the person must not miss it
     setRefused((n) => (ok ? 0 : n + 1))
-    if (ok) timer.current = window.setTimeout(() => setCopied(false), 3000)
+    if (!ok) return
+    onCopied(text)
+    timer.current = window.setTimeout(() => setCopied(false), 3000)
   }
   return (
     <div className="copyable">
@@ -792,33 +865,81 @@ function Copyable({ label, text, note }: { label: string; text: string; note?: s
   )
 }
 
-function Created({ c, onClose }: { c: { agent: AgentView; token: string; setup: Setup }; onClose: () => void }) {
+/** "read only · project shop-floor · board b_1": what the canvas wrote down, not what the form asked for. */
+function accessText(a: AgentView, projects: ProjectSummary[]): string {
+  const some = (one: string, names?: string[]) => (names?.length ? `${one}${names.length > 1 ? 's' : ''} ${names.join(', ')}` : '')
+  const limits = [some('project', a.projects?.map((id) => projects.find((p) => p.id === id)?.name ?? id)), some('board', a.boards)].filter(Boolean)
+  return [a.scope === 'read' ? 'read only' : 'read and draw', ...(limits.length ? limits : ['all projects and boards'])].join(' · ')
+}
+
+function Created({ c, projects, saved, onClose }: { c: { agent: AgentView; token: string; setup: Setup }; projects: ProjectSummary[]; saved: { current: boolean }; onClose: () => void }) {
   // "Make token" went away with its form: carry on from the line about the new token, not from the top of the page
   const head = useRef<HTMLParagraphElement>(null)
   useEffect(() => head.current?.focus({ preventScroll: true }), [])
+  // copied with a button, or selected and copied by hand; the claude.ai box has no token in it
+  const copied = (text: string) => {
+    if (text.includes(c.token)) saved.current = true
+  }
   return (
-    <div className="created">
+    <div className="created" onCopy={() => copied(String(window.getSelection()))}>
       <div className="created-head">
         <p className="created-warn" tabIndex={-1} ref={head}>
-          <strong>Token for {c.agent.name}.</strong> Copy it now — it is not shown again (only its fingerprint is kept).
+          <strong>Token for {c.agent.name}</strong> — {accessText(c.agent, projects)}. Copy it now: it is not shown again (only its fingerprint is kept).
         </p>
         <button type="button" onClick={onClose}>
           Done
         </button>
       </div>
-      <Copyable label="Token" text={c.token} />
-      <Copyable label="Claude Code" text={c.setup.claudeCode} />
-      <Copyable label="Codex (~/.codex/config.toml)" text={c.setup.codex} />
+      <Copyable label="Token" text={c.token} onCopied={copied} />
+      <Copyable label="Claude Code" text={c.setup.claudeCode} onCopied={copied} />
+      <Copyable label="Codex (~/.codex/config.toml)" text={c.setup.codex} onCopied={copied} />
       <Copyable
         label="claude.ai connector (OAuth, no token)"
         text={c.setup.claudeAi}
+        onCopied={copied}
         note="In claude.ai, open Settings → Connectors → Add custom connector and paste this address. It needs no token: you approve it on the canvas."
       />
-      <Copyable label="Any agent, stdio MCP server" text={c.setup.stdio} />
-      <Copyable label="MCP JSON config" text={c.setup.json} />
+      <Copyable label="Any agent, stdio MCP server" text={c.setup.stdio} onCopied={copied} />
+      <Copyable label="MCP JSON config" text={c.setup.json} onCopied={copied} />
       <button type="button" onClick={onClose}>
         Done
       </button>
     </div>
+  )
+}
+
+/** Done was pressed and the token was not copied: it would be gone. */
+function CloseUncopied({ onKeep, onClose }: { onKeep: () => void; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const uid = useId()
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    dialog.current?.showModal()
+    // Safari does not focus a clicked button: then back to the result's first line
+    return () => (opener && opener !== document.body ? opener : document.querySelector<HTMLElement>('.created-warn'))?.focus({ preventScroll: true })
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      role="alertdialog"
+      className="close-uncopied"
+      aria-labelledby={`${uid}-t`}
+      aria-describedby={`${uid}-d`}
+      onCancel={(e) => {
+        e.preventDefault()
+        onKeep()
+      }}
+    >
+      <h2 id={`${uid}-t`}>Close without copying the token?</h2>
+      <p id={`${uid}-d`}>It is not shown again. Without it you would have to make a new one.</p>
+      <div className="close-uncopied-actions">
+        <button type="button" className="primary" onClick={onKeep}>
+          Keep it open
+        </button>
+        <button type="button" onClick={onClose}>
+          Close anyway
+        </button>
+      </div>
+    </dialog>
   )
 }

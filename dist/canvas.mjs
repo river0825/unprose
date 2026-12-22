@@ -49287,7 +49287,7 @@ function issueUrl(input2) {
 }
 
 // packages/canvas/dist/version.js
-var VERSION = "0.31.3";
+var VERSION = "0.31.4";
 function userAgent(component) {
   return `unprose/${VERSION} (${component.replace(/[^\w .:/-]+/g, " ").trim() || "client"})`;
 }
@@ -50037,10 +50037,11 @@ var AccessService = class {
       this.revoke(rec.id);
   }
 };
+var isLimitId = (x2) => typeof x2 === "string" && /^[A-Za-z0-9_.-]{1,80}$/.test(x2);
 function strings(v2) {
   if (!Array.isArray(v2))
     return void 0;
-  const out = [...new Set(v2.filter((x2) => typeof x2 === "string" && /^[A-Za-z0-9_.-]{1,80}$/.test(x2)))];
+  const out = [...new Set(v2.filter(isLimitId))];
   return out.length ? out : void 0;
 }
 function limits(x2) {
@@ -50170,6 +50171,22 @@ function localPage(req, grant) {
 }
 var mayApprove = (req, g2) => localPage(req, g2) || g2?.as === "browser" && sameOrigin(req);
 var mayManage = (req, g2) => localPage(req, g2) || g2?.as === "browser" && g2.manage && sameOrigin(req);
+function limitsProblem(b2, hasBoard, had = []) {
+  for (const field of ["projects", "boards"]) {
+    const v2 = b2[field];
+    if (v2 === void 0 || v2 === null)
+      continue;
+    if (!Array.isArray(v2))
+      return { error: `${field} must be a list of ids`, field };
+    const wrong = v2.filter((x2) => !isLimitId(x2) || field === "boards" && !had.includes(x2) && !hasBoard(x2)).map((x2) => String(x2).slice(0, 80));
+    if (!wrong.length)
+      continue;
+    if (field === "projects")
+      return { error: `not a project id: ${wrong.join(", ")}`, field };
+    return { error: `No board here has the id ${wrong.join(", ")}. A board\u2019s id is the last part of its address (\u2026/b/b_\u2026).`, field };
+  }
+  return void 0;
+}
 var who2 = (req, g2) => localPage(req, g2) ? "this machine" : g2.name;
 function whyNotManage(req, g2) {
   const port = req.socket?.localPort;
@@ -50455,6 +50472,9 @@ async function accessRoute(req, res, url2, method, ctx, auth) {
     if (!mayManage(req, grant))
       return json2(res, 403, { error: `tokens can only be made by a page that may manage agents \u2014 ${whyNotManage(req, grant).text}` }), true;
     const b2 = await readForm(req);
+    const problem = limitsProblem(b2, ctx.hasBoard);
+    if (problem)
+      return json2(res, 400, problem), true;
     const r2 = access.createToken(b2, who2(req, grant));
     const o = typeof b2.publicUrl === "string" && /^https?:\/\//.test(b2.publicUrl) ? b2.publicUrl.replace(/\/+$/, "") : origin();
     json2(res, 201, { agent: r2.agent, token: r2.token, setup: setupFor(o, r2.token) });
@@ -50476,6 +50496,9 @@ async function accessRoute(req, res, url2, method, ctx, auth) {
     if ("scope" in b2 || "projects" in b2 || "boards" in b2) {
       if (b2.scope !== void 0 && b2.scope !== "read" && b2.scope !== "write")
         return json2(res, 400, { error: "scope must be 'read' or 'write'" }), true;
+      const problem = limitsProblem(b2, ctx.hasBoard, access.list().find((a) => a.id === one[1])?.boards);
+      if (problem)
+        return json2(res, 400, problem), true;
       const u3 = access.updateAccess(one[1], { scope: b2.scope, projects: b2.projects === null ? [] : b2.projects, boards: b2.boards === null ? [] : b2.boards }, by);
       if (!u3)
         return json2(res, 404, { error: "no such agent (or revoked)" }), true;
@@ -63237,7 +63260,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.31.3" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.31.4" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c) => {
@@ -65896,7 +65919,7 @@ function startServer(opts = {}) {
     const method = req.method ?? "GET";
     let authResult;
     const auth = async () => authResult ??= await access.authenticate(req);
-    if (await accessRoute(req, res, url2, method, { access, publicOrigin, projects: () => hasProjects(store) ? store.projects().map((p) => ({ id: p.id, name: p.name })) : [], onRename: renameOnBoards, feedback: () => feedback.list() }, auth))
+    if (await accessRoute(req, res, url2, method, { access, publicOrigin, projects: () => hasProjects(store) ? store.projects().map((p) => ({ id: p.id, name: p.name })) : [], hasBoard: (id) => !!store.get(id), onRename: renameOnBoards, feedback: () => feedback.list() }, auth))
       return;
     res.setHeader("access-control-allow-origin", "*");
     res.setHeader("access-control-allow-headers", "content-type, authorization, mcp-protocol-version, mcp-session-id, x-unprose-agent");

@@ -754,9 +754,12 @@ export interface TokenResult {
   description?: string
 }
 
+/** Could this be a project's or a board's id? */
+export const isLimitId = (x: unknown): x is string => typeof x === 'string' && /^[A-Za-z0-9_.-]{1,80}$/.test(x)
+
 function strings(v: unknown): string[] | undefined {
   if (!Array.isArray(v)) return undefined
-  const out = [...new Set(v.filter((x): x is string => typeof x === 'string' && /^[A-Za-z0-9_.-]{1,80}$/.test(x)))]
+  const out = [...new Set(v.filter(isLimitId))]
   return out.length ? out : undefined
 }
 

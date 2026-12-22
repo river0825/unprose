@@ -430,7 +430,8 @@ canvas that already sits behind an access proxy that does the job. Local-only ac
   token in `~/.awd/tokens.json` (0600; `UNPROSE_TOKENS_FILE` moves it) for next time.
 - **A token made on the page** (clients that can send a header): **Connected agents → New token** — a name, read or
   read-and-draw, optionally only some projects or boards. The secret is shown **once**, with ready-to-paste setup
-  for Claude Code, Codex, a JSON config and the stdio server.
+  for Claude Code, Codex, a JSON config and the stdio server; *Done* asks first if it was not copied. A board id that
+  no board has is refused (`400`), here and in *Change access*.
 
 ### Who may approve and manage
 

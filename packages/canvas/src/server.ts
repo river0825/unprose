@@ -754,7 +754,7 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
     // remote-agents routes set their own headers (OAuth endpoints are CORS-open, the page API is same-origin only)
     let authResult: Awaited<ReturnType<AccessService['authenticate']>> | undefined
     const auth = async () => (authResult ??= await access.authenticate(req))
-    if (await accessRoute(req, res, url, method, { access, publicOrigin, projects: () => (hasProjects(store) ? store.projects().map((p) => ({ id: p.id, name: p.name })) : []), onRename: renameOnBoards, feedback: () => feedback.list() }, auth)) return
+    if (await accessRoute(req, res, url, method, { access, publicOrigin, projects: () => (hasProjects(store) ? store.projects().map((p) => ({ id: p.id, name: p.name })) : []), hasBoard: (id) => !!store.get(id), onRename: renameOnBoards, feedback: () => feedback.list() }, auth)) return
 
     res.setHeader('access-control-allow-origin', '*')
     res.setHeader('access-control-allow-headers', 'content-type, authorization, mcp-protocol-version, mcp-session-id, x-unprose-agent')
