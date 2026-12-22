@@ -7,6 +7,7 @@ import { navigate } from './BoardPage'
 import { copyText } from './clipboard'
 import { CopyBlocked } from './components/CopyBlocked'
 import { timeAgo } from './time'
+import { BoardPicker, goneBoards, useBoards, type Boards, type GoneBoards } from './components/BoardPicker'
 import { RequestCard } from './components/RequestCard'
 import { usePendingRequests } from './components/AccessCenter'
 import { openReport } from './components/ReportIssue'
@@ -15,6 +16,17 @@ import { handleOf } from '../../src/routing'
 import { feedbackDraft } from '../../src/issueLink'
 
 const HOW: Record<AgentView['via'], string> = { token: 'Token', oauth: 'OAuth', device: 'Device code', browser: 'Browser' }
+
+/** Where to go on after a form closed: the button of an agent's row, brought back on the screen. */
+interface GoTo {
+  id: string
+  button: 'access' | 'rename'
+  /** read out once the focus is there */
+  say?: string
+}
+
+const NEW_TOKEN = '#new-token'
+const setHash = (hash: string) => history.replaceState(history.state, '', location.pathname + location.search + hash)
 
 export function AgentsPage() {
   const me = useAccess()
@@ -42,8 +54,30 @@ export function AgentsPage() {
   const newToken = useRef<HTMLHeadingElement>(null)
   const live = usePendingRequests(me.canApprove)
 
-  const load = useCallback(() => {
-    accessApi
+  const boards = useBoards()
+  const reloadBoards = boards.reload
+  // the form is open only when asked for; `asked` counts, so asking again goes back to it
+  const [formOpen, setFormOpen] = useState(() => location.hash === NEW_TOKEN)
+  const [asked, setAsked] = useState(formOpen ? 1 : 0)
+  const openForm = useCallback(() => {
+    setHash(NEW_TOKEN)
+    setFormOpen(true)
+    setAsked((n) => n + 1)
+  }, [])
+  const closeForm = () => {
+    setHash('')
+    setFormOpen(false)
+  }
+  const newTokenLink = useRef<HTMLAnchorElement>(null)
+  const listHead = useRef<HTMLHeadingElement>(null)
+  // "Saved" or "New" on a row, until the next form opens
+  const [mark, setMark] = useState<{ id: string; text: string } | null>(null)
+  const [goTo, setGoTo] = useState<GoTo | null>(null)
+  const [said, setSaid] = useState('')
+  const [trying, setTrying] = useState(false)
+
+  const load = useCallback((): Promise<boolean> => {
+    return accessApi
       .agents()
       .then((r) => {
         setAgents(r.agents)
@@ -54,45 +88,88 @@ export function AgentsPage() {
         setWhyNot(r.whyNotManage)
         setAudit(r.audit ?? [])
         setError(null)
+        return true
       })
-      .catch((e: Error) => setError(e.message))
+      .catch((e: Error) => (setError(e.message), false))
   }, [])
-  const granted = useCallback(() => load(), [load])
+  const granted = useCallback(() => void load(), [load])
+  const tryAgain = async () => {
+    setTrying(true)
+    const ok = await load()
+    setTrying(false)
+    if (ok) (newToken.current ?? listHead.current)?.focus() // the button is gone
+  }
   useEffect(() => {
     document.title = 'Connected agents — Unprose canvas'
-    load()
+    void load()
+    void reloadBoards() // their titles are in the table
     void api.listProjects().then(setProjects)
-    const on = () => load()
+    const on = () => void load()
     window.addEventListener(ACCESS_CHANGED_EVENT, on)
     return () => window.removeEventListener(ACCESS_CHANGED_EVENT, on)
-  }, [load])
+  }, [load, reloadBoards])
 
   const page = useRef<HTMLElement>(null)
-  // /agents#new-token opened directly or reloaded: the heading is not there yet when the browser looks for it
+  // asked for (or /agents#new-token opened directly or reloaded): start at its heading
   useLayoutEffect(() => {
-    if (location.hash !== '#new-token' || !page.current || !newToken.current) return
-    // no focus ring on a phone nobody has typed on (access.css); a key press brings it back
-    page.current.toggleAttribute('data-touched', matchMedia('(pointer: coarse)').matches)
+    if (!asked || !page.current || !newToken.current) return
+    // opened directly: no focus ring on a phone nobody has typed on (access.css); a key press brings it back
+    if (asked === 1 && !page.current.hasAttribute('data-touched')) page.current.toggleAttribute('data-touched', matchMedia('(pointer: coarse)').matches)
     newToken.current.focus({ preventScroll: true })
-    return holdAtTop(newToken.current, page.current)
-  }, [])
-  // the result starts at the heading, wherever the form was scrolled to while it was filled in; so does the form after
-  const hadResult = useRef(false)
+    return holdInView(newToken.current, page.current, 'start')
+  }, [asked])
+  useEffect(() => {
+    const on = () => location.hash === NEW_TOKEN && openForm()
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [openForm])
+  // the result starts at the heading too, wherever the form was scrolled to while it was filled in
   useLayoutEffect(() => {
-    if (!page.current || !newToken.current || (!created && !hadResult.current)) return
-    hadResult.current = !!created
-    if (!created) newToken.current.focus({ preventScroll: true })
-    return holdAtTop(newToken.current, page.current)
+    if (created && page.current && newToken.current) return holdInView(newToken.current, page.current, 'start')
   }, [created])
+  // the form in (or above) the list is gone by now: back to the agent it was about
+  useLayoutEffect(() => {
+    if (!goTo) return
+    const row = page.current?.querySelector<HTMLElement>(`tr[data-agent="${CSS.escape(goTo.id)}"]`)
+    const button = row?.querySelector<HTMLElement>(`[data-go="${goTo.button}"]`)
+    if (row && button) {
+      row.closest('.agents-table-wrap')!.scrollLeft = 0
+      button.focus({ preventScroll: true })
+    } else listHead.current?.focus()
+    // an agent that connects now goes in above this row and would push it off the screen
+    const letGo = row && button && holdInView(row.querySelector('td')!, page.current!, 'nearest')
+    const timer = goTo.say && window.setTimeout(() => setSaid(goTo.say!), 200) // after the focus, or it is talked over
+    return () => {
+      if (letGo) letGo()
+      if (timer) window.clearTimeout(timer)
+    }
+  }, [goTo])
 
   // the server socket sends every pending request when it opens, then each new one
   const requests: AccessRequestView[] = live
   const [gone, setGone] = useState<Set<string>>(new Set())
   const waiting = requests.filter((r) => !gone.has(r.id) && (r.via !== 'manage' || canManage))
 
-  const newTokenSection = (
-    <section key="new-token" className="agents-section" aria-labelledby="new-token">
-      {/* tabIndex: the link in the page head and "Done" move the focus here */}
+  const askNewToken = (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return
+    e.preventDefault()
+    if (created) return setAsked((n) => n + 1)
+    setMark(null)
+    openForm()
+  }
+  const back = (to: GoTo, text?: string) => {
+    setSaid('')
+    setMark(text ? { id: to.id, text } : null)
+    setGoTo(to)
+  }
+  const closeResult = () => {
+    const { agent } = created!
+    setCreated(null)
+    back({ id: agent.id, button: 'access', say: `${agent.name} is in the list.` }, 'New')
+  }
+  const newTokenSection = (formOpen || created) && (
+    <section className="agents-section" aria-labelledby="new-token">
+      {/* tabIndex: the link in the page head moves the focus here */}
       <h2 id="new-token" tabIndex={-1} ref={newToken}>
         New token
       </h2>
@@ -103,9 +180,26 @@ export function AgentsPage() {
         </div>
       )}
       {created ? (
-        <Created c={created} projects={projects} saved={saved} onClose={() => leave(() => setCreated(null))} />
+        <Created c={created} projects={projects} boards={boards} saved={saved} onClose={() => leave(closeResult)} />
       ) : canManage ? (
-        <NewToken projects={projects} publicUrl={me.publicUrl} onCreated={(c) => ((saved.current = false), setCreated(c), load())} />
+        <NewToken
+          projects={projects}
+          boards={boards}
+          publicUrl={me.publicUrl}
+          onCreated={(c) => {
+            saved.current = false
+            setCreated(c)
+            closeForm()
+            setAgents((l) => (l && !l.some((a) => a.id === c.agent.id) ? [c.agent, ...l] : l))
+            void load()
+          }}
+          onCancel={() => {
+            closeForm()
+            newTokenLink.current?.focus()
+          }}
+        />
+      ) : agents === null ? (
+        !error && <p className="muted">Loading…</p>
       ) : (
         <p className="muted" aria-describedby="why-manage">
           Tokens are made on a page that may manage agents — see <a href="#why-manage">why this page cannot, and how to get the right</a>. From here you can approve agents that show you a code.
@@ -123,7 +217,7 @@ export function AgentsPage() {
     >
       <div className="list-head">
         <h1>Connected agents</h1>
-        <a className="docs-link" href="#new-token">
+        <a className="docs-link new-token-link" href={NEW_TOKEN} ref={newTokenLink} onClick={askNewToken}>
           New token
         </a>
         <a
@@ -162,16 +256,19 @@ export function AgentsPage() {
         Agents on other machines and cloud agents (claude.ai, ChatGPT, cloud Codex) connect to <code className="mono">{me.publicUrl}/mcp</code>. Every change they make is signed with their name. Revoke one and it is out at once.
       </p>
       {/* above everything that can grow: an agent that connects meanwhile must not push Copy and Done away */}
-      {created && newTokenSection}
+      {newTokenSection}
       {error && (
-        <div className="empty" role="alert">
-          {error}
+        <div className="empty agents-error" role="alert">
+          <p>{error}</p>
+          <button type="button" disabled={trying} onClick={() => void tryAgain()}>
+            Try again
+          </button>
         </div>
       )}
       {agents !== null && !canManage && whyNot && <CannotManage why={whyNot} publicUrl={me.publicUrl} onGranted={granted} />}
       {justGranted && canManage && (
         <p className="access-ok manage-granted" role="status">
-          Allowed — this browser may manage agents now: change access, revoke and make tokens below.
+          Allowed: this browser may manage agents now. Change access and revoke below, or make a token with New token above.
         </p>
       )}
 
@@ -186,15 +283,30 @@ export function AgentsPage() {
         ) : (
           <p className="muted">Nobody is waiting. When an agent connects, its request shows up here and on every open page.</p>
         )}
-        <EnterCode onDone={load} />
+        <EnterCode onDone={() => void load()} />
       </section>
 
       <section className="agents-section" aria-labelledby="list-h">
-        <h2 id="list-h">Agents and browsers</h2>
+        <h2 id="list-h" tabIndex={-1} ref={listHead}>
+          Agents and browsers
+        </h2>
         {agents === null ? (
           !error && <p className="muted">Loading…</p>
         ) : agents.length === 0 ? (
-          <p className="muted">None yet. Make a token below, or connect an agent to {me.publicUrl}/mcp and approve it.</p>
+          <p className="muted">
+            None yet.{' '}
+            {canManage ? (
+              <>
+                <a href={NEW_TOKEN} onClick={askNewToken}>
+                  Make a token
+                </a>
+                , or connect
+              </>
+            ) : (
+              'Connect'
+            )}{' '}
+            an agent to {me.publicUrl}/mcp and approve it.
+          </p>
         ) : (
           <div className="agents-table-wrap">
             <table className="agents-table">
@@ -212,7 +324,22 @@ export function AgentsPage() {
               </thead>
               <tbody>
                 {agents.map((a) => (
-                  <AgentRow key={a.id} a={a} canManage={canManage} projects={projects} onChange={load} />
+                  <AgentRow
+                    key={a.id}
+                    a={a}
+                    canManage={canManage}
+                    projects={projects}
+                    boards={boards}
+                    mark={mark?.id === a.id ? mark.text : undefined}
+                    onChange={() => void load()}
+                    onEdit={() => (setMark(null), setSaid(''))}
+                    onSaved={(now) => {
+                      setAgents((l) => l && l.map((x) => (x.id === now.id ? now : x)))
+                      back({ id: now.id, button: 'access', say: `Saved. ${now.name}: ${accessText(now, projects, boards).replaceAll(' · ', ', ')}.` }, 'Saved')
+                      void load()
+                    }}
+                    onBack={(button) => back({ id: a.id, button })}
+                  />
                 ))}
               </tbody>
             </table>
@@ -224,7 +351,9 @@ export function AgentsPage() {
 
       {canManage && <FeedbackSection />}
 
-      {!created && newTokenSection}
+      <p className="visually-hidden" role="status">
+        {said}
+      </p>
       {leaving && (
         <CloseUncopied
           onKeep={() => setLeaving(null)}
@@ -240,13 +369,13 @@ export function AgentsPage() {
 }
 
 /**
- * Scroll to `heading` and keep it at the top while the lists above it load or grow, until the person does something
- * (or 5 s). Returns the way to stop.
+ * Scroll to `target` and keep it there (`start`: at the top; `nearest`: anywhere on the screen) while the lists above
+ * it load or grow, until the person does something (or 5 s). Returns the way to stop.
  */
-function holdAtTop(heading: HTMLElement, page: HTMLElement): () => void {
+function holdInView(target: HTMLElement, page: HTMLElement, block: ScrollLogicalPosition): () => void {
   const restoration = history.scrollRestoration
   history.scrollRestoration = 'manual' // a reload would put the old position back over this one
-  const hold = () => heading.scrollIntoView({ block: 'start' })
+  const hold = () => target.scrollIntoView({ block, inline: 'nearest' })
   const sizes = new ResizeObserver(hold)
   const input = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const
   const stop = () => {
@@ -260,6 +389,26 @@ function holdAtTop(heading: HTMLElement, page: HTMLElement): () => void {
   sizes.observe(page)
   hold()
   return stop
+}
+
+/**
+ * Keep an open form where it is on the screen when something comes in above it (a request, an agent), so that a tap
+ * lands on what was there. Browsers that do this themselves are told not to (access.css), or it would be done twice.
+ */
+function useStayPut(form: React.RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const el = form.current
+    if (!el) return
+    const inPage = () => el.getBoundingClientRect().top + window.scrollY
+    let was = inPage()
+    const sizes = new ResizeObserver(() => {
+      const from = window.scrollY
+      window.scrollBy(0, Math.round(inPage() - was))
+      was += window.scrollY - from // Safari scrolls whole pixels: the rest is made up for next time, not added up
+    })
+    sizes.observe(el.closest('.agents-page')!)
+    return () => sizes.disconnect()
+  }, [form])
 }
 
 /**
@@ -438,54 +587,37 @@ function AuditSection({ audit }: { audit: AuditEntry[] }) {
   )
 }
 
-const boardIds = (text: string) => text.split(/[\s,]+/).filter(Boolean)
-
-/** The ids of the boards an agent is limited to. What the canvas says is wrong with them is said here, and focused. */
-function BoardsField({ label, value, onChange, error }: { label: string; value: string; onChange: (v: string) => void; error: Error | null }) {
-  const input = useRef<HTMLInputElement>(null)
-  const errorId = useId()
-  useEffect(() => {
-    if (error) input.current?.focus()
-  }, [error])
-  return (
-    <label className="access-field">
-      <span>{label}</span>
-      {error && (
-        <span className="access-error" role="alert" id={errorId}>
-          {error.message}
-        </span>
-      )}
-      <input className="mono" ref={input} value={value} onChange={(e) => onChange(e.target.value)} placeholder="b_… b_…" aria-invalid={!!error} aria-describedby={error ? errorId : undefined} />
-    </label>
-  )
-}
-
 const isAboutBoards = (e: Error | null) => (e as { field?: string } | null)?.field === 'boards'
 
 /** Change an agent's access and its project / board limits in place. */
-function AccessEditor({ a, projects, onDone, onCancel }: { a: AgentView; projects: ProjectSummary[]; onDone: () => void; onCancel: () => void }) {
+function AccessEditor({ a, projects, boards, onDone, onCancel }: { a: AgentView; projects: ProjectSummary[]; boards: Boards; onDone: (now: AgentView) => void; onCancel: () => void }) {
   const [scope, setScope] = useState<'read' | 'write'>(a.scope)
   const [picked, setPicked] = useState<string[]>(a.projects ?? [])
-  const [boards, setBoards] = useState((a.boards ?? []).join(' '))
+  const [had] = useState(a.boards ?? [])
+  const [onlyBoards, setOnlyBoards] = useState(had)
+  const [gone, setGone] = useState<GoneBoards | null>(null)
   const [err, setErr] = useState<Error | null>(null)
   const [busy, setBusy] = useState(false)
   const save = async () => {
     setBusy(true)
     setErr(null)
+    setGone(null)
     try {
-      await accessApi.updateAccess(a.id, { scope, projects: picked, boards: boardIds(boards) })
-      onDone()
+      onDone((await accessApi.updateAccess(a.id, { scope, projects: picked, boards: onlyBoards })).agent)
     } catch (e) {
-      setErr(e as Error)
+      const g = isAboutBoards(e as Error) ? await goneBoards(boards, onlyBoards, had, 'Save access') : undefined
+      if (g) setGone(g)
+      else setErr(e as Error)
     } finally {
       setBusy(false)
     }
   }
   const form = useRef<HTMLFormElement>(null)
-  // the link that opened it is gone: go on from here (not on the boards field: no keyboard on a phone)
+  // the link that opened it is gone: go on from here
   useEffect(() => form.current?.querySelector<HTMLElement>('input:checked')?.focus({ preventScroll: true }), [])
+  useStayPut(form)
   // projects it is limited to that this page does not list (another machine's) stay selectable
-  const all = [...projects.map((p) => ({ id: p.id, name: p.name })), ...(a.projects ?? []).filter((id) => !projects.some((p) => p.id === id)).map((id) => ({ id, name: id }))]
+  const all = [...projects.map((p) => ({ id: p.id, name: p.name, boards: p.boards })), ...(a.projects ?? []).filter((id) => !projects.some((p) => p.id === id)).map((id) => ({ id, name: id, boards: undefined }))]
   return (
     <form
       ref={form}
@@ -511,22 +643,21 @@ function AccessEditor({ a, projects, onDone, onCancel }: { a: AgentView; project
           {all.map((p) => (
             <label key={p.id}>
               <input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked((s) => (e.target.checked ? [...s, p.id] : s.filter((x) => x !== p.id)))} /> {p.name}
+              {p.boards !== undefined && <span className="muted"> ({p.boards})</span>}
             </label>
           ))}
         </fieldset>
       )}
-      <BoardsField label="Only these boards (ids, empty = all)" value={boards} onChange={(v) => (setBoards(v), setErr(null))} error={isAboutBoards(err) ? err : null} />
-      {/* Save directly under the field: a phone puts the field in the middle above its keyboard, and Safari takes taps
-          just above the keyboard for its address bar. So nothing goes in between, neither the note nor the error. */}
+      <BoardPicker boards={boards} projects={projects} value={onlyBoards} had={had} inProjects={picked.length > 0} gone={gone} onChange={(ids) => (setOnlyBoards(ids), setGone(null), setErr(null))} />
       <div className="access-card-actions">
         <button type="submit" className="primary small" disabled={busy}>
           Save access
         </button>
-        <button type="button" className="small" onClick={onCancel}>
+        <button type="button" className="small" disabled={busy} onClick={onCancel}>
           Cancel
         </button>
       </div>
-      {err && !isAboutBoards(err) && (
+      {err && (
         <p className="access-error" role="alert">
           {err.message}
         </p>
@@ -536,17 +667,35 @@ function AccessEditor({ a, projects, onDone, onCancel }: { a: AgentView; project
   )
 }
 
-function AgentRow({ a, canManage, projects, onChange }: { a: AgentView; canManage: boolean; projects: ProjectSummary[]; onChange: () => void }) {
+interface AgentRowProps {
+  a: AgentView
+  canManage: boolean
+  projects: ProjectSummary[]
+  boards: Boards
+  /** "Saved" or "New", next to Change access */
+  mark?: string
+  onChange: () => void
+  onEdit: () => void
+  onSaved: (now: AgentView) => void
+  /** a form of this row closed: back to the button that opened it */
+  onBack: (button: GoTo['button']) => void
+}
+
+function AgentRow({ a, canManage, projects, boards, mark, onChange, onEdit, onSaved, onBack }: AgentRowProps) {
   const [err, setErr] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState(a.name)
+  const stopRenaming = () => {
+    setRenaming(false)
+    onBack('rename')
+  }
   const rename = async () => {
     const n = name.trim()
-    if (!n || n === a.name) return setRenaming(false)
+    if (!n || n === a.name) return stopRenaming()
     try {
       await accessApi.rename(a.id, n)
-      setRenaming(false)
+      stopRenaming()
       onChange()
     } catch (e) {
       setErr((e as Error).message)
@@ -561,11 +710,10 @@ function AgentRow({ a, canManage, projects, onChange }: { a: AgentView; canManag
       setErr((e as Error).message)
     }
   }
-  const limits = [a.projects?.length ? `projects: ${a.projects.join(', ')}` : '', a.boards?.length ? `boards: ${a.boards.join(', ')}` : ''].filter(Boolean).join('; ')
   const off = !canManage && !a.revokedAt
   return (
     <>
-    <tr className={a.revokedAt ? 'revoked' : undefined}>
+    <tr className={a.revokedAt ? 'revoked' : undefined} data-agent={a.id}>
       <td>
         {renaming ? (
           <form
@@ -578,17 +726,19 @@ function AgentRow({ a, canManage, projects, onChange }: { a: AgentView; canManag
             <label className="visually-hidden" htmlFor={`rename-${a.id}`}>
               New name for {a.name}
             </label>
-            <input id={`rename-${a.id}`} value={name} autoFocus maxLength={60} placeholder="codex-b" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setRenaming(false)} />
+            <input id={`rename-${a.id}`} value={name} autoFocus maxLength={60} placeholder="codex-b" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && stopRenaming()} />
             <button type="submit" className="small primary">
               Save
             </button>
           </form>
         ) : (
           <>
-            <strong>{a.name}</strong>
-            {a.via !== 'browser' && <span className="mention-chip agent-handle" title="Mention it in a comment with this handle">@{a.handle ?? handleOf(a.name)}</span>}
+            <span className="agent-name">
+              <strong>{a.name}</strong>
+              {a.via !== 'browser' && <span className="mention-chip agent-handle" title="Mention it in a comment with this handle">@{a.handle ?? handleOf(a.name)}</span>}
+            </span>
             {canManage && !a.revokedAt && (
-              <button type="button" className="link agent-rename-btn" onClick={() => (setName(a.name), setRenaming(true))} aria-label={`Rename ${a.name}`}>
+              <button type="button" className="link agent-rename-btn" data-go="rename" onClick={() => (setName(a.name), setRenaming(true))} aria-label={`Rename ${a.name}`}>
                 Rename
               </button>
             )}
@@ -604,14 +754,17 @@ function AgentRow({ a, canManage, projects, onChange }: { a: AgentView; canManag
       <td>
         {a.scope === 'write' ? 'Read and draw' : 'Read only'}
         <br />
-        <span className="muted">{limits || 'all projects'}</span>
+        <span className="muted">{limitsText(a, projects, boards)}</span>
         {canManage && !a.revokedAt && !editing && (
-          <>
-            <br />
-            <button type="button" className="link" onClick={() => setEditing(true)} aria-label={`Change access of ${a.name}`}>
+          <div className="agent-access">
+            <button type="button" className="link" data-go="access" onClick={() => (onEdit(), setEditing(true))} aria-label={`Change access of ${a.name}`}>
               Change access
             </button>
-          </>
+            {/* its room is always kept; it is read out by the page's status line */}
+            <span className="agent-mark" aria-hidden="true">
+              {mark}
+            </span>
+          </div>
         )}
       </td>
       <td>
@@ -667,7 +820,7 @@ function AgentRow({ a, canManage, projects, onChange }: { a: AgentView; canManag
     {editing && (
       <tr className="access-edit-row">
         <td colSpan={6}>
-          <AccessEditor a={a} projects={projects} onCancel={() => setEditing(false)} onDone={() => (setEditing(false), onChange())} />
+          <AccessEditor a={a} projects={projects} boards={boards} onCancel={() => (setEditing(false), onBack('access'))} onDone={(now) => (setEditing(false), onSaved(now))} />
         </td>
       </tr>
     )}
@@ -729,11 +882,14 @@ function EnterCode({ onDone }: { onDone: () => void }) {
   )
 }
 
-function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary[]; publicUrl: string; onCreated: (c: { agent: AgentView; token: string; setup: Setup }) => void }) {
+const NONE: string[] = []
+
+function NewToken({ projects, boards, publicUrl, onCreated, onCancel }: { projects: ProjectSummary[]; boards: Boards; publicUrl: string; onCreated: (c: { agent: AgentView; token: string; setup: Setup }) => void; onCancel: () => void }) {
   const [name, setName] = useState('')
   const [scope, setScope] = useState<'read' | 'write'>('write')
   const [picked, setPicked] = useState<string[]>([])
-  const [boards, setBoards] = useState('')
+  const [onlyBoards, setOnlyBoards] = useState<string[]>([])
+  const [gone, setGone] = useState<GoneBoards | null>(null)
   const [url, setUrl] = useState(publicUrl)
   const [err, setErr] = useState<Error | null>(null)
   const [busy, setBusy] = useState(false)
@@ -748,17 +904,21 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
     }
     setBusy(true)
     setErr(null)
+    setGone(null)
     try {
       onCreated(await accessApi.create({ name: name.trim() || 'agent', scope, ...(picked.length ? { projects: picked } : {}), ...(onlyBoards.length ? { boards: onlyBoards } : {}), publicUrl: url.trim() || undefined }))
     } catch (e) {
+      const g = isAboutBoards(e as Error) ? await goneBoards(boards, onlyBoards, [], 'Make token') : undefined
+      if (g) {
+        if (more.current) more.current.open = true // before the board takes the focus
+        return setGone(g)
+      }
       // no answer is not "nothing made": the canvas may have stopped after making it
-      setErr(e instanceof Unreachable ? new Error(`${e.message} If a new agent shows up in the list above, revoke it: its token was never shown.`) : (e as Error))
-      if (isAboutBoards(e as Error) && more.current) more.current.open = true // before the field takes the focus
+      setErr(e instanceof Unreachable ? new Error(`${e.message} If a new agent shows up in the list below, revoke it: its token was never shown.`) : (e as Error))
     } finally {
       setBusy(false)
     }
   }
-  const onlyBoards = boardIds(boards)
   const limitedTo = [
     picked.length ? projects.filter((p) => picked.includes(p.id)).map((p) => p.name).join(', ') : '',
     onlyBoards.length ? `only ${onlyBoards.length} ${onlyBoards.length === 1 ? 'board' : 'boards'}` : '',
@@ -787,6 +947,10 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
             {limitedTo.join(' · ') || 'all projects and boards'} · {url.trim() || publicUrl}
           </span>
         </summary>
+        <label className="access-field">
+          <span>Canvas address agents use</span>
+          <input className="mono" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://canvas.example.com" />
+        </label>
         {projects.length > 0 && (
           <fieldset className="access-fieldset">
             <legend>Projects (none ticked = all)</legend>
@@ -798,11 +962,7 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
             ))}
           </fieldset>
         )}
-        <BoardsField label="Only these boards (ids, optional)" value={boards} onChange={(v) => (setBoards(v), setErr(null))} error={isAboutBoards(err) ? err : null} />
-        <label className="access-field">
-          <span>Canvas address agents use</span>
-          <input className="mono" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://canvas.example.com" />
-        </label>
+        <BoardPicker boards={boards} projects={projects} value={onlyBoards} had={NONE} inProjects={picked.length > 0} gone={gone} onChange={(ids) => (setOnlyBoards(ids), setGone(null), setErr(null))} />
       </details>
       {/* last, right above the button: a phone's keyboard then leaves both in view */}
       <div className="access-field">
@@ -812,14 +972,18 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
         <span id="new-token-name-hint">Shown on every change it makes. Leave it empty and it gets a name like agent-7; you can rename it later.</span>
         <input id="new-token-name" aria-describedby="new-token-name-hint" value={name} onChange={(e) => setName(e.target.value)} placeholder="codex-laptop" maxLength={60} />
       </div>
-      {err && !isAboutBoards(err) && (
+      {err && (
         <p className="access-error" role="alert">
           {err.message}
         </p>
       )}
-      <div>
+      <div className="new-token-actions">
         <button type="submit" className="primary" disabled={busy}>
           Make token
+        </button>
+        {/* not while sending: the token is shown only once, here */}
+        <button type="button" disabled={busy} onClick={onCancel}>
+          Cancel
         </button>
       </div>
     </form>
@@ -865,14 +1029,20 @@ function Copyable({ label, text, note, onCopied }: { label: string; text: string
   )
 }
 
-/** "read only · project shop-floor · board b_1": what the canvas wrote down, not what the form asked for. */
-function accessText(a: AgentView, projects: ProjectSummary[]): string {
-  const some = (one: string, names?: string[]) => (names?.length ? `${one}${names.length > 1 ? 's' : ''} ${names.join(', ')}` : '')
-  const limits = [some('project', a.projects?.map((id) => projects.find((p) => p.id === id)?.name ?? id)), some('board', a.boards)].filter(Boolean)
-  return [a.scope === 'read' ? 'read only' : 'read and draw', ...(limits.length ? limits : ['all projects and boards'])].join(' · ')
+/** "project shop-floor · board Checkout flow": what the canvas wrote down, by name; an id where the name is not known. */
+function limitsText(a: AgentView, projects: ProjectSummary[], boards: Boards): string {
+  const some = (one: string, names: string[]) => {
+    if (!names.length) return []
+    const list = names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ')
+    return [`${one}${names.length > 1 ? 's' : ''} ${list}`]
+  }
+  const limits = [...some('project', (a.projects ?? []).map((id) => projects.find((p) => p.id === id)?.name ?? id)), ...some('board', (a.boards ?? []).map((id) => boards.title(id) || id))]
+  return limits.join(' · ') || 'all projects and boards'
 }
 
-function Created({ c, projects, saved, onClose }: { c: { agent: AgentView; token: string; setup: Setup }; projects: ProjectSummary[]; saved: { current: boolean }; onClose: () => void }) {
+const accessText = (a: AgentView, projects: ProjectSummary[], boards: Boards) => `${a.scope === 'read' ? 'read only' : 'read and draw'} · ${limitsText(a, projects, boards)}`
+
+function Created({ c, projects, boards, saved, onClose }: { c: { agent: AgentView; token: string; setup: Setup }; projects: ProjectSummary[]; boards: Boards; saved: { current: boolean }; onClose: () => void }) {
   // "Make token" went away with its form: carry on from the line about the new token, not from the top of the page
   const head = useRef<HTMLParagraphElement>(null)
   useEffect(() => head.current?.focus({ preventScroll: true }), [])
@@ -884,7 +1054,7 @@ function Created({ c, projects, saved, onClose }: { c: { agent: AgentView; token
     <div className="created" onCopy={() => copied(String(window.getSelection()))}>
       <div className="created-head">
         <p className="created-warn" tabIndex={-1} ref={head}>
-          <strong>Token for {c.agent.name}</strong> — {accessText(c.agent, projects)}. Copy it now: it is not shown again (only its fingerprint is kept).
+          <strong>Token for {c.agent.name}</strong> — {accessText(c.agent, projects, boards)}. Copy it now: it is not shown again (only its fingerprint is kept).
         </p>
         <button type="button" onClick={onClose}>
           Done

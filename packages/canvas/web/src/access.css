@@ -351,9 +351,89 @@ button.danger {
   margin-left: 0;
 }
 
-.access-field input[aria-invalid='true'] {
-  border-color: var(--danger);
+/* useStayPut (AgentsPage.tsx) keeps the open form in place */
+:root:has(.access-editor) {
+  overflow-anchor: none;
 }
+
+/* ---- the boards an agent is limited to ---- */
+.board-picker-list {
+  /* 4½ rows: the half one says there is more. No overscroll-behavior: past its end the page goes on scrolling. */
+  max-height: 126px;
+  overflow: hidden auto;
+  position: relative;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.board-picker-list.searchable {
+  min-height: 126px; /* see BoardPicker.tsx */
+}
+.board-picker .access-field {
+  margin-bottom: 4px;
+}
+.board-picker-list label {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  padding: 4px 0;
+}
+.board-picker-list label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.board-picker-list label > input {
+  flex: none;
+  margin-top: 3px;
+}
+.board-picker-list .muted {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.board-picker-list p {
+  margin: 4px;
+}
+.board-picker p.board-picker-said {
+  margin: 6px 0 0;
+  min-height: 2.8em; /* two lines, so Save access stays put when the words change */
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.new-token-actions {
+  display: flex;
+  gap: 6px;
+}
+.list-head .new-token-link {
+  border: 1px solid var(--rule-2);
+  background: var(--chrome);
+  color: var(--ink);
+}
+.agents-error p {
+  margin: 0 0 8px;
+}
+.agents-table td:first-child {
+  /* clear of the address bar Safari floats over the bottom (as in copy-blocked.css) */
+  scroll-margin: 12px 0 110px;
+}
+.agent-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.agent-access {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.agent-mark {
+  min-width: 5ch;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--user);
+}
+
 /* in the line of the heading, over the empty space right of it */
 .agents-section:has(> .waiting-below) {
   position: relative;
@@ -412,7 +492,7 @@ button.danger {
     margin-left: 0;
   }
   .agents-page .list-head h1 + .docs-link {
-    margin-left: -10px;
+    margin-left: 0;
   }
   .access-stack {
     left: 8px;
@@ -426,7 +506,7 @@ button.danger {
 /* rename an agent; feedback from agents (docs/canvas.md "Several agents on one board", "Feedback") */
 .agent-rename { display: inline-flex; gap: 6px; align-items: center; }
 .agent-rename input { font: inherit; padding: 3px 6px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--ink); width: 12em; }
-.agent-rename-btn { margin-left: 8px; font-size: 12px; }
+.agent-rename-btn { display: block; font-size: 12px; }
 .feedback-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .feedback-list li { border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px 10px; background: var(--paper); }
 .feedback-list li > div + div { margin-top: 4px; color: var(--ink); }
@@ -483,7 +563,6 @@ button.danger {
 .audit-list li { font-size: 13px; }
 /* an agent's @handle next to its name (what people mention it by) */
 .agent-handle {
-  margin-left: 0.45em;
   font-weight: 400;
 }
 
@@ -498,16 +577,26 @@ button.danger {
   }
   .access-field input,
   .access-field select,
-  .new-token button.primary,
-  .copyable-head button.small,
-  .created > button,
-  .created-head button,
-  .close-uncopied button,
-  .access-editor .access-card-actions button,
+  .agents-page button,
+  .agents-page button.small,
+  .agents-page button.link,
   .access-fieldset label {
     min-height: 44px;
   }
+  .agents-page button.link {
+    display: inline-flex;
+    align-items: center;
+  }
   .new-token-more summary {
     padding: 12px 0;
+  }
+  .board-picker-list {
+    max-height: 198px;
+  }
+  .board-picker-list.searchable {
+    min-height: 198px;
+  }
+  .board-picker-list label {
+    padding: 11px 0;
   }
 }

@@ -831,7 +831,9 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
         // (a browser always sends Origin / Sec-Fetch-Site on a POST, so no web page — not even this canvas's — can use it)
         const browser = req.headers.origin !== undefined || req.headers['sec-fetch-site'] !== undefined || req.headers.cookie !== undefined
         if (grant.kind !== 'local' || grant.as || !isLocalRequest(req) || browser) throw new HttpError(403, 'pairing codes are approved here only by an agent running on the canvas machine (the local stdio MCP server); people approve on the canvas page, agents elsewhere never can')
-        const body = (await readBody(req)) as { code?: unknown; scope?: unknown; name?: unknown; board?: unknown }
+        const body = (await readBody(req)) as { code?: unknown; scope?: unknown; name?: unknown; board?: unknown; projects?: unknown; boards?: unknown }
+        // refused, not left out: whoever asks for a limit must not get an agent without one
+        if (body.projects != null || body.boards != null) throw new HttpError(400, 'approving here cannot limit an agent to projects or boards — the person sets that on the Connected agents page (Change access)')
         if (body.scope !== undefined && body.scope !== 'read' && body.scope !== 'write') throw new HttpError(400, "scope must be 'read' or 'write'")
         const boardId = typeof body.board === 'string' && body.board ? body.board : undefined
         if (boardId && !store.get(boardId)) throw new HttpError(404, `board ${boardId} not found`)

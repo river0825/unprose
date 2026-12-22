@@ -88,7 +88,7 @@ test('change a token\'s access and scope in place: logged, takes effect at once,
   assert.deepEqual(lines.slice(0, 3), [
     `this machine: changed codex-b: boards ${shop.id} → all`,
     `this machine: changed codex-b: access read only → read and draw; boards all → ${shop.id}`,
-    'this machine: made a token for codex-b: read only, all projects',
+    'this machine: made a token for codex-b: read only, all projects and boards',
   ])
 })
 

@@ -1,0 +1,178 @@
+// Which boards an agent is limited to, ticked from the canvas's list (docs/canvas.md "Remote agents").
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { api, asArray, type BoardSummary, type ProjectSummary } from '../api'
+
+export interface Boards {
+  /** null: not loaded yet. Latest first; a reload keeps the order and adds new boards at the end. */
+  list: BoardSummary[] | null
+  failed: boolean
+  /** The boards there are now, or null when the canvas did not answer. */
+  reload: () => Promise<BoardSummary[] | null>
+  /** The title of a board seen since the page opened, also one deleted since. */
+  title: (id: string) => string | undefined
+}
+
+export function useBoards(): Boards {
+  const [list, setList] = useState<BoardSummary[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const titles = useRef(new Map<string, string>())
+  const reload = useCallback(async () => {
+    try {
+      const now = asArray(await api.listBoards(), 'boards').sort((a, z) => (z.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))
+      for (const b of now) titles.current.set(b.id, b.title)
+      setList((was) => {
+        const kept = (was ?? []).flatMap((b) => now.find((n) => n.id === b.id) ?? [])
+        return [...kept, ...now.filter((n) => !kept.includes(n))]
+      })
+      setFailed(false)
+      return now
+    } catch {
+      setFailed(true)
+      return null
+    }
+  }, [])
+  const title = useCallback((id: string) => titles.current.get(id), [])
+  return { list, failed, reload, title }
+}
+
+/** Ticked boards the canvas no longer has. */
+export interface GoneBoards {
+  ids: string[]
+  message: string
+}
+
+/**
+ * The canvas refused the limit: which of the ticked boards are gone (deleted while the form was open). Undefined when
+ * that is not what was wrong, or the canvas does not say.
+ */
+export async function goneBoards(boards: Boards, picked: string[], had: string[], button: string): Promise<GoneBoards | undefined> {
+  const now = await boards.reload()
+  const ids = now ? picked.filter((id) => !had.includes(id) && !now.some((b) => b.id === id)) : []
+  if (!ids.length) return undefined
+  const names = ids.map((id) => `“${boards.title(id) || id}”`)
+  const all = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]
+  return { ids, message: `${all} ${ids.length > 1 ? 'were' : 'was'} just deleted. Untick ${ids.length > 1 ? 'them' : 'it'}, then press ${button} again.` }
+}
+
+const FIND_FROM = 9
+
+export function BoardPicker({ boards, projects, value, had, inProjects, gone, onChange }: { boards: Boards; projects: ProjectSummary[]; value: string[]; had: string[]; inProjects: boolean; gone: GoneBoards | null; onChange: (ids: string[]) => void }) {
+  const [find, setFind] = useState('')
+  const [trying, setTrying] = useState(false)
+  // ticked when the form opened: first, and in the list for as long as it is open, so that unticking can be undone
+  const [first] = useState(value)
+  const [ticked, setTicked] = useState<string[]>([])
+  const box = useRef<HTMLDivElement>(null)
+  const uid = useId()
+  const { reload } = boards
+  useEffect(() => void reload(), [reload])
+  const checkbox = (id: string) => box.current?.querySelector<HTMLInputElement>(`input[value="${CSS.escape(id)}"]`)
+  useEffect(() => {
+    if (!gone) return
+    setFind('')
+  }, [gone])
+  useEffect(() => {
+    if (gone && !find) checkbox(gone.ids[0])?.focus()
+  }, [gone, find])
+
+  const projectOf = (b: BoardSummary) => projects.find((p) => p.id === (b.project ?? 'personal'))?.name ?? (b.project && b.project !== 'personal' ? b.project : 'Personal')
+  const list = boards.list ?? []
+  const manyProjects = new Set(list.map(projectOf)).size > 1
+  const rows = [...new Set([...first, ...had, ...list.map((b) => b.id), ...ticked, ...value])].map((id) => {
+    const b = list.find((x) => x.id === id)
+    if (!b) return { id, title: boards.title(id) || id, note: '(deleted, or not visible to you)', showId: false }
+    const twin = list.some((x) => x !== b && x.title === b.title && projectOf(x) === projectOf(b))
+    return { id, title: b.title.trim() || 'Untitled', note: manyProjects ? projectOf(b) : '', showId: twin || !b.title.trim() }
+  })
+  const searchable = rows.length >= FIND_FROM && boards.list !== null
+  const q = find.trim().toLowerCase()
+  // a pasted address has the id in it; ids are mostly not shown, so a few letters do not look in them
+  const shown = q ? rows.filter((r) => [r.title, r.note].some((s) => s.toLowerCase().includes(q)) || (q.startsWith('b_') && r.id.toLowerCase().startsWith(q)) || q.includes(r.id.toLowerCase())) : rows
+  const hidden = value.filter((id) => !shown.some((r) => r.id === id)).length
+  const count = (n: number) => `${n} ${n === 1 ? 'board' : 'boards'}`
+  const said = !value.length
+    ? `None ticked: it can use every board${inProjects ? ' in the ticked projects' : ''}.`
+    : `${count(value.length)} ticked: it can use only ${value.length === 1 ? 'this one' : 'these'}${inProjects ? ', not the rest of the ticked projects' : ''}.${hidden ? ` ${hidden} ${hidden === 1 ? 'is' : 'are'} hidden by the search.` : ''}`
+  const tryAgain = async () => {
+    setTrying(true)
+    await reload()
+    setTrying(false)
+  }
+
+  return (
+    <fieldset className="access-fieldset board-picker" aria-describedby={gone ? `${uid}-gone` : undefined}>
+      <legend>Boards (none ticked = all)</legend>
+      {gone && (
+        <p className="access-error" role="alert" id={`${uid}-gone`}>
+          {gone.message}
+        </p>
+      )}
+      {/* the list directly under the field, and as high with one match as with all: Safari takes taps just above a phone's
+          keyboard for its own bar, and a list that shrinks would pull the button under it into that strip */}
+      {searchable && (
+        <div className="access-field">
+          <label htmlFor={`${uid}-find`}>Find a board</label>
+          <input
+            id={`${uid}-find`}
+            type="text"
+            enterKeyHint="done"
+            autoCapitalize="off"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Title, project or address"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return
+              e.preventDefault() // never sends the form
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return
+              if (shown.length) checkbox(shown[0].id)?.focus() // also puts a phone's keyboard away
+            }}
+          />
+        </div>
+      )}
+      <div className={`board-picker-list${searchable ? ' searchable' : ''}`} ref={box}>
+        {boards.list ? (
+          <>
+            {shown.map((r) => (
+              <label key={r.id}>
+                <input
+                  type="checkbox"
+                  value={r.id}
+                  checked={value.includes(r.id)}
+                  onChange={(e) => {
+                    e.target.focus({ preventScroll: true }) // from the search: a phone's keyboard goes away. Safari does not do it itself
+                    if (e.target.checked) setTicked((t) => [...t, r.id])
+                    onChange(e.target.checked ? [...value, r.id] : value.filter((x) => x !== r.id))
+                  }}
+                />
+                <span>
+                  {r.title}
+                  {r.note && <span className="muted"> {r.note}</span>}
+                  {r.showId && <span className="muted mono"> {r.id}</span>}
+                </span>
+              </label>
+            ))}
+            {!rows.length && <p className="muted">No boards yet.</p>}
+            {rows.length > 0 && !shown.length && <p className="muted">No board matches “{find.trim()}”.</p>}
+          </>
+        ) : boards.failed ? (
+          <>
+            <p>
+              Could not load the boards.{had.length ? ` The limit stays as it is: ${count(had.length)}.` : ''}
+            </p>
+            <button type="button" className="small" disabled={trying} onClick={() => void tryAgain()}>
+              Try again
+            </button>
+          </>
+        ) : (
+          <p className="muted">Loading boards…</p>
+        )}
+      </div>
+      <p className="board-picker-said muted" role="status">
+        {boards.list && said}
+      </p>
+    </fieldset>
+  )
+}

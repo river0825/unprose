@@ -7,8 +7,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { startServer, type RunningServer } from '../src/server.js'
+import { createMcpServer } from '../src/mcp.js'
 import { CanvasClient } from '../src/client.js'
 import { AccessService } from '../src/access.js'
 import { MemoryAccessStore } from '../src/adapters/access/index.js'
@@ -284,6 +286,20 @@ test('canvas_approve: only the local agent (loopback, no token, no browser) appr
   assert.equal((await post({ code: dev.user_code }, { 'x-forwarded-for': '203.0.113.9', authorization: `Bearer ${tok}` })).status, 403)
   // a wrong code is refused (and counts against the limit)
   assert.equal((await post({ code: 'ZZZZ-ZZZZ' })).status, 404)
+  // no limits can be set here: asking for one is refused, not dropped, and the request keeps waiting
+  for (const limit of [{ projects: ['shop'] }, { boards: [board.id] }]) {
+    const r = await post({ code: dev.user_code, ...limit })
+    assert.equal(r.status, 400, JSON.stringify(limit))
+    assert.match((await r.json()).error, /cannot limit/)
+  }
+  // nor by the tool: a limit it does not know is an error
+  const mcp = new Client({ name: 't', version: '1' })
+  const [mine, theirs] = InMemoryTransport.createLinkedPair()
+  await Promise.all([createMcpServer(new CanvasClient(base), { openBrowser: false }).connect(theirs), mcp.connect(mine)])
+  const tool = (await mcp.callTool({ name: 'canvas_approve', arguments: { code: dev.user_code, projects: ['shop'] } })) as { isError?: boolean; content: Array<{ text?: string }> }
+  assert.equal(tool.isError, true)
+  assert.match(tool.content[0].text!, /projects/)
+  await mcp.close()
   // the right one, as a named local agent, logged on the board
   const ok = await new CanvasClient(base, { agentName: 'claude-a' }).approve(dev.user_code, { scope: 'read', board: board.id })
   assert.equal(ok.status, 'approved')

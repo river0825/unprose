@@ -774,7 +774,8 @@ const scopeText = (s: Scope) => (s === 'read' ? 'read only' : 'read and draw')
 
 /** "read and draw, projects shop, boards b_1" — for the access log. */
 function describeAccess(x: { scope: Scope; projects?: string[]; boards?: string[] }): string {
-  return [scopeText(x.scope), x.projects?.length ? `projects ${x.projects.join(', ')}` : 'all projects', ...(x.boards?.length ? [`boards ${x.boards.join(', ')}`] : [])].join(', ')
+  const limits = [...(x.projects?.length ? [`projects ${x.projects.join(', ')}`] : []), ...(x.boards?.length ? [`boards ${x.boards.join(', ')}`] : [])]
+  return [scopeText(x.scope), ...(limits.length ? limits : ['all projects and boards'])].join(', ')
 }
 
 function withParams(uri: string, params: Record<string, string | undefined>): string {

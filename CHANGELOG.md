@@ -6,6 +6,27 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.31.6] — 2026-12-22
+
+### Changed
+- **Connected agents: boards are ticked from a list** in *New token* and *Change access*, instead of typing their ids. With
+  more than eight there is a search, by title, project or pasted address. A line says what the ticks mean: none ticked is
+  every board.
+- **Connected agents: *New token* opens the form at the top of the page**, above the lists, so an agent that connects
+  meanwhile does not push it away; *Cancel* closes it.
+- **Connected agents: after *Save access*, *Cancel*, *Rename* and *Done* the page is at that agent's row**, marked *Saved* or
+  *New*.
+- Connected agents: an open *Change access* form stays where it is on the screen when an agent or a request comes in.
+- Connected agents: the table and a token's result name projects and boards instead of their ids.
+
+### Fixed
+- Connected agents: when the list cannot be loaded there is *Try again*, and the page no longer says that it may not make
+  tokens.
+- Connected agents on a phone: *Change access*, *Rename* and the other buttons are 44 px high.
+- **`canvas_approve` (`POST /api/approve`) refuses `projects` and `boards`** (`400`, the request keeps waiting): it cannot
+  limit an agent. Before, they were left out and the agent was let in to every project and board.
+- The access log says *all projects and boards* for an agent without limits, and only the boards for one limited to boards.
+
 ## [0.31.5] — 2026-12-22
 
 ### Fixed
@@ -1209,7 +1230,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.5...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.6...HEAD
+[0.31.6]: https://github.com/river0825/unprose/compare/v0.31.5...v0.31.6
 [0.31.5]: https://github.com/river0825/unprose/compare/v0.31.4...v0.31.5
 [0.31.4]: https://github.com/river0825/unprose/compare/v0.31.3...v0.31.4
 [0.31.3]: https://github.com/river0825/unprose/compare/v0.31.2...v0.31.3
