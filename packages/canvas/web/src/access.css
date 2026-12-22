@@ -190,6 +190,7 @@ button.danger {
   margin-bottom: 8px;
 }
 .agents-table-wrap {
+  position: relative; /* holds the visually hidden header, which otherwise widens the page on a phone */
   overflow-x: auto;
   border: 1px solid var(--rule);
   border-radius: var(--radius);
@@ -361,4 +362,22 @@ button.danger {
 .agent-handle {
   margin-left: 0.45em;
   font-weight: 400;
+}
+
+/* Touch: Safari zooms the page in on a field under 16px and stays there, which pushed the Copy buttons off the screen. */
+@media (pointer: coarse) {
+  .access-field input,
+  .access-field select,
+  .signin-token input,
+  .agent-rename input,
+  .code-input.mono {
+    font-size: 16px;
+  }
+  .access-field input,
+  .access-field select,
+  .new-token button.primary,
+  .copyable-head button.small,
+  .created > button {
+    min-height: 44px;
+  }
 }

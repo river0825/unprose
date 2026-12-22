@@ -87,11 +87,11 @@
 
   <div class="picker" data-picker>
     <div class="picker-tabs" role="tablist" aria-label="Your agent" hidden>
-      <button type="button" role="tab" id="tab-plugin" aria-controls="connect-plugin">Claude Code plugin (recommended)</button>
+      <button type="button" role="tab" id="tab-plugin" aria-controls="connect-plugin">Claude Code plugin <span class="pick">Recommended</span></button>
       <button type="button" role="tab" id="tab-claude" aria-controls="connect-claude">Claude Code, by hand</button>
       <button type="button" role="tab" id="tab-codex" aria-controls="connect-codex">Codex</button>
       <button type="button" role="tab" id="tab-other" aria-controls="connect-other">Other MCP clients</button>
-      <button type="button" role="tab" id="tab-remote" aria-controls="connect-remote">Another machine or the cloud</button>
+      <button type="button" role="tab" id="tab-remote" aria-controls="connect-remote">Another machine or cloud</button>
     </div>
 
     <div class="panel" id="connect-plugin" role="tabpanel" aria-labelledby="tab-plugin">
@@ -145,7 +145,7 @@ tool_timeout_sec = 1900</code></pre></div>
     </div>
 
     <div class="panel" id="connect-remote" role="tabpanel" aria-labelledby="tab-remote">
-      <h3>Another machine or the cloud</h3>
+      <h3>Another machine or cloud</h3>
       <p>The canvas serves MCP itself at <code>https://&lt;your canvas&gt;/mcp</code>, so an agent elsewhere needs nothing installed. Make the canvas reachable first (a tunnel or a server), and set <code>UNPROSE_PUBLIC_URL</code> on it so its setup lines use that address. Then connect the agent:</p>
       <dl class="clients">
         <div><dt>Claude Code</dt><dd><div class="code"><pre><code>claude mcp add --scope user --transport http unprose https://canvas.example.com/mcp</code></pre></div>then <code>/mcp</code> → <strong>unprose</strong> → <strong>Authenticate</strong>.</dd></div>
@@ -382,5 +382,6 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
   </div>
 </footer>
 <script src="../assets/manual.js"></script>
+<script src="../assets/copy.js"></script>
 </body>
 </html>

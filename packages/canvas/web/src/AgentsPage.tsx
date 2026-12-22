@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ACCESS_CHANGED_EVENT, accessApi, shortUa, useAccess, type AccessRequestView, type AgentView, type AuditEntry, type Setup, type WhyNotManage } from './access'
 import { api, type ProjectSummary } from './api'
 import { navigate } from './BoardPage'
+import { copyText } from './clipboard'
+import { CopyBlocked } from './components/CopyBlocked'
 import { timeAgo } from './time'
 import { RequestCard } from './components/RequestCard'
 import { usePendingRequests } from './components/AccessCenter'
@@ -684,6 +686,18 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
 
 function Copyable({ label, text }: { label: string; text: string }) {
   const [copied, setCopied] = useState(false)
+  const [refused, setRefused] = useState(0)
+  const box = useRef<HTMLPreElement>(null)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const copy = async () => {
+    const ok = await copyText(text)
+    window.clearTimeout(timer.current)
+    setCopied(ok)
+    // a refusal stays on the page: a token is shown only once, so the person must not miss it
+    setRefused((n) => (ok ? 0 : n + 1))
+    if (ok) timer.current = window.setTimeout(() => setCopied(false), 1500)
+  }
   return (
     <div className="copyable">
       <div className="copyable-head">
@@ -692,17 +706,15 @@ function Copyable({ label, text }: { label: string; text: string }) {
           type="button"
           className="small"
           aria-label={`Copy ${label}`}
-          onClick={() =>
-            void navigator.clipboard?.writeText(text).then(() => {
-              setCopied(true)
-              setTimeout(() => setCopied(false), 1500)
-            })
-          }
+          onClick={() => void copy()}
         >
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="mono">{text}</pre>
+      <pre className="mono" ref={box}>
+        {text}
+      </pre>
+      {refused > 0 && <CopyBlocked key={refused} target={box} />}
     </div>
   )
 }

@@ -3,6 +3,8 @@
 // newer release that can be installed (docs/canvas.md "Updating") — then the dialog offers Upgrade.
 // "Check for updates" in the dialog asks the server to check again now (throttled to one check per 30 s there).
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { copyText } from '../clipboard'
+import { CopyBlocked } from './CopyBlocked'
 import { Markdown } from '../inspector/Markdown'
 import { checkSummary, type UpdateInfo } from './updateCheck'
 import { ReportEntry } from './ReportIssue'
@@ -229,7 +231,14 @@ function UpdateBanner({ update }: { update: UpdateInfo }) {
       setError((e as Error).message)
     }
   }
-  const copy = () => void navigator.clipboard?.writeText(update.command).catch(() => undefined)
+  const command = useRef<HTMLElement>(null)
+  const [copied, setCopied] = useState(false)
+  const [refused, setRefused] = useState(0)
+  const copy = async () => {
+    const ok = await copyText(update.command)
+    setCopied(ok)
+    setRefused((n) => (ok ? 0 : n + 1))
+  }
   const phaseText = restarting ? 'Restarting on the new version — this page reloads by itself…' : status?.message
   return (
     <section className="update-banner" aria-label={`Version ${update.latest} is available`}>
@@ -255,10 +264,11 @@ function UpdateBanner({ update }: { update: UpdateInfo }) {
       </div>
       {!update.canUpgrade && (
         <p id="update-why" className="update-why">
-          {update.reason ?? 'This canvas cannot upgrade itself.'} Run it by hand: <code>{update.command}</code>{' '}
-          <button type="button" className="link" onClick={copy}>
-            copy
+          {update.reason ?? 'This canvas cannot upgrade itself.'} Run it by hand: <code ref={command}>{update.command}</code>{' '}
+          <button type="button" className="link" onClick={() => void copy()}>
+            {copied ? 'copied' : 'copy'}
           </button>
+          {refused > 0 && <CopyBlocked key={refused} target={command} />}
         </p>
       )}
       {busy && phaseText && (

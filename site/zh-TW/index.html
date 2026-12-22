@@ -220,7 +220,7 @@
           <p>不用 clone。打開終端機，在哪個資料夾都可以，執行：</p>
           <div class="code"><pre><code>claude plugin marketplace add river0825/unprose
 claude plugin install unprose@unprose</code></pre></div>
-          <p>接著在任何專案打開 Claude Code，跟它說：<em>「在 Unprose 上畫一張我們註冊流程的 EventStorming。」</em>不知道從哪裡開始？輸入 <code>/unprose:help</code>。Plugin 會幫你在 <code>http://localhost:4400</code> 啟動 canvas，更新後也會自動重啟。</p>
+          <p>接著在任何專案打開 Claude Code，跟它說：<em>「在 Unprose 上畫一張我們註冊流程的 EventStorming。」</em>不知道從哪裡開始？輸入 <code>/unprose:help</code>。Plugin 會幫你啟動 canvas；用瀏覽器打開 <code>http://localhost:4400</code> 就看得到圖。更新後也會自動重啟。</p>
           <p>已經在 Claude Code 裡？先輸入 <code>/plugin marketplace add river0825/unprose</code>，再輸入 <code>/plugin install unprose@unprose</code>，一次一行，最後執行 <code>/reload-plugins</code>。</p>
         </article>
         <article class="card">
@@ -246,7 +246,7 @@ tool_timeout_sec = 1900</code></pre></div>
           <p>其他 MCP client：指令 <code>node</code>，參數 <code>/path/to/unprose/scripts/mcp.mjs</code>，環境變數 <code>AWD_CANVAS_URL=http://localhost:4400</code>。</p>
         </article>
       </div>
-      <p class="after">從安裝到第一次 session、每一種 agent 的步驟：<a href="manual/">使用說明</a>。各 client 的細節與注意事項：<a href="https://github.com/river0825/unprose/blob/main/docs/agents-setup.md">docs/agents-setup.md</a>。完整說明：<a href="https://github.com/river0825/unprose/blob/main/README.zh-TW.md">繁體中文 README</a>、<a href="https://github.com/river0825/unprose/blob/main/docs/diagrams.md">diagrams</a>、<a href="https://github.com/river0825/unprose/blob/main/docs/canvas.md">canvas 與 MCP 工具</a>（英文）。</p>
+      <p class="after">從安裝到第一次 session、每一種 agent 的步驟：<a class="nowrap" href="manual/#connect">使用說明</a>。各 client 的細節與注意事項：<a href="https://github.com/river0825/unprose/blob/main/docs/agents-setup.md">docs/agents-setup.md</a>。完整說明：<a href="https://github.com/river0825/unprose/blob/main/README.zh-TW.md">繁體中文 README</a>、<a href="https://github.com/river0825/unprose/blob/main/docs/diagrams.md">diagrams</a>、<a href="https://github.com/river0825/unprose/blob/main/docs/canvas.md">canvas 與 MCP 工具</a>（英文）。</p>
     </div>
   </section>
 
@@ -302,23 +302,6 @@ tool_timeout_sec = 1900</code></pre></div>
     </nav>
   </div>
 </footer>
-<script>
-// 安裝指令的複製按鈕（沒有它頁面也能用）。
-document.querySelectorAll('.code').forEach(function (box) {
-  if (!navigator.clipboard) return
-  var b = document.createElement('button')
-  b.type = 'button'
-  b.className = 'copy'
-  b.textContent = '複製'
-  b.setAttribute('aria-live', 'polite')
-  b.addEventListener('click', function () {
-    navigator.clipboard.writeText(box.querySelector('code').textContent).then(function () {
-      b.textContent = '已複製'
-      setTimeout(function () { b.textContent = '複製' }, 1600)
-    })
-  })
-  box.appendChild(b)
-})
-</script>
+<script src="../assets/copy.js"></script>
 </body>
 </html>

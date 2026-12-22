@@ -16,7 +16,7 @@ import { FileAccessStore, MemoryAccessStore } from '../src/adapters/access/index
 import { ProjectsBoardRepository } from '../src/adapters/boards/index.js'
 import { canSeeBoard, hashSecret, normalizeCode, pkceMatches, projectForNewBoard, redirectUriOk, type Grant } from '../src/accessPolicy.js'
 import { isLocalRequest } from '../src/projectsApi.js'
-import { loopbackHost, sameOrigin } from '../src/accessRoutes.js'
+import { loopbackHost, sameOrigin, setupFor } from '../src/accessRoutes.js'
 import type { WsMessage } from '../src/model.js'
 
 const tmp = (name: string) => fs.mkdtempSync(path.join(os.tmpdir(), `awd-access-${name}-`))
@@ -56,6 +56,10 @@ test('scope rules: projects, boards, where a limited token creates boards', () =
   assert.ok(projectForNewBoard(shop, 'other').error)
   assert.ok(projectForNewBoard(one, undefined).error, 'a board-only token cannot create boards')
   assert.deepEqual(projectForNewBoard(all, 'x'), { project: 'x' })
+})
+
+test('the Claude Code command for a new token registers it for every project, not only the current folder', () => {
+  assert.equal(setupFor('https://canvas.example.com', 'unp_x', 'laptop').claudeCode, 'claude mcp add --scope user --transport http unprose https://canvas.example.com/mcp --header "Authorization: Bearer unp_x"')
 })
 
 test('secrets: PKCE S256, pairing codes, redirect URIs', () => {

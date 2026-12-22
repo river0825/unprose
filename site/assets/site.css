@@ -106,6 +106,13 @@ pre code { background: none; padding: 0; font-size: inherit; }
 /* hero */
 .hero { padding: 48px 0 28px; }
 @media (min-width: 760px) { .hero { padding: 80px 0 36px; } }
+/* Phones: the buttons come before .works-with, so that on an iPhone SE they sit clear of Safari's bottom bar, which
+   takes the taps on whatever is under it. .works-with has no links, so the tab order still follows the page. */
+@media (max-width: 759.98px) {
+  .hero { padding-top: 24px; }
+  .hero .wrap { display: flex; flex-direction: column; }
+  .hero .works-with { order: 1; }
+}
 .hero h1 { font-size: clamp(2rem, 1.35rem + 2.9vw, 3.3rem); letter-spacing: -0.02em; max-width: 26ch; }
 .hero .lede { margin-top: 20px; font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.22rem); color: var(--ink-2); max-width: 60ch; }
 .hero .lede strong { color: var(--ink); font-weight: 600; }
@@ -195,6 +202,7 @@ pre code { background: none; padding: 0; font-size: inherit; }
 .copy:hover { color: var(--ink); }
 @media (pointer: coarse) { .copy { min-height: 44px; min-width: 44px; } .code pre { min-height: 56px; } }
 .code pre { padding-right: 68px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy-note { scroll-margin-bottom: 110px; margin: 6px 0 0 !important; font-size: 0.86rem; font-weight: 500; color: var(--ink); }
 .after { margin-top: 24px; color: var(--ink-2); max-width: 80ch; }
 
 /* what's new */
@@ -281,12 +289,14 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; font-size: 0.
 .parts { display: grid; gap: 14px; margin: 16px 0 0; }
 .parts > div { border-left: 3px solid var(--rule-2); padding-left: 14px; }
 .parts dt, .faq dt, .clients dt { color: var(--ink); font-weight: 600; }
+.faq dt, .faq dd { overflow-wrap: anywhere; }
 .parts dd, .faq dd, .clients dd { margin: 2px 0 0; }
 .need { margin-top: 16px; padding: 12px 16px; background: var(--chrome); border-radius: 4px; }
 /* "Your agent" tabs, drawn like the canvas side panel's tabs */
 .picker { margin-top: 20px; }
 .picker-tabs { display: flex; flex-wrap: wrap; gap: 0 4px; border-bottom: 1px solid var(--rule); }
 .picker-tabs button { font: 500 0.92rem var(--font); color: var(--ink-2); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 10px 10px; min-height: 44px; cursor: pointer; }
+@media (max-width: 759.98px) { .picker-tabs button { padding: 10px 8px; } }
 .picker-tabs button:hover { color: var(--ink); }
 .picker-tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--marker); }
 .panel { padding-top: 4px; }

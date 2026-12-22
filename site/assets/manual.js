@@ -1,30 +1,10 @@
 // The manual's small enhancements. Without this script every agent's setup is shown one after another.
 (function () {
-  var zh = document.documentElement.lang !== 'en'
-  var COPY = zh ? '複製' : 'Copy'
-  var COPIED = zh ? '已複製' : 'Copied'
   var KEY = 'unprose.manual.agent'
 
   // The table of contents starts folded on narrow screens, where it would push the manual a screen down.
   var toc = document.querySelector('.toc details')
   if (toc && window.matchMedia && !window.matchMedia('(min-width: 980px)').matches) toc.open = false
-
-  // Copy buttons on the code boxes.
-  document.querySelectorAll('.code').forEach(function (box) {
-    if (!navigator.clipboard) return
-    var b = document.createElement('button')
-    b.type = 'button'
-    b.className = 'copy'
-    b.textContent = COPY
-    b.setAttribute('aria-live', 'polite')
-    b.addEventListener('click', function () {
-      navigator.clipboard.writeText(box.querySelector('code').textContent).then(function () {
-        b.textContent = COPIED
-        setTimeout(function () { b.textContent = COPY }, 1600)
-      })
-    })
-    box.appendChild(b)
-  })
 
   // "Your agent" tabs: one setup at a time, the choice remembered per viewer.
   document.querySelectorAll('[data-picker]').forEach(function (picker) {

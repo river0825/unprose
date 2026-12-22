@@ -11,6 +11,7 @@ export async function copyText(text: string): Promise<boolean> {
   } catch {
     /* fall through */
   }
+  const focused = document.activeElement
   try {
     const ta = document.createElement('textarea')
     ta.value = text
@@ -21,6 +22,7 @@ export async function copyText(text: string): Promise<boolean> {
     ta.select()
     const ok = document.execCommand('copy')
     ta.remove()
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true })
     return ok
   } catch {
     return false

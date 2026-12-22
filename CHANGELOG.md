@@ -6,11 +6,23 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.31.1] — 2026-12-22
+
 ### Fixed
 - **The install steps work in every project** (website, manual, README, docs/agents-setup.md; English and Traditional
   Chinese): `claude mcp add` now has `--scope user` — without it Unprose was connected only in its own folder — the
   second terminal is said to be in the `unprose` folder, and `/unprose:help` is named only where the plugin is installed.
   The two-line plugin install comes first.
+- **The website's first button works on a small iPhone**: on phones *Get started* now comes before the "For people who
+  build…" line, clear of Safari's bottom bar, which took the tap. The plugin card says to open `http://localhost:4400`
+  in a browser, and the install section links to the manual's install chapter.
+- **The Claude Code command from Connected agents → New token works in every project**: it now has `--scope user`.
+  Without it Claude Code was connected only in the folder where the command was pasted.
+- **A copy button says when it could not copy** (Connected agents, the update notice, a workflow block's details, the
+  website and the manual): the text is selected, with a line saying how to copy it by hand. On a canvas opened over plain
+  http the first three now copy too.
+- The Traditional Chinese manual (320 px wide) and the Connected agents page (375 px and narrower) no longer scroll
+  sideways. On a phone, typing a name for a token no longer zooms the page in and pushes the Copy buttons off the screen.
 
 ## [0.31.0] — 2026-11-17
 
@@ -1143,7 +1155,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.1...HEAD
+[0.31.1]: https://github.com/river0825/unprose/compare/v0.31.0...v0.31.1
 [0.31.0]: https://github.com/river0825/unprose/compare/v0.30.1...v0.31.0
 [0.30.1]: https://github.com/river0825/unprose/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/river0825/unprose/compare/v0.29.0...v0.30.0

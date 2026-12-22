@@ -220,7 +220,7 @@
           <p>No clone needed. In a terminal, in any folder:</p>
           <div class="code"><pre><code>claude plugin marketplace add river0825/unprose
 claude plugin install unprose@unprose</code></pre></div>
-          <p>Then open Claude Code in any project and ask: <em>"Draw an EventStorming of our signup flow in Unprose."</em> Not sure what to ask? Type <code>/unprose:help</code>. The plugin starts the canvas on <code>http://localhost:4400</code> for you, and restarts it after an update.</p>
+          <p>Then open Claude Code in any project and ask: <em>"Draw an EventStorming of our signup flow in Unprose."</em> Not sure what to ask? Type <code>/unprose:help</code>. The plugin starts the canvas for you. Open <code>http://localhost:4400</code> in your browser to see the diagram. After an update, the plugin restarts the canvas.</p>
           <p>Already inside Claude Code? Type <code>/plugin marketplace add river0825/unprose</code>, then <code>/plugin install unprose@unprose</code>, one at a time, then <code>/reload-plugins</code>.</p>
         </article>
         <article class="card">
@@ -246,7 +246,7 @@ tool_timeout_sec = 1900</code></pre></div>
           <p>Any other MCP client: command <code>node</code>, argument <code>/path/to/unprose/scripts/mcp.mjs</code>, environment <code>AWD_CANVAS_URL=http://localhost:4400</code>.</p>
         </article>
       </div>
-      <p class="after">Step by step, from installing to your first session, for every agent: the <a href="manual/">manual</a>. Every detail per client: <a href="https://github.com/river0825/unprose/blob/main/docs/agents-setup.md">docs/agents-setup.md</a>.</p>
+      <p class="after">Step by step, from installing to your first session, for every agent: the <a href="manual/#connect">manual</a>. Every detail per client: <a href="https://github.com/river0825/unprose/blob/main/docs/agents-setup.md">docs/agents-setup.md</a>.</p>
     </div>
   </section>
 
@@ -302,23 +302,6 @@ tool_timeout_sec = 1900</code></pre></div>
     </nav>
   </div>
 </footer>
-<script>
-// Copy buttons on the install commands (the page works without them).
-document.querySelectorAll('.code').forEach(function (box) {
-  if (!navigator.clipboard) return
-  var b = document.createElement('button')
-  b.type = 'button'
-  b.className = 'copy'
-  b.textContent = 'Copy'
-  b.setAttribute('aria-live', 'polite')
-  b.addEventListener('click', function () {
-    navigator.clipboard.writeText(box.querySelector('code').textContent).then(function () {
-      b.textContent = 'Copied'
-      setTimeout(function () { b.textContent = 'Copy' }, 1600)
-    })
-  })
-  box.appendChild(b)
-})
-</script>
+<script src="assets/copy.js"></script>
 </body>
 </html>

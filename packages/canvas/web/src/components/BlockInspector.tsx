@@ -4,6 +4,7 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import type { Author, Board, Item } from '../../../src/model'
 import { anchoredOn, filesOf, yamlRange, type Anchor, type TextSource } from '../inspector/anchor'
+import { copyText } from '../clipboard'
 import { chatsFor } from '../inspector/chat'
 import { KIND_LABEL, agentItem, stepItem, type BlockDetail } from '../inspector/detail'
 import { Markdown } from '../inspector/Markdown'
@@ -58,10 +59,7 @@ export function BlockInspector({ board, item, detail, onSelect, onOpenChat, onTo
   const config = (item.data?.config ?? {}) as Record<string, unknown>
   const title = blockTitle(item, detail)
   const copy = (text: string, what: string) =>
-    navigator.clipboard
-      .writeText(text)
-      .then(() => onToast(`${what} copied`))
-      .catch(() => onToast(`Copy this: ${text}`))
+    void copyText(text).then((ok) => onToast(ok ? `${what} copied` : `Copy this: ${text}`))
   const where = detail.source ? `${detail.source.workflow}${detail.source.line ? `:${detail.source.line}` : ''}` : undefined
 
   return (
