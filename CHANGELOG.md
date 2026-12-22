@@ -6,6 +6,11 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+### Fixed
+- **The website's first button is clear of Safari's bottom bar on a 320 px wide screen too** (an iPhone SE with Display
+  Zoom on; English and Traditional Chinese): below 360 px the title and the spacing are smaller, and the English
+  introduction is shorter. The install section now links to the manual's install chapter at its start as well.
+
 ## [0.31.1] — 2026-12-22
 
 ### Fixed
