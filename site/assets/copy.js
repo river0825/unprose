@@ -42,7 +42,8 @@
         box.appendChild(note)
       }
       note.textContent = BLOCKED
-      // Safari does not paint a selection that is set again to the same text: clear it, then select in the next frame.
+      // Not needed for Safari: it does paint a selection set again to the same text. (On the canvas the colour went
+      // missing because a hidden textarea, used to copy, was selected first; this page has none.)
       var selection = window.getSelection()
       selecting = true
       selection.removeAllRanges()

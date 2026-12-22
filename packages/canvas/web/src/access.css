@@ -164,6 +164,13 @@ button.danger {
   font-size: 18px;
   margin: 0 0 10px;
 }
+#new-token {
+  scroll-margin-top: 12px;
+}
+/* Safari draws the keyboard's focus ring here after a tap too. Not by device: an iPad may have a keyboard. */
+.agents-page[data-touched] #new-token:focus {
+  outline: none;
+}
 .agents-requests {
   display: flex;
   flex-direction: column;
@@ -253,8 +260,36 @@ button.danger {
   padding: 0 4px;
 }
 .access-fieldset label {
-  display: block;
-  margin: 2px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  min-height: 28px;
+}
+.access-fieldset label input {
+  margin: 0;
+}
+.access-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.new-token-more {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+}
+.new-token-more summary {
+  padding: 4px 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.new-token-more[open] summary {
+  margin-bottom: 4px;
+}
+.new-token-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
 }
 .created {
   max-width: 760px;
@@ -263,7 +298,16 @@ button.danger {
   gap: 10px;
   align-items: flex-start;
 }
+.created-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .created-warn {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   padding: 8px 12px;
   border-radius: var(--radius);
@@ -388,10 +432,6 @@ button.danger {
 
 /* Touch: Safari zooms the page in on a field under 16px and stays there, which pushed the Copy buttons off the screen. */
 @media (pointer: coarse) {
-  /* Safari draws the keyboard's focus ring here after a tap on the link in the page head */
-  #new-token:focus {
-    outline: none;
-  }
   .access-field input,
   .access-field select,
   .signin-token input,
@@ -403,7 +443,12 @@ button.danger {
   .access-field select,
   .new-token button.primary,
   .copyable-head button.small,
-  .created > button {
+  .created > button,
+  .created-head button,
+  .access-fieldset label {
     min-height: 44px;
+  }
+  .new-token-more summary {
+    padding: 12px 0;
   }
 }

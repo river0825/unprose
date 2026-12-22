@@ -59,11 +59,15 @@ test('scope rules: projects, boards, where a limited token creates boards', () =
 })
 
 test('the Claude Code command for a new token registers it for every project, not only the current folder', () => {
-  assert.equal(setupFor('https://canvas.example.com', 'unp_x', 'laptop').claudeCode, 'claude mcp add --scope user --transport http unprose https://canvas.example.com/mcp --header "Authorization: Bearer unp_x"')
+  assert.equal(setupFor('https://canvas.example.com', 'unp_x').claudeCode, 'claude mcp add --scope user --transport http unprose https://canvas.example.com/mcp --header "Authorization: Bearer unp_x"')
 })
 
 test('the claude.ai connector line is only the address: it is copied into an address field', () => {
-  assert.equal(setupFor('https://canvas.example.com', 'unp_x', 'laptop').claudeAi, 'https://canvas.example.com/mcp')
+  assert.equal(setupFor('https://canvas.example.com', 'unp_x').claudeAi, 'https://canvas.example.com/mcp')
+})
+
+test('the stdio command carries no agent name: the token has its own, in any script', () => {
+  assert.equal(setupFor('https://canvas.example.com', 'unp_x').stdio, 'AWD_CANVAS_URL=https://canvas.example.com UNPROSE_TOKEN=unp_x node <unprose>/scripts/mcp.mjs')
 })
 
 test('secrets: PKCE S256, pairing codes, redirect URIs', () => {

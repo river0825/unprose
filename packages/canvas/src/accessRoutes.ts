@@ -121,16 +121,18 @@ export function grantView(g: Grant | undefined) {
   return g ? { kind: g.kind, name: g.name, scope: g.scope, manage: g.manage, ...(g.as ? { as: g.as } : {}), ...(g.projects ? { projects: g.projects } : {}), ...(g.boards ? { boards: g.boards } : {}) } : null
 }
 
-/** The setup lines for a new token (shown once on the agents page). `--scope user`: without it Claude Code connects in one folder only. */
-export function setupFor(origin: string, token: string, name: string) {
+/**
+ * The setup lines for a new token (shown once on the agents page). `--scope user`: without it Claude Code connects in
+ * one folder only. No UNPROSE_AGENT_NAME: a token has its own name, and clients with a token do not send another.
+ */
+export function setupFor(origin: string, token: string) {
   const mcp = `${origin}/mcp`
-  const id = name.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'unprose'
   return {
     mcpUrl: mcp,
     claudeCode: `claude mcp add --scope user --transport http unprose ${mcp} --header "Authorization: Bearer ${token}"`,
     codex: `[mcp_servers.unprose]\nurl = "${mcp}"\nbearer_token_env_var = "UNPROSE_TOKEN"\n# and in your shell: export UNPROSE_TOKEN=${token}`,
     claudeAi: mcp,
-    stdio: `AWD_CANVAS_URL=${origin} UNPROSE_TOKEN=${token} UNPROSE_AGENT_NAME=${id} node <unprose>/scripts/mcp.mjs`,
+    stdio: `AWD_CANVAS_URL=${origin} UNPROSE_TOKEN=${token} node <unprose>/scripts/mcp.mjs`,
     json: JSON.stringify({ mcpServers: { unprose: { type: 'http', url: mcp, headers: { Authorization: `Bearer ${token}` } } } }, null, 2),
   }
 }
@@ -377,7 +379,7 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
     const b = await readForm(req)
     const r = access.createToken(b, who(req, grant))
     const o = typeof b.publicUrl === 'string' && /^https?:\/\//.test(b.publicUrl) ? b.publicUrl.replace(/\/+$/, '') : origin()
-    json(res, 201, { agent: r.agent, token: r.token, setup: setupFor(o, r.token, r.agent.name) })
+    json(res, 201, { agent: r.agent, token: r.token, setup: setupFor(o, r.token) })
     return true
   }
   if (p === '/api/access/feedback' && method === 'GET') {

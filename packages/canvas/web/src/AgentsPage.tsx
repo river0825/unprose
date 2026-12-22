@@ -1,6 +1,6 @@
 // Connected agents (docs/canvas.md "Remote agents"): the agents and browsers let in from elsewhere, the
 // requests waiting, "Enter a code", and new access tokens (made only on a page on the canvas machine).
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ACCESS_CHANGED_EVENT, accessApi, shortUa, useAccess, type AccessRequestView, type AgentView, type AuditEntry, type Setup, type WhyNotManage } from './access'
 import { api, type ProjectSummary } from './api'
 import { navigate } from './BoardPage'
@@ -55,13 +55,32 @@ export function AgentsPage() {
     return () => window.removeEventListener(ACCESS_CHANGED_EVENT, on)
   }, [load])
 
+  const page = useRef<HTMLElement>(null)
+  // /agents#new-token opened directly or reloaded: the heading is not there yet when the browser looks for it
+  useLayoutEffect(() => {
+    if (location.hash !== '#new-token' || !page.current || !newToken.current) return
+    // no focus ring on a phone nobody has typed on (access.css); a key press brings it back
+    page.current.toggleAttribute('data-touched', matchMedia('(pointer: coarse)').matches)
+    newToken.current.focus({ preventScroll: true })
+    return holdAtTop(newToken.current, page.current)
+  }, [])
+  // the result starts at the heading, wherever the form was scrolled to while it was filled in
+  useLayoutEffect(() => {
+    if (created && page.current && newToken.current) return holdAtTop(newToken.current, page.current)
+  }, [created])
+
   // the server socket sends every pending request when it opens, then each new one
   const requests: AccessRequestView[] = live
   const [gone, setGone] = useState<Set<string>>(new Set())
   const waiting = requests.filter((r) => !gone.has(r.id) && (r.via !== 'manage' || canManage))
 
   return (
-    <main className="list-page agents-page">
+    <main
+      className="list-page agents-page"
+      ref={page}
+      onPointerDownCapture={(e) => e.currentTarget.toggleAttribute('data-touched', e.pointerType === 'touch')}
+      onKeyDownCapture={(e) => e.currentTarget.removeAttribute('data-touched')}
+    >
       <div className="list-head">
         <h1>Connected agents</h1>
         <a className="docs-link" href="#new-token">
@@ -181,6 +200,29 @@ export function AgentsPage() {
       </section>
     </main>
   )
+}
+
+/**
+ * Scroll to `heading` and keep it at the top while the lists above it load or grow, until the person does something
+ * (or 5 s). Returns the way to stop.
+ */
+function holdAtTop(heading: HTMLElement, page: HTMLElement): () => void {
+  const restoration = history.scrollRestoration
+  history.scrollRestoration = 'manual' // a reload would put the old position back over this one
+  const hold = () => heading.scrollIntoView({ block: 'start' })
+  const sizes = new ResizeObserver(hold)
+  const input = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const
+  const stop = () => {
+    history.scrollRestoration = restoration
+    sizes.disconnect()
+    window.clearTimeout(timer)
+    for (const type of input) window.removeEventListener(type, stop, true)
+  }
+  const timer = window.setTimeout(stop, 5000)
+  for (const type of input) window.addEventListener(type, stop, { capture: true, passive: true })
+  sizes.observe(page)
+  hold()
+  return stop
 }
 
 /**
@@ -389,7 +431,7 @@ function AccessEditor({ a, projects, onDone, onCancel }: { a: AgentView; project
         void save()
       }}
     >
-      <fieldset className="access-fieldset">
+      <fieldset className="access-fieldset access-scope">
         <legend>Access</legend>
         <label>
           <input type="radio" name={`scope-${a.id}`} checked={scope === 'write'} onChange={() => setScope('write')} /> Read and draw
@@ -635,14 +677,18 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
     setBusy(true)
     setErr(null)
     try {
-      const b = boards.split(/[\s,]+/).filter(Boolean)
-      onCreated(await accessApi.create({ name: name.trim() || 'agent', scope, ...(picked.length ? { projects: picked } : {}), ...(b.length ? { boards: b } : {}), publicUrl: url.trim() || undefined }))
+      onCreated(await accessApi.create({ name: name.trim() || 'agent', scope, ...(picked.length ? { projects: picked } : {}), ...(boardIds.length ? { boards: boardIds } : {}), publicUrl: url.trim() || undefined }))
     } catch (e) {
       setErr((e as Error).message)
     } finally {
       setBusy(false)
     }
   }
+  const boardIds = boards.split(/[\s,]+/).filter(Boolean)
+  const limitedTo = [
+    picked.length ? projects.filter((p) => picked.includes(p.id)).map((p) => p.name).join(', ') : '',
+    boardIds.length ? `only ${boardIds.length} ${boardIds.length === 1 ? 'board' : 'boards'}` : '',
+  ].filter(Boolean)
   return (
     <form
       className="new-token"
@@ -651,11 +697,7 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
         void submit()
       }}
     >
-      <label className="access-field">
-        <span>Name (shown on every change it makes)</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="codex-laptop" maxLength={60} />
-      </label>
-      <fieldset className="access-fieldset">
+      <fieldset className="access-fieldset access-scope">
         <legend>Access</legend>
         <label>
           <input type="radio" name="scope" checked={scope === 'write'} onChange={() => setScope('write')} /> Read and draw
@@ -664,25 +706,41 @@ function NewToken({ projects, publicUrl, onCreated }: { projects: ProjectSummary
           <input type="radio" name="scope" checked={scope === 'read'} onChange={() => setScope('read')} /> Read only
         </label>
       </fieldset>
-      {projects.length > 0 && (
-        <fieldset className="access-fieldset">
-          <legend>Projects (none ticked = all)</legend>
-          {projects.map((p) => (
-            <label key={p.id}>
-              <input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked((s) => (e.target.checked ? [...s, p.id] : s.filter((x) => x !== p.id)))} /> {p.name}{' '}
-              <span className="muted">({p.boards})</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <label className="access-field">
-        <span>Only these boards (ids, optional)</span>
-        <input className="mono" value={boards} onChange={(e) => setBoards(e.target.value)} placeholder="b_… b_…" />
-      </label>
-      <label className="access-field">
-        <span>Canvas address agents use</span>
-        <input className="mono" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://canvas.example.com" />
-      </label>
+      <details className="new-token-more">
+        <summary>
+          <strong>More options</strong>{' '}
+          <span className="muted">
+            {limitedTo.join(' · ') || 'all projects and boards'} · {url.trim() || publicUrl}
+          </span>
+        </summary>
+        {projects.length > 0 && (
+          <fieldset className="access-fieldset">
+            <legend>Projects (none ticked = all)</legend>
+            {projects.map((p) => (
+              <label key={p.id}>
+                <input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked((s) => (e.target.checked ? [...s, p.id] : s.filter((x) => x !== p.id)))} /> {p.name}{' '}
+                <span className="muted">({p.boards})</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        <label className="access-field">
+          <span>Only these boards (ids, optional)</span>
+          <input className="mono" value={boards} onChange={(e) => setBoards(e.target.value)} placeholder="b_… b_…" />
+        </label>
+        <label className="access-field">
+          <span>Canvas address agents use</span>
+          <input className="mono" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://canvas.example.com" />
+        </label>
+      </details>
+      {/* last, right above the button: a phone's keyboard then leaves both in view */}
+      <div className="access-field">
+        <label className="new-token-name" htmlFor="new-token-name">
+          Name
+        </label>
+        <span id="new-token-name-hint">Shown on every change it makes. Leave it empty and it is called agent-2, agent-3 and so on; you can rename it later.</span>
+        <input id="new-token-name" aria-describedby="new-token-name-hint" value={name} onChange={(e) => setName(e.target.value)} placeholder="codex-laptop" maxLength={60} />
+      </div>
       {err && (
         <p className="access-error" role="alert">
           {err}
@@ -710,7 +768,7 @@ function Copyable({ label, text, note }: { label: string; text: string; note?: s
     setCopied(ok)
     // a refusal stays on the page: a token is shown only once, so the person must not miss it
     setRefused((n) => (ok ? 0 : n + 1))
-    if (ok) timer.current = window.setTimeout(() => setCopied(false), 1500)
+    if (ok) timer.current = window.setTimeout(() => setCopied(false), 3000)
   }
   return (
     <div className="copyable">
@@ -737,12 +795,17 @@ function Copyable({ label, text, note }: { label: string; text: string; note?: s
 function Created({ c, onClose }: { c: { agent: AgentView; token: string; setup: Setup }; onClose: () => void }) {
   // "Make token" went away with its form: carry on from the line about the new token, not from the top of the page
   const head = useRef<HTMLParagraphElement>(null)
-  useEffect(() => head.current?.focus(), [])
+  useEffect(() => head.current?.focus({ preventScroll: true }), [])
   return (
     <div className="created">
-      <p className="created-warn" tabIndex={-1} ref={head}>
-        <strong>Token for {c.agent.name}.</strong> Copy it now — it is not shown again (only its fingerprint is kept).
-      </p>
+      <div className="created-head">
+        <p className="created-warn" tabIndex={-1} ref={head}>
+          <strong>Token for {c.agent.name}.</strong> Copy it now — it is not shown again (only its fingerprint is kept).
+        </p>
+        <button type="button" onClick={onClose}>
+          Done
+        </button>
+      </div>
       <Copyable label="Token" text={c.token} />
       <Copyable label="Claude Code" text={c.setup.claudeCode} />
       <Copyable label="Codex (~/.codex/config.toml)" text={c.setup.codex} />

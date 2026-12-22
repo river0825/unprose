@@ -6,6 +6,21 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.31.3] — 2026-12-22
+
+### Changed
+- **Connected agents → New token: the name comes last, right above *Make token***, so a phone's keyboard no longer covers
+  the button. Projects, boards and the canvas address are under *More options*, which says what is set. The form says
+  what a token without a name is called.
+
+### Fixed
+- **Connected agents: a new token's result always starts at the top of the screen**, also after typing a name on a phone.
+  Opening or reloading `/agents#new-token` goes to the form.
+- **Connected agents: the stdio command no longer has `UNPROSE_AGENT_NAME`**, which read `unprose` for a name in Chinese.
+  It did nothing there: the token has its own name.
+- Connected agents: choices are 44 px high on touch, *Done* is also at the top of the result, *Copied* stays for 3
+  seconds, and the focus ring shows on an iPad with a keyboard.
+
 ## [0.31.2] — 2026-12-22
 
 ### Fixed
@@ -1167,7 +1182,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.2...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.3...HEAD
+[0.31.3]: https://github.com/river0825/unprose/compare/v0.31.2...v0.31.3
 [0.31.2]: https://github.com/river0825/unprose/compare/v0.31.1...v0.31.2
 [0.31.1]: https://github.com/river0825/unprose/compare/v0.31.0...v0.31.1
 [0.31.0]: https://github.com/river0825/unprose/compare/v0.30.1...v0.31.0

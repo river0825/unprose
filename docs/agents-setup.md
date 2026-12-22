@@ -96,13 +96,14 @@ serves every tool — the canvas tools, `design_draw` and the other design tools
 token on the canvas page **Connected agents** and pass it:
 
 ```bash
-claude mcp add --scope user unprose -e AWD_CANVAS_URL=https://canvas.example.com -e UNPROSE_TOKEN=unp_… -e UNPROSE_AGENT_NAME=claude-laptop -- node <unprose>/scripts/mcp.mjs
+claude mcp add --scope user unprose -e AWD_CANVAS_URL=https://canvas.example.com -e UNPROSE_TOKEN=unp_… -- node <unprose>/scripts/mcp.mjs
 ```
 
-`UNPROSE_AGENT_NAME` names your agent: its changes read `[7 claude-laptop] …` in the change feed (also for a local
-canvas). Without it, a pairing names the token `<client>-<short host>` (e.g. `codex-acme-robins-mbp`). Every agent
-is mentioned by its handle — its name as one word (`@claude-laptop`); `canvas_context` lists them. Simpler for a
-canvas elsewhere: connect to its own MCP endpoint, next section.
+A token has its own name, the one you gave it on that page. Without a token, `UNPROSE_AGENT_NAME=claude-laptop` names
+your agent: its changes read `[7 claude-laptop] …` in the change feed (also for a local canvas). Without that, a pairing
+names the token `<client>-<short host>` (e.g. `codex-acme-robins-mbp`). Every agent is mentioned by its handle — its
+name as one word (`@claude-laptop`); `canvas_context` lists them. Simpler for a canvas elsewhere: connect to its own
+MCP endpoint, next section.
 
 ### Behind Cloudflare: send a User-Agent
 

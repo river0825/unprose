@@ -49287,7 +49287,7 @@ function issueUrl(input2) {
 }
 
 // packages/canvas/dist/version.js
-var VERSION = "0.31.2";
+var VERSION = "0.31.3";
 function userAgent(component) {
   return `unprose/${VERSION} (${component.replace(/[^\w .:/-]+/g, " ").trim() || "client"})`;
 }
@@ -50190,9 +50190,8 @@ function sessionCookie(req, origin, value, maxAge) {
 function grantView(g2) {
   return g2 ? { kind: g2.kind, name: g2.name, scope: g2.scope, manage: g2.manage, ...g2.as ? { as: g2.as } : {}, ...g2.projects ? { projects: g2.projects } : {}, ...g2.boards ? { boards: g2.boards } : {} } : null;
 }
-function setupFor(origin, token, name) {
+function setupFor(origin, token) {
   const mcp = `${origin}/mcp`;
-  const id = name.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "unprose";
   return {
     mcpUrl: mcp,
     claudeCode: `claude mcp add --scope user --transport http unprose ${mcp} --header "Authorization: Bearer ${token}"`,
@@ -50201,7 +50200,7 @@ url = "${mcp}"
 bearer_token_env_var = "UNPROSE_TOKEN"
 # and in your shell: export UNPROSE_TOKEN=${token}`,
     claudeAi: mcp,
-    stdio: `AWD_CANVAS_URL=${origin} UNPROSE_TOKEN=${token} UNPROSE_AGENT_NAME=${id} node <unprose>/scripts/mcp.mjs`,
+    stdio: `AWD_CANVAS_URL=${origin} UNPROSE_TOKEN=${token} node <unprose>/scripts/mcp.mjs`,
     json: JSON.stringify({ mcpServers: { unprose: { type: "http", url: mcp, headers: { Authorization: `Bearer ${token}` } } } }, null, 2)
   };
 }
@@ -50458,7 +50457,7 @@ async function accessRoute(req, res, url2, method, ctx, auth) {
     const b2 = await readForm(req);
     const r2 = access.createToken(b2, who2(req, grant));
     const o = typeof b2.publicUrl === "string" && /^https?:\/\//.test(b2.publicUrl) ? b2.publicUrl.replace(/\/+$/, "") : origin();
-    json2(res, 201, { agent: r2.agent, token: r2.token, setup: setupFor(o, r2.token, r2.agent.name) });
+    json2(res, 201, { agent: r2.agent, token: r2.token, setup: setupFor(o, r2.token) });
     return true;
   }
   if (p === "/api/access/feedback" && method === "GET") {
@@ -63238,7 +63237,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.31.2" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.31.3" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c) => {
