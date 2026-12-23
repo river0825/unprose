@@ -287,6 +287,12 @@ button.danger {
 .new-token-more[open] summary {
   margin-bottom: 4px;
 }
+.new-token-name-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
 .new-token-name {
   font-size: 13.5px;
   font-weight: 600;
@@ -382,6 +388,13 @@ button.danger {
   align-items: flex-start;
   padding: 4px 0;
 }
+/* ticked by touch: a long press must not select words, Safari then only takes the selection away at the next tap */
+.projects-list label,
+.board-picker-list label {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 .board-picker-list label > span {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -403,6 +416,15 @@ button.danger {
   font-size: 12.5px;
   line-height: 1.4;
   color: var(--ink-2);
+}
+/* the details' own margin is enough */
+.new-token-more > .board-picker {
+  margin-bottom: 0;
+}
+/* the words change with what is ticked: Cancel stays put */
+.new-token-actions > .primary,
+.access-editor > .access-card-actions > .primary {
+  min-width: 200px;
 }
 .new-token-actions {
   display: flex;
@@ -475,6 +497,9 @@ button.danger {
 }
 .close-uncopied p {
   margin: 6px 0 14px;
+}
+.close-uncopied button[aria-disabled='true'] {
+  opacity: 0.45;
 }
 .close-uncopied-actions {
   display: flex;
@@ -594,6 +619,11 @@ button.danger {
   .new-token-more summary {
     padding: 12px 0;
   }
+  /* Open, the options say it themselves. The words change with every tick, and one line less here would move the boards
+     up under the finger: Safari does not make up for it. */
+  .new-token-more[open] summary .muted {
+    display: none;
+  }
   .board-picker-list {
     max-height: 198px;
   }
@@ -613,5 +643,14 @@ button.danger {
     padding: 0 10px;
     font-size: 12.5px;
     white-space: nowrap;
+  }
+}
+
+/* Narrow phones: with the search where Safari puts it, Make token ends above the address bar that floats over the
+   bottom. 2½ rows: the half one says there is more. By width: the height changes with Safari's bars. */
+@media (pointer: coarse) and (max-width: 380px) {
+  .new-token .board-picker-list.searchable {
+    min-height: 116px;
+    max-height: 116px;
   }
 }

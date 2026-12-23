@@ -431,7 +431,8 @@ canvas that already sits behind an access proxy that does the job. Local-only ac
 - **A token made on the page** (clients that can send a header): **Connected agents → New token** — a name, read or
   read-and-draw, optionally only some projects or boards. The secret is shown **once**, with ready-to-paste setup
   for Claude Code, Codex, a JSON config and the stdio server; *Done* asks first if it was not copied. A board id that
-  no board has is refused (`400`), here and in *Change access*.
+  no board has is refused (`400`), here and in *Change access*. The button says what it gives (*Make token for all
+  boards*), and it asks first when something was to be limited and nothing is ticked.
 
 ### Who may approve and manage
 
@@ -997,9 +998,9 @@ longest field is cut and ends in `… (cut)`. `<repo>` is `UNPROSE_ISSUES_REPO`,
 | GET | `/api/access/me` | | `{ grant, signedIn, local, remoteAuth, canApprove, canManage, whyNotManage?, oneClick, publicUrl }` — `whyNotManage: { reason: 'remote' \| 'not-signed-in' \| 'host' \| 'agent', text, canRequest, port }` when it may not manage |
 | POST/GET | `/api/access/signin` · `/api/access/signin/:id` | | a browser asks to be let in → `{ id, code, expiresAt }`; polling sets the session cookie once approved |
 | POST | `/api/access/session` · `/api/access/signout` | `{ token }` · | sign in with a pasted token · sign out (the session is revoked) |
-| GET/POST | `/api/access/agents` | `{ name, scope, projects?, boards?, publicUrl? }` | the agents, pending requests, `canManage`, `whyNotManage?`, `audit` (the access log, manage only) · make a token → `201 { agent, token, setup }` (token shown once) |
+| GET/POST | `/api/access/agents` | `{ name, scope, projects?, boards?, allBoards?, publicUrl? }` | the agents, pending requests, `canManage`, `whyNotManage?`, `audit` (the access log, manage only) · make a token → `201 { agent, token, setup }` (token shown once). Without a board limit it needs `allBoards: true` (else `400`, `field: 'allBoards'`), unless `projects` limits it and `boards` is left out |
 | DELETE | `/api/access/agents/:id` | `?forget=1` | revoke (forget a revoked one); logged |
-| PATCH | `/api/access/agents/:id` | `{ name?, scope?, projects?, boards? }` | rename and / or change access in place (`[]` or `null` = no limit) → `{ ok, from?, name, agent, changed }`; logged; boards naming a renamed agent follow |
+| PATCH | `/api/access/agents/:id` | `{ name?, scope?, projects?, boards?, allBoards? }` | rename and / or change access in place (`[]` or `null` = no limit; taking away the last limit needs `allBoards: true`, else `400`) → `{ ok, from?, name, agent, changed }`; logged; boards naming a renamed agent follow |
 | POST/GET | `/api/access/manage-request` · `/api/access/manage-request/:id` | | a signed-in browser that may not manage asks for the right → `{ id, code, expiresAt }` · its status (`pending` / `approved` / `denied` / `expired`); approved with `/api/access/requests/:id` or `/api/access/approve` by a page that manages |
 | GET | `/api/access/feedback` | | `{ feedback }` — the agents page's *Feedback from agents* (manage only) |
 | GET/POST | `/api/access/requests` · `/api/access/requests/:id` · `/api/access/approve` | `{ allow, scope?, projects?, boards?, name?, code?, manage? }` · `{ code, … }` | pending requests · allow / deny one · allow the one whose code this is; a project or board id that cannot be kept → `400 { error, field }`, the request keeps waiting |

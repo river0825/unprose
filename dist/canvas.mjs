@@ -49287,7 +49287,7 @@ function issueUrl(input2) {
 }
 
 // packages/canvas/dist/version.js
-var VERSION = "0.31.7";
+var VERSION = "0.31.8";
 function userAgent(component) {
   return `unprose/${VERSION} (${component.replace(/[^\w .:/-]+/g, " ").trim() || "client"})`;
 }
@@ -50190,6 +50190,17 @@ function limitsProblem(b2, hasBoard, had = []) {
   }
   return void 0;
 }
+function allBoardsProblem(b2, was) {
+  if (b2.allBoards === true)
+    return void 0;
+  const some = (field) => field in b2 ? Array.isArray(b2[field]) && b2[field].length > 0 : !!was?.[field]?.length;
+  if (some("boards"))
+    return void 0;
+  const lost = was ? !!was.boards?.length || !!was.projects?.length && !some("projects") : "boards" in b2 || !some("projects");
+  if (!lost)
+    return void 0;
+  return { error: `Nothing was ${was ? "changed" : "made"}: no board is ticked, so it could use every board${some("projects") ? " in the ticked projects" : ""}. Reload this page, then tick the boards or choose all boards. (API: send allBoards: true.)`, field: "allBoards" };
+}
 var who2 = (req, g2) => localPage(req, g2) ? "this machine" : g2.name;
 function whyNotManage(req, g2) {
   const port = req.socket?.localPort;
@@ -50482,7 +50493,7 @@ async function accessRoute(req, res, url2, method, ctx, auth) {
     if (!mayManage(req, grant))
       return json2(res, 403, { error: `tokens can only be made by a page that may manage agents \u2014 ${whyNotManage(req, grant).text}` }), true;
     const b2 = await readForm(req);
-    const problem = limitsProblem(b2, ctx.hasBoard);
+    const problem = limitsProblem(b2, ctx.hasBoard) ?? allBoardsProblem(b2);
     if (problem)
       return json2(res, 400, problem), true;
     const r2 = access.createToken(b2, who2(req, grant));
@@ -50506,7 +50517,8 @@ async function accessRoute(req, res, url2, method, ctx, auth) {
     if ("scope" in b2 || "projects" in b2 || "boards" in b2) {
       if (b2.scope !== void 0 && b2.scope !== "read" && b2.scope !== "write")
         return json2(res, 400, { error: "scope must be 'read' or 'write'" }), true;
-      const problem = limitsProblem(b2, ctx.hasBoard, access.list().find((a) => a.id === one[1])?.boards);
+      const was = access.list().find((a) => a.id === one[1]);
+      const problem = limitsProblem(b2, ctx.hasBoard, was?.boards) ?? (was && allBoardsProblem(b2, was));
       if (problem)
         return json2(res, 400, problem), true;
       const u3 = access.updateAccess(one[1], { scope: b2.scope, projects: b2.projects === null ? [] : b2.projects, boards: b2.boards === null ? [] : b2.boards }, by);
@@ -63270,7 +63282,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.31.7" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.31.8" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c) => {

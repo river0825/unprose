@@ -74,8 +74,8 @@ test('change a token\'s access and scope in place: logged, takes effect at once,
   assert.equal((await send('POST', `/api/boards/${shop.id}/ops`, { author: 'agent', ops: [] }, bearer)).status, 200, 'the same token draws now')
   const other = store.create({ title: 'other', kind: 'freeform' })
   assert.equal((await call(`/api/boards/${other.id}`, { headers: bearer })).status, 403, 'and sees only its board')
-  // clearing the limit: null (or an empty list) = all boards
-  const cleared = await (await send('PATCH', `/api/access/agents/${agent.id}`, { boards: null }, localPage())).json()
+  // clearing the limit: null (or an empty list) = all boards, said out loud
+  const cleared = await (await send('PATCH', `/api/access/agents/${agent.id}`, { boards: null, allBoards: true }, localPage())).json()
   assert.equal(cleared.agent.boards, undefined)
   assert.equal((await call(`/api/boards/${other.id}`, { headers: bearer })).status, 200)
   // nothing changed → nothing logged
@@ -114,6 +114,47 @@ test('a limit that cannot be kept is refused, not dropped: no token for everythi
   // a board it had that is gone by now does not stand in the way of another change
   const { agent } = access.createToken({ name: 'old', boards: ['b_deleted'] }, 'this machine')
   assert.equal((await send('PATCH', `/api/access/agents/${agent.id}`, { scope: 'read', boards: ['b_deleted', board.id] }, localPage())).status, 200)
+})
+
+test('no board ticked is not taken for “every board”: access without that limit has to be asked for (allBoards)', async () => {
+  const board = store.create({ title: 'all or not', kind: 'freeform' })
+  const make = (body: unknown) => send('POST', '/api/access/agents', { name: 'wide', ...(body as object) }, localPage())
+  const before = access.list().length
+  // what a form sends whose ticks were lost, and a page from before allBoards
+  for (const body of [{}, { boards: [] }, { boards: null }, { projects: [] }, { projects: [], boards: [] }, { projects: ['shop'], boards: [] }, { boards: [], allBoards: 'true' }, { boards: [], allBoards: 1 }]) {
+    const r = await make(body)
+    assert.equal(r.status, 400, JSON.stringify(body))
+    const j = await r.json()
+    assert.equal(j.field, 'allBoards')
+    assert.match(j.error, /every board/)
+  }
+  assert.equal(access.list().length, before, 'nothing was made')
+  assert.equal((await make({ boards: [], allBoards: true })).status, 201)
+  assert.equal((await make({ projects: ['shop'] })).status, 201, 'limited to a project, boards not mentioned')
+  assert.equal((await make({ boards: ['b_nope'], allBoards: true })).status, 400, 'it does not let a wrong id through')
+  const both = await (await make({ boards: [board.id], allBoards: true })).json()
+  assert.deepEqual(both.agent.boards, [board.id], 'ticked boards win')
+
+  // Change access: only a change that takes a limit away has to say it
+  const of = (limit: object) => access.createToken({ name: 'narrow', ...limit }, 'this machine').agent.id
+  const patch = (id: string, body: unknown) => send('PATCH', `/api/access/agents/${id}`, body, localPage())
+  const now = (id: string) => access.list().find((a) => a.id === id)!
+  const one = of({ boards: [board.id] })
+  for (const body of [{ boards: [] }, { boards: null }, { projects: [], boards: [] }, { projects: ['shop'], boards: [] }]) {
+    const r = await patch(one, { scope: 'read', name: 'renamed', ...body })
+    assert.equal(r.status, 400, JSON.stringify(body))
+    assert.equal((await r.json()).field, 'allBoards')
+  }
+  assert.deepEqual(now(one).boards, [board.id], 'the limit stays')
+  assert.equal(now(one).scope, 'write', 'and so does the rest')
+  assert.equal(now(one).name, 'narrow')
+  const shop = of({ projects: ['shop'] })
+  assert.equal((await patch(shop, { projects: [], boards: [] })).status, 400, 'the last project')
+  assert.equal((await patch(shop, { projects: ['shop', 'lib'], boards: [] })).status, 200, 'it had no board limit to lose')
+  assert.equal((await patch(shop, { projects: [], boards: [board.id] })).status, 200, 'the boards limit it now')
+  assert.equal((await patch(shop, { projects: [], boards: [], allBoards: true })).status, 200)
+  assert.equal(now(shop).boards, undefined)
+  assert.equal((await patch(shop, { scope: 'read', projects: [], boards: [] })).status, 200, 'it had none already')
 })
 
 test('approving a connect request: a limit that cannot be kept is refused, not dropped, and the request can still be approved', async () => {

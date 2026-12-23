@@ -6,7 +6,10 @@ import { api, type ProjectSummary } from './api'
 import { navigate } from './BoardPage'
 import { copyText } from './clipboard'
 import { CopyBlocked } from './components/CopyBlocked'
+import { useRowTouches } from './rowTouch'
 import { timeAgo } from './time'
+import { doubtAbout, reachOf } from './allBoards'
+import { AskAllBoards, useAskAllBoards } from './components/AskAllBoards'
 import { BoardPicker, goneBoards, useBoards, type Boards, type GoneBoards } from './components/BoardPicker'
 import { RequestCard } from './components/RequestCard'
 import { usePendingRequests } from './components/AccessCenter'
@@ -30,6 +33,7 @@ const setHash = (hash: string) => history.replaceState(history.state, '', locati
 
 export function AgentsPage() {
   const me = useAccess()
+  useRowTouches()
   const [agents, setAgents] = useState<AgentView[] | null>(null)
   const [canManage, setCanManage] = useState(false)
   const [whyNot, setWhyNot] = useState<WhyNotManage | undefined>(undefined)
@@ -589,35 +593,103 @@ function AuditSection({ audit }: { audit: AuditEntry[] }) {
 
 const isAboutBoards = (e: Error | null) => (e as { field?: string } | null)?.field === 'boards'
 
+const same = (a: string[], z: string[]) => a.length === z.length && a.every((x) => z.includes(x))
+
+const NONE: string[] = []
+
+/** Sending turns the buttons off, which loses the focus: where to put it when that failed. */
+function useRefocus(form: React.RefObject<HTMLFormElement | null>, busy: boolean, focusList: (list: 'boards') => void) {
+  const to = useRef<'boards' | 'button' | null>(null)
+  useEffect(() => {
+    if (busy || !to.current) return
+    if (to.current === 'boards') focusList('boards')
+    else form.current?.querySelector<HTMLElement>('button[type="submit"]')?.focus({ preventScroll: true })
+    to.current = null
+  }, [form, busy, focusList])
+  return to
+}
+
+/** The ticks of a form's projects and boards, and what was ticked or searched on the way (allBoards.ts). */
+function useLimits(hadProjects: string[], hadBoards: string[]) {
+  const [picked, setPicked] = useState(hadProjects)
+  const [onlyBoards, setOnlyBoards] = useState(hadBoards)
+  const [find, setFind] = useState('')
+  const [ticked, setTicked] = useState({ boards: false, projects: false })
+  const tick = (what: 'boards' | 'projects') => (id: string, on: boolean) => {
+    if (on) setTicked((t) => ({ ...t, [what]: true }))
+    // from what it is by then: two rows can be ticked before the page is drawn again
+    ;(what === 'boards' ? setOnlyBoards : setPicked)((was) => (on ? [...was.filter((x) => x !== id), id] : was.filter((x) => x !== id)))
+  }
+  return {
+    picked,
+    onlyBoards,
+    find,
+    setFind,
+    tickProject: tick('projects'),
+    tickBoard: tick('boards'),
+    choice: { boards: onlyBoards.length, projects: picked.length, find, hadBoards: hadBoards.length, hadProjects: hadProjects.length, tickedBoards: ticked.boards, tickedProjects: ticked.projects },
+  }
+}
+
+function ProjectPicker({ projects, value, onTick }: { projects: Array<{ id: string; name: string; boards?: number }>; value: string[]; onTick: (id: string, on: boolean) => void }) {
+  return (
+    <fieldset className="access-fieldset projects-list">
+      <legend>Projects (none ticked = all)</legend>
+      {projects.map((p) => (
+        <label key={p.id}>
+          <input
+            type="checkbox"
+            checked={value.includes(p.id)}
+            onChange={(e) => {
+              e.target.focus({ preventScroll: true }) // from a field: a phone's keyboard goes away
+              onTick(p.id, e.target.checked)
+            }}
+          />{' '}
+          {p.name}
+          {p.boards !== undefined && <span className="muted"> ({p.boards})</span>}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
 /** Change an agent's access and its project / board limits in place. */
 function AccessEditor({ a, projects, boards, onDone, onCancel }: { a: AgentView; projects: ProjectSummary[]; boards: Boards; onDone: (now: AgentView) => void; onCancel: () => void }) {
   const [scope, setScope] = useState<'read' | 'write'>(a.scope)
-  const [picked, setPicked] = useState<string[]>(a.projects ?? [])
+  const [hadProjects] = useState(a.projects ?? [])
   const [had] = useState(a.boards ?? [])
-  const [onlyBoards, setOnlyBoards] = useState(had)
+  const { picked, onlyBoards, find, setFind, tickProject, tickBoard, choice } = useLimits(hadProjects, had)
   const [gone, setGone] = useState<GoneBoards | null>(null)
   const [err, setErr] = useState<Error | null>(null)
   const [busy, setBusy] = useState(false)
   const [fromSearch, setFromSearch] = useState(false) // where it was pressed: errors are said there
-  const save = async (search = false) => {
+  const form = useRef<HTMLFormElement>(null)
+  const wide = useAskAllBoards(form)
+  const save = async (search = false, allBoards = false) => {
+    if (!allBoards && (busy || wide.asking || wide.settling())) return
+    if (!allBoards && wide.ask(choice, () => void save(search, true))) return
     setFromSearch(search)
     setBusy(true)
     setErr(null)
     setGone(null)
     try {
-      onDone((await accessApi.updateAccess(a.id, { scope, projects: picked, boards: onlyBoards })).agent)
+      // only what was changed here: another page may have limited it since
+      const limits = { ...(same(picked, hadProjects) ? {} : { projects: picked }), ...(same(onlyBoards, had) ? {} : { boards: onlyBoards }) }
+      onDone((await accessApi.updateAccess(a.id, { scope, ...limits, ...(allBoards ? { allBoards: true } : {}) })).agent)
     } catch (e) {
       const g = isAboutBoards(e as Error) ? await goneBoards(boards, onlyBoards, had, 'Save access') : undefined
       if (g) setGone(g)
       else setErr(e as Error)
+      if (!g && allBoards) refocus.current = search ? 'boards' : 'button'
     } finally {
       setBusy(false)
     }
   }
-  const form = useRef<HTMLFormElement>(null)
+  const refocus = useRefocus(form, busy, wide.focusList)
   // the link that opened it is gone: go on from here
   useEffect(() => form.current?.querySelector<HTMLElement>('input:checked')?.focus({ preventScroll: true }), [])
   useStayPut(form)
+  const reach = reachOf(onlyBoards.length, picked.length)
   // projects it is limited to that this page does not list (another machine's) stay selectable
   const all = [...projects.map((p) => ({ id: p.id, name: p.name, boards: p.boards })), ...(a.projects ?? []).filter((id) => !projects.some((p) => p.id === id)).map((id) => ({ id, name: id, boards: undefined }))]
   return (
@@ -639,21 +711,11 @@ function AccessEditor({ a, projects, boards, onDone, onCancel }: { a: AgentView;
           <input type="radio" name={`scope-${a.id}`} checked={scope === 'read'} onChange={() => setScope('read')} /> Read only
         </label>
       </fieldset>
-      {all.length > 0 && (
-        <fieldset className="access-fieldset">
-          <legend>Projects (none ticked = all)</legend>
-          {all.map((p) => (
-            <label key={p.id}>
-              <input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked((s) => (e.target.checked ? [...s, p.id] : s.filter((x) => x !== p.id)))} /> {p.name}
-              {p.boards !== undefined && <span className="muted"> ({p.boards})</span>}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <BoardPicker boards={boards} projects={projects} value={onlyBoards} had={had} inProjects={picked.length} gone={gone} action={{ label: 'Save access', busy, error: fromSearch ? err : null, press: () => void save(true) }} onChange={(ids) => (setOnlyBoards(ids), setGone(null), setErr(null))} />
+      {all.length > 0 && <ProjectPicker projects={all} value={picked} onTick={tickProject} />}
+      <BoardPicker boards={boards} projects={projects} value={onlyBoards} find={find} onFind={setFind} had={had} inProjects={picked.length} gone={gone} action={{ label: 'Save access', busy, error: fromSearch ? err : null, press: () => void save(true) }} onTick={(id, on) => (tickBoard(id, on), setGone(null), setErr(null))} />
       <div className="access-card-actions">
         <button type="submit" className="primary small" disabled={busy}>
-          Save access
+          Save access for {reach}
         </button>
         <button type="button" className="small" disabled={busy} onClick={onCancel}>
           Cancel
@@ -665,6 +727,7 @@ function AccessEditor({ a, projects, boards, onDone, onCancel }: { a: AgentView;
         </p>
       )}
       <p className="muted">Takes effect on its next request; the change is written to the access log.</p>
+      {wide.asking && <AskAllBoards form={form} asking={wide.asking} projects={picked.length} title={(what) => `Let ${a.name} use ${what}?`} button={`Save access for ${reach}`} onBack={wide.back} onGo={wide.go} />}
     </form>
   )
 }
@@ -884,13 +947,10 @@ function EnterCode({ onDone }: { onDone: () => void }) {
   )
 }
 
-const NONE: string[] = []
-
 function NewToken({ projects, boards, publicUrl, onCreated, onCancel }: { projects: ProjectSummary[]; boards: Boards; publicUrl: string; onCreated: (c: { agent: AgentView; token: string; setup: Setup }) => void; onCancel: () => void }) {
   const [name, setName] = useState('')
   const [scope, setScope] = useState<'read' | 'write'>('write')
-  const [picked, setPicked] = useState<string[]>([])
-  const [onlyBoards, setOnlyBoards] = useState<string[]>([])
+  const { picked, onlyBoards, find, setFind, tickProject, tickBoard, choice } = useLimits(NONE, NONE)
   const [gone, setGone] = useState<GoneBoards | null>(null)
   const [url, setUrl] = useState(publicUrl)
   const [err, setErr] = useState<Error | null>(null)
@@ -900,17 +960,24 @@ function NewToken({ projects, boards, publicUrl, onCreated, onCancel }: { projec
   // and presses the button is not to be relied on, so the name itself is looked at.)
   const askedAbout = useRef('')
   const [fromSearch, setFromSearch] = useState(false) // where it was pressed: errors are said there
-  const submit = async (search = false) => {
+  const form = useRef<HTMLFormElement>(null)
+  const wide = useAskAllBoards(form)
+  const refocus = useRefocus(form, busy, wide.focusList)
+  const submit = async (search = false, sure = false) => {
+    if (!sure && (busy || wide.asking || wide.settling())) return
     setFromSearch(search)
     if (/[\u3105-\u312f]/.test(name) && askedAbout.current !== name.trim()) {
       askedAbout.current = name.trim()
       return setErr(new Error(`“${name.trim()}” still has Zhuyin symbols in it. Check the name, then press Make token again.`))
     }
+    if (!sure && wide.ask(choice, () => void submit(search, true))) return
+    // nothing ticked, and either nothing was touched or it was asked about. Not read off the ticks alone: they can be lost
+    const allBoards = !onlyBoards.length && (sure || !doubtAbout(choice))
     setBusy(true)
     setErr(null)
     setGone(null)
     try {
-      onCreated(await accessApi.create({ name: name.trim() || 'agent', scope, ...(picked.length ? { projects: picked } : {}), ...(onlyBoards.length ? { boards: onlyBoards } : {}), publicUrl: url.trim() || undefined }))
+      onCreated(await accessApi.create({ name: name.trim() || 'agent', scope, ...(picked.length ? { projects: picked } : {}), boards: onlyBoards, ...(allBoards ? { allBoards } : {}), publicUrl: url.trim() || undefined }))
     } catch (e) {
       const g = isAboutBoards(e as Error) ? await goneBoards(boards, onlyBoards, [], 'Make token') : undefined
       if (g) {
@@ -919,6 +986,7 @@ function NewToken({ projects, boards, publicUrl, onCreated, onCancel }: { projec
       }
       // no answer is not "nothing made": the canvas may have stopped after making it
       setErr(e instanceof Unreachable ? new Error(`${e.message} If a new agent shows up in the list below, revoke it: its token was never shown.`) : (e as Error))
+      if (sure) refocus.current = search ? 'boards' : 'button'
     } finally {
       setBusy(false)
     }
@@ -929,6 +997,7 @@ function NewToken({ projects, boards, publicUrl, onCreated, onCancel }: { projec
   ].filter(Boolean)
   return (
     <form
+      ref={form}
       className="new-token"
       onSubmit={(e) => {
         e.preventDefault()
@@ -955,25 +1024,17 @@ function NewToken({ projects, boards, publicUrl, onCreated, onCancel }: { projec
           <span>Canvas address agents use</span>
           <input className="mono" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://canvas.example.com" />
         </label>
-        {projects.length > 0 && (
-          <fieldset className="access-fieldset">
-            <legend>Projects (none ticked = all)</legend>
-            {projects.map((p) => (
-              <label key={p.id}>
-                <input type="checkbox" checked={picked.includes(p.id)} onChange={(e) => setPicked((s) => (e.target.checked ? [...s, p.id] : s.filter((x) => x !== p.id)))} /> {p.name}{' '}
-                <span className="muted">({p.boards})</span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-        <BoardPicker boards={boards} projects={projects} value={onlyBoards} had={NONE} inProjects={picked.length} gone={gone} action={{ label: 'Make token', busy, error: fromSearch ? err : null, press: () => void submit(true) }} onChange={(ids) => (setOnlyBoards(ids), setGone(null), setErr(null))} />
+        {projects.length > 0 && <ProjectPicker projects={projects} value={picked} onTick={tickProject} />}
+        <BoardPicker boards={boards} projects={projects} value={onlyBoards} find={find} onFind={setFind} had={NONE} inProjects={picked.length} gone={gone} action={{ label: 'Make token', busy, error: fromSearch ? err : null, press: () => void submit(true) }} onTick={(id, on) => (tickBoard(id, on), setGone(null), setErr(null))} />
       </details>
       {/* last, right above the button: a phone's keyboard then leaves both in view */}
       <div className="access-field">
-        <label className="new-token-name" htmlFor="new-token-name">
-          Name
-        </label>
-        <span id="new-token-name-hint">Shown on every change it makes. Leave it empty and it gets a name like agent-7; you can rename it later.</span>
+        <div className="new-token-name-line">
+          <label className="new-token-name" htmlFor="new-token-name">
+            Name
+          </label>
+          <span id="new-token-name-hint">Optional. Shown on every change it makes.</span>
+        </div>
         <input id="new-token-name" aria-describedby="new-token-name-hint" value={name} onChange={(e) => setName(e.target.value)} placeholder="codex-laptop" maxLength={60} />
       </div>
       {err && !fromSearch && (
@@ -983,13 +1044,14 @@ function NewToken({ projects, boards, publicUrl, onCreated, onCancel }: { projec
       )}
       <div className="new-token-actions">
         <button type="submit" className="primary" disabled={busy}>
-          Make token
+          Make token for {reachOf(onlyBoards.length, picked.length)}
         </button>
         {/* not while sending: the token is shown only once, here */}
         <button type="button" disabled={busy} onClick={onCancel}>
           Cancel
         </button>
       </div>
+      {wide.asking && <AskAllBoards form={form} asking={wide.asking} projects={picked.length} title={(what) => `Make a token for ${what}?`} button={`Make token for ${reachOf(0, picked.length)}`} onBack={wide.back} onGo={wide.go} />}
     </form>
   )
 }

@@ -101,13 +101,13 @@ export const accessApi = {
   session: (token: string) => post('/api/access/session', { token }).then((r) => body<{ ok: true }>(r)),
   signOut: () => post('/api/access/signout').then((r) => body<{ ok: true }>(r)),
   agents: () => reach('/api/access/agents').then((r) => body<{ agents: AgentView[]; requests: AccessRequestView[]; canManage: boolean; whyNotManage?: WhyNotManage; oneClick: boolean; store?: string; audit?: AuditEntry[] }>(r)),
-  /** Change an agent's access (read ↔ read and draw) and its project / board limits (an empty list = no limit); logged. */
-  updateAccess: (id: string, patch: { scope?: 'read' | 'write'; projects?: string[]; boards?: string[] }) =>
+  /** Change an agent's access (read ↔ read and draw) and its project / board limits (an empty list = no limit, which needs allBoards when it had one); logged. */
+  updateAccess: (id: string, patch: { scope?: 'read' | 'write'; projects?: string[]; boards?: string[]; allBoards?: true }) =>
     reach(`/api/access/agents/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) }).then((r) => body<{ ok: true; agent: AgentView; changed: string[] }>(r)),
   /** Ask for the right to manage agents for this browser: a pairing code that a managing page (or the canvas machine) approves. */
   requestManage: () => post('/api/access/manage-request').then((r) => body<{ id: string; code: string; expiresAt: string }>(r)),
   pollManage: (id: string) => reach(`/api/access/manage-request/${encodeURIComponent(id)}`).then((r) => body<{ status: 'pending' | 'approved' | 'denied' | 'expired' | 'unknown'; locked?: boolean }>(r)),
-  create: (input: { name: string; scope: 'read' | 'write'; projects?: string[]; boards?: string[]; publicUrl?: string }) =>
+  create: (input: { name: string; scope: 'read' | 'write'; projects?: string[]; boards?: string[]; allBoards?: true; publicUrl?: string }) =>
     post('/api/access/agents', input).then((r) => body<{ agent: AgentView; token: string; setup: Setup }>(r)),
   /** Rename an agent: the name its changes are signed with from now on, and the one people @mention. */
   rename: (id: string, name: string) =>

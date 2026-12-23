@@ -1,5 +1,6 @@
 // Which boards an agent is limited to, ticked from the canvas's list (docs/canvas.md "Remote agents").
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { reachOf } from '../allBoards'
 import { api, asArray, type BoardSummary, type ProjectSummary } from '../api'
 
 export interface Boards {
@@ -70,16 +71,18 @@ interface BoardPickerProps {
   boards: Boards
   projects: ProjectSummary[]
   value: string[]
+  /** the words in the search */
+  find: string
+  onFind: (find: string) => void
   had: string[]
   /** how many projects are ticked in the same form */
   inProjects: number
   gone: GoneBoards | null
   action: PickerAction
-  onChange: (ids: string[]) => void
+  onTick: (id: string, on: boolean) => void
 }
 
-export function BoardPicker({ boards, projects, value, had, inProjects, gone, action, onChange }: BoardPickerProps) {
-  const [find, setFind] = useState('')
+export function BoardPicker({ boards, projects, value, find, onFind, had, inProjects, gone, action, onTick }: BoardPickerProps) {
   const [typing, setTyping] = useState(false) // changed since the search got the focus
   const [trying, setTrying] = useState(false)
   // ticked when the form opened: first, and in the list for as long as it is open, so that unticking can be undone
@@ -95,7 +98,7 @@ export function BoardPicker({ boards, projects, value, had, inProjects, gone, ac
   const checkbox = (id: string) => box.current?.querySelector<HTMLInputElement>(`input[value="${CSS.escape(id)}"]`)
   useEffect(() => {
     if (!gone) return
-    setFind('')
+    onFind('')
   }, [gone])
   useEffect(() => {
     if (gone && !find) checkbox(gone.ids[0])?.focus()
@@ -117,7 +120,7 @@ export function BoardPicker({ boards, projects, value, had, inProjects, gone, ac
   const hidden = value.filter((id) => !shown.some((r) => r.id === id)).length
   const count = (n: number) => `${n} ${n === 1 ? 'board' : 'boards'}`
   // what the button would do now, as the line that says it is under the keyboard as well
-  const reach = value.length ? count(value.length) : inProjects ? `${inProjects} ${inProjects === 1 ? 'project' : 'projects'}` : 'all boards'
+  const reach = reachOf(value.length, inProjects)
   const said = !value.length
     ? `None ticked: it can use every board${inProjects ? ' in the ticked projects' : ''}.`
     : `${count(value.length)} ticked: it can use only ${value.length === 1 ? 'this one' : 'these'}${inProjects ? ', not the rest of the ticked projects' : ''}.${hidden ? ` ${hidden} ${hidden === 1 ? 'is' : 'are'} hidden by the search.` : ''}`
@@ -150,7 +153,7 @@ export function BoardPicker({ boards, projects, value, had, inProjects, gone, ac
             spellCheck={false}
             placeholder="Title, project or address"
             value={find}
-            onChange={(e) => (setFind(e.target.value), setTyping(true))}
+            onChange={(e) => (onFind(e.target.value), setTyping(true))}
             onBlur={() => setTyping(false)}
             onKeyDown={(e) => {
               if (e.key !== 'Enter') return
@@ -193,7 +196,7 @@ export function BoardPicker({ boards, projects, value, had, inProjects, gone, ac
                   onChange={(e) => {
                     e.target.focus({ preventScroll: true }) // from the search: a phone's keyboard goes away. Safari does not do it itself
                     if (e.target.checked) setTicked((t) => [...t, r.id])
-                    onChange(e.target.checked ? [...value, r.id] : value.filter((x) => x !== r.id))
+                    onTick(r.id, e.target.checked)
                   }}
                 />
                 <span>

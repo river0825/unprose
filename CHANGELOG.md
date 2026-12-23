@@ -6,6 +6,25 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.31.8] — 2026-12-23
+
+### Changed
+- **Connected agents ask before an agent gets every board, when it looks as if it was to be limited**: a search with no
+  board ticked, boards or projects ticked and then none, or a limit taken away in *Change access*. *Make token* and *Save
+  access* say what they give: *for 2 boards*, *for all boards*.
+- **`POST /api/access/agents` without a board limit needs `allBoards: true`**, unless it is limited to projects and leaves
+  `boards` out; `PATCH /api/access/agents/:id` needs it to take away the last limit. Otherwise `400`, and nothing is made
+  or changed. A page opened before the update says so: reload it.
+
+### Fixed
+- **Connected agents on an iPhone: two boards or projects next to each other, ticked quickly, are both ticked.** Safari sent
+  the second tap to the first one, which unticked it, and the agent could then use every board.
+  A long press on one no longer selects its text, after which Safari took no notice of the next tap.
+- Connected agents on a small phone: after ticking a board, half of *Make token* was behind Safari's address bar and did
+  not react there. The *New token* form is shorter, so the whole button is in view.
+- Connected agents on a phone or tablet: the boards in *New token* no longer move up a little when the first one is ticked.
+- *Change access* sends only what was changed, so it does not undo a limit set on another page meanwhile.
+
 ## [0.31.7] — 2026-12-22
 
 ### Fixed
@@ -1236,7 +1255,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.7...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.8...HEAD
+[0.31.8]: https://github.com/river0825/unprose/compare/v0.31.7...v0.31.8
 [0.31.7]: https://github.com/river0825/unprose/compare/v0.31.6...v0.31.7
 [0.31.6]: https://github.com/river0825/unprose/compare/v0.31.5...v0.31.6
 [0.31.5]: https://github.com/river0825/unprose/compare/v0.31.4...v0.31.5

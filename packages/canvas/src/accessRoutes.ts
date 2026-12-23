@@ -109,6 +109,20 @@ function limitsProblem(b: Record<string, unknown>, hasBoard: (id: string) => boo
   return undefined
 }
 
+/**
+ * A form whose ticks were lost sends the same empty list as one meant for every board, so access to every board has to be
+ * asked for: `allBoards: true`. Needed for a new token without a board limit, unless it is limited to projects and does
+ * not mention boards; and, when `was` is changed, only to take away the limit it had.
+ */
+function allBoardsProblem(b: Record<string, unknown>, was?: { projects?: string[]; boards?: string[] }): { error: string; field: 'allBoards' } | undefined {
+  if (b.allBoards === true) return undefined
+  const some = (field: 'projects' | 'boards') => (field in b ? Array.isArray(b[field]) && b[field].length > 0 : !!was?.[field]?.length)
+  if (some('boards')) return undefined
+  const lost = was ? !!was.boards?.length || (!!was.projects?.length && !some('projects')) : 'boards' in b || !some('projects')
+  if (!lost) return undefined
+  return { error: `Nothing was ${was ? 'changed' : 'made'}: no board is ticked, so it could use every board${some('projects') ? ' in the ticked projects' : ''}. Reload this page, then tick the boards or choose all boards. (API: send allBoards: true.)`, field: 'allBoards' }
+}
+
 /** Who did it, for the access log: 'this machine' or the browser session's name. */
 const who = (req: http.IncomingMessage, g: Grant) => (localPage(req, g) ? 'this machine' : g.name)
 
@@ -400,7 +414,7 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
   if (p === '/api/access/agents' && method === 'POST') {
     if (!mayManage(req, grant)) return json(res, 403, { error: `tokens can only be made by a page that may manage agents — ${whyNotManage(req, grant).text}` }), true
     const b = await readForm(req)
-    const problem = limitsProblem(b, ctx.hasBoard)
+    const problem = limitsProblem(b, ctx.hasBoard) ?? allBoardsProblem(b)
     if (problem) return json(res, 400, problem), true
     const r = access.createToken(b, who(req, grant))
     const o = typeof b.publicUrl === 'string' && /^https?:\/\//.test(b.publicUrl) ? b.publicUrl.replace(/\/+$/, '') : origin()
@@ -421,7 +435,8 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
     let changed: string[] = []
     if ('scope' in b || 'projects' in b || 'boards' in b) {
       if (b.scope !== undefined && b.scope !== 'read' && b.scope !== 'write') return json(res, 400, { error: "scope must be 'read' or 'write'" }), true
-      const problem = limitsProblem(b, ctx.hasBoard, access.list().find((a) => a.id === one[1])?.boards)
+      const was = access.list().find((a) => a.id === one[1])
+      const problem = limitsProblem(b, ctx.hasBoard, was?.boards) ?? (was && allBoardsProblem(b, was))
       if (problem) return json(res, 400, problem), true
       const u = access.updateAccess(one[1], { scope: b.scope, projects: b.projects === null ? [] : b.projects, boards: b.boards === null ? [] : b.boards }, by)
       if (!u) return json(res, 404, { error: 'no such agent (or revoked)' }), true
