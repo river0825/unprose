@@ -19,6 +19,7 @@ import { isUiElement } from '../diagrams/uiProposal'
 import type { EditRequest } from '../inspector/diff'
 import { diagramData, diagramOf } from '../diagrams/frame'
 import { Linkified } from '../flow/Linkified'
+import { useDraft } from '../drafts'
 import { PanelNavContext, type PanelNav } from '../inspector/panelNav'
 import { BoardContextPanel } from './BoardAgents'
 import { BoardHandover } from './Handover'
@@ -124,7 +125,6 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
   const board = useFreshMeta(liveBoard, changes, `${tab}|${handoverStamp(liveBoard.meta)}`)
   const hasFiles = Object.keys(filesOf(board)).length > 0
   const [filter, setFilter] = useState<Filter>('all')
-  const [draft, setDraft] = useState('')
   const selected = selectedId ? board.items[selectedId] : undefined
   // The Chat tab is always there: with nothing selected it is about the whole board.
   // A tab whose subject went away falls back: Selected → Chat; Files without files → Changes.
@@ -306,8 +306,6 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
             board={board}
             item={selected}
             comments={comments}
-            draft={draft}
-            setDraft={setDraft}
             onMoveToContainer={onMoveToContainer}
             onToast={onToast}
             onEditText={onEditText}
@@ -360,12 +358,7 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
                 />
               ) : undefined
             }
-            onSubmit={() => {
-              const t = draft.trim()
-              if (!t) return
-              onComment(selected.id, t)
-              setDraft('')
-            }}
+            onComment={onComment}
           />
         ) : null}
       </div>
@@ -408,9 +401,7 @@ function ItemDetail({
   board,
   item,
   comments,
-  draft,
-  setDraft,
-  onSubmit,
+  onComment,
   onMoveToContainer,
   onToast,
   onEditText,
@@ -429,13 +420,18 @@ function ItemDetail({
   wirePanel?: ReactNode
   /** a diagram frame, or an element inside one (docs/diagrams.md) */
   diagramPanel?: ReactNode
-  draft: string
-  setDraft: (s: string) => void
-  onSubmit: () => void
+  onComment: (targetId: string, text: string) => void
   onMoveToContainer: (id: string, containerId: string | null) => void
   onToast: (text: string) => void
   onEditText: (id: string, text: string) => void
 }) {
+  const [draft, setDraft] = useDraft(board.id, 'comment', item.id)
+  const submit = () => {
+    const t = draft.trim()
+    if (!t) return
+    onComment(item.id, t)
+    setDraft('')
+  }
   const data = item.data ?? {}
   const containers = Object.values(board.items).filter((i) => isContainer(i) && i.id !== item.id)
   const canMove = !isContainer(item) && item.type !== 'arrow' && item.type !== 'ui' && containers.length > 0
@@ -523,18 +519,19 @@ function ItemDetail({
         className="comment-form"
         onSubmit={(e) => {
           e.preventDefault()
-          onSubmit()
+          submit()
         }}
       >
         <label htmlFor="comment-draft">Add a comment for the agent</label>
         <MentionTextarea
+          key={item.id}
           boardId={board.id}
           id="comment-draft"
           value={draft}
           placeholder="What should change here? (@ to ask one agent)"
           onValue={setDraft}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) onSubmit()
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit()
           }}
         />
         <div className="actions">

@@ -41,7 +41,7 @@ test('a title is found in the project first, else anywhere (older boards), else 
 let srv: RunningServer
 const personal = tmp('personal')
 test.before(async () => {
-  srv = await startServer({ port: 0, store: new ProjectsBoardRepository(personal), webDist: '/nonexistent' })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store: new ProjectsBoardRepository(personal), webDist: '/nonexistent' })
 })
 after(() => srv.close())
 

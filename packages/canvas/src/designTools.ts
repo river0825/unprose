@@ -86,7 +86,7 @@ export async function drawDesignContent(client: CanvasClient, name: string, cont
   // another agent holds this diagram's files: refuse before anything is drawn (the canvas refuses the meta too)
   const refused = await client.redrawRefusal(boardId, d.key)
   if (refused) throw new Error(refused)
-  const { ops, current, unresolved } = await planDesignRedraw(client, d, name, boardId, at)
+  const { ops, unresolved } = await planDesignRedraw(client, d, name, boardId, at)
   const { seq } = await client.apply(boardId, ops as unknown as Op[], 'agent', `design_draw: ${name}`)
   // only this diagram's entry changes (PATCH merges per diagram key: another agent's diagrams stay as they are)
   // the caller holds this file (the canvas stamps its name; there is no path to record from here)

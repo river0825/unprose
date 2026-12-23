@@ -6,6 +6,7 @@ import type { Board, Item } from '../../../src/model'
 import { MODELS, detailOf, type DiscussModel } from '../inspector/detail'
 import { describePending, eventOf, itemOfNode, nodeIdOf, pendingOf, yamlIntent, type Pending } from '../inspector/pending'
 import { useModelChoice } from '../inspector/useModel'
+import { useDraft } from '../drafts'
 import { chatsFor } from '../inspector/chat'
 import '../inspector.css'
 import { PanelLink } from '../inspector/panelNav'
@@ -70,14 +71,14 @@ export function WireProposal({ board, item, onSelect, onOpenFile, onWireChat, on
           {src.line ? `:${src.line}` : ''} — {pending?.before?.to ?? to}.on
         </button>
       ) : null}
-      {pending ? <Proposal board={board} item={item} pending={pending} onWireChat={onWireChat} onUndo={onUndo} onPickEvent={onPickEvent} onSelect={onSelect} /> : null}
+      {pending ? <Proposal key={item.id} board={board} item={item} pending={pending} onWireChat={onWireChat} onUndo={onUndo} onPickEvent={onPickEvent} onSelect={onSelect} /> : null}
     </section>
   )
 }
 
 function Proposal({ board, item, pending, onWireChat, onUndo, onPickEvent, onSelect }: { board: Board; item: Item; pending: Pending; onWireChat: Props['onWireChat']; onUndo: Props['onUndo']; onPickEvent: Props['onPickEvent']; onSelect: Props['onSelect'] }) {
   const [model, setModel] = useModelChoice()
-  const [note, setNote] = useState('')
+  const [note, setNote] = useDraft(board.id, 'note', item.id)
   const [custom, setCustom] = useState('')
   const needsEvent = pending.kind !== 'remove' && !pending.after?.event
   const source = pending.after?.from ? detailOf(itemOfNode(board, pending.after.from)) : undefined

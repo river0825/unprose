@@ -26,7 +26,7 @@ const board = async (meta?: Record<string, unknown>, kind = 'workflow') => (awai
 
 test.before(async () => {
   srv = await startServer({
-    port: 0,
+    port: 0, host: '127.0.0.1',
     store: createBoardRepository('memory'),
     webDist: '/nonexistent',
     studio: { projects: [{ root, name: 'repo' }], command: '/usr/bin/node /x/awd.js studio --project {project}', supervisor },

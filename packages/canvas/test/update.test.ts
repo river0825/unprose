@@ -216,7 +216,7 @@ test('routes: GET /api/update?refresh=1 from a remote page is allowed, throttled
   const { token } = access.createToken({ name: 'remote' }, 'test')
   const root = ['', 'Users', 'me', 'unprose'].join('/')
   const svc = new UpdateService({ current: '0.4.1', install: { kind: 'checkout', root, build: false }, source: src, installer: new FakeInstaller(), launcher: new FakeLauncher(undefined), entry: root + '/e.js', argv: [], env: {}, logFile: '/tmp/x.log' })
-  const srv = await startServer({ port: 0, store: createBoardRepository('memory'), update: svc, access })
+  const srv = await startServer({ port: 0, host: '127.0.0.1', store: createBoardRepository('memory'), update: svc, access })
   try {
     const u = `http://127.0.0.1:${srv.port}/api/update?refresh=1`
     const remote = { headers: { 'x-forwarded-for': '1.2.3.4', authorization: `Bearer ${token}` } }
@@ -241,7 +241,7 @@ test('routes: GET /api/update (canUpgrade only locally), POST refused from a tun
   const exits: number[] = []
   const access = new AccessService({ store: new MemoryAccessStore() })
   const { token } = access.createToken({ name: 'remote' }, 'test')
-  const srv = await startServer({ port: 0, store: createBoardRepository('memory'), update: svc, exit: (c) => void exits.push(c), access })
+  const srv = await startServer({ port: 0, host: '127.0.0.1', store: createBoardRepository('memory'), update: svc, exit: (c) => void exits.push(c), access })
   try {
     const u = `http://127.0.0.1:${srv.port}/api/update`
     const local = await (await fetch(u)).json()
@@ -284,7 +284,7 @@ test('restart handoff with a real process: the old server lets go of the port an
   // stands in for the upgraded canvas: binds the port it is given and answers GET /api/version
   fs.writeFileSync(next, `import http from 'node:http'
 const port = Number(process.argv[process.argv.indexOf('--port') + 1])
-http.createServer((q, s) => { s.setHeader('content-type', 'application/json'); s.end(JSON.stringify({ version: '0.5.0', pid: process.pid })) }).listen(port)
+http.createServer((q, s) => { s.setHeader('content-type', 'application/json'); s.end(JSON.stringify({ version: '0.5.0', pid: process.pid })) }).listen(port, '127.0.0.1')
 setTimeout(() => process.exit(0), 20000)
 `)
   const installer = new FakeInstaller()
@@ -292,7 +292,7 @@ setTimeout(() => process.exit(0), 20000)
   const exits: number[] = []
   let svc: UpdateService | undefined
   const launcher = new ProcessLauncher()
-  const srv = await startServer({ port: 0, store: createBoardRepository('memory'), exit: (c) => void exits.push(c), get update() { return svc } } as Parameters<typeof startServer>[0])
+  const srv = await startServer({ port: 0, host: '127.0.0.1', store: createBoardRepository('memory'), exit: (c) => void exits.push(c), get update() { return svc } } as Parameters<typeof startServer>[0])
   svc = new UpdateService({ current: '0.4.1', install: { kind: 'checkout', root: dir, build: false }, source: new FakeUpdateSource({ version: '0.5.0', source: 'fake' }), installer, launcher, entry: next, argv: ['serve', '--port', String(srv.port)], env: { ...process.env } as Record<string, string>, logFile: path.join(dir, 'next.log'), pollMs: 50 })
   try {
     const r = await fetch(`http://127.0.0.1:${srv.port}/api/update`, { method: 'POST' })

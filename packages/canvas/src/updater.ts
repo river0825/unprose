@@ -212,7 +212,7 @@ export class UpdateService {
   }
 
   private async run(latest: string, h: Handoff): Promise<void> {
-    const { installer, launcher, install } = this.o
+    const { installer, install } = this.o
     const plan = planUpgrade(install, latest, this.o.pluginRef)
     try {
       this.say(h, 'checking', `preparing the upgrade to v${latest}`)

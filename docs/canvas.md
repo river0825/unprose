@@ -1471,6 +1471,13 @@ the board). Each looks different and has its own switch (`web/src/flow/notesView
 - **Fit view** (`1`, the rail's or the corner's button) and opening a board show the whole board with nothing of it under
   the minimap. In a window too low for that the board keeps its size and the minimap may cover a corner.
 
+## Text not sent yet
+
+A comment, a chat, a reply and a note for the AI that you started and did not send stay with what they are about: each
+element, selection and chat has its own, and it is there again when you come back to it, also from another tab of the panel
+or after a reload. Several selected elements are the same chat in any order. Sending it empties the field. It is kept in
+this browser tab only (`sessionStorage`; web/src/drafts.ts): nobody else sees it, and closing the tab drops it.
+
 ## On a phone
 
 Up to 720 px wide the panel is a sheet over the lower part of the board, and the header keeps to what is used all the time:

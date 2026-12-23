@@ -18,7 +18,7 @@ test('comments without coordinates land beside their target and cover no sticky'
   const target = items.find((i) => i.role === 'command')!
   const content = { items: [{ type: 'comment', text: 'one', target: target.id }, { type: 'comment', text: 'two', target: target.id }] }
   autoPlaceComments(board, content)
-  const placed = content.items as Array<{ x: number; y: number; w: number; h: number }>
+  const placed = content.items as unknown as Array<{ x: number; y: number; w: number; h: number }>
   const stickies = items.filter((i) => i.type === 'sticky')
   for (const c of placed) {
     assert.equal(typeof c.x, 'number')
@@ -47,7 +47,7 @@ test('a comment on a UI-mock screen or element lands in the gutter right of the 
   const go = items.find((i) => i.id === 'k.ui.home.go')!
   const content = { items: [{ type: 'comment', text: 'on the screen', target: 'k.screen.home' }, { type: 'comment', text: 'on the title', target: 'k.ui.home.title' }, { type: 'comment', text: 'on the button, nested', target: 'k.ui.home.go', w: 260, h: 90 }] }
   autoPlaceComments(board, content)
-  const placed = content.items as Array<{ x: number; y: number; w: number; h: number; text: string }>
+  const placed = content.items as unknown as Array<{ x: number; y: number; w: number; h: number; text: string }>
   const gutter = uiGutterOf(screen)
   const everything = [...items.filter((i) => i.type === 'comment'), ...placed]
   for (const c of placed) {
@@ -64,13 +64,13 @@ test('a comment on a UI-mock screen or element lands in the gutter right of the 
   const low = { items: [{ type: "comment", text: "low", target: "k.ui.home.go", x: undefined }] }
   const tall = boardFrom(items.map((i) => (i.id === "k.ui.home.go" ? { ...i, y: i.y + 600 } : i)))
   autoPlaceComments(tall, low)
-  assert.equal((low.items[0] as { y: number }).y, go.y + 600)
+  assert.equal((low.items[0] as unknown as { y: number }).y, go.y + 600)
   // outside a UI mock nothing changes: beside the target, on no sticky
   const es = render('event-storming', demoBoards[0].content, { now: 'x' })
   const t = es.find((i) => i.role === 'command')!
   const other = { items: [{ type: 'comment', text: 'es', target: t.id }] }
   autoPlaceComments(boardFrom(es), other)
-  const o = other.items[0] as { x: number; y: number; w: number; h: number }
+  const o = other.items[0] as unknown as { x: number; y: number; w: number; h: number }
   assert.ok(Math.abs(o.x - t.x) < 500 && Math.abs(o.y - t.y) < 500)
   for (const st of es.filter((i) => i.type === 'sticky')) assert.ok(!overlaps(o, st))
 })

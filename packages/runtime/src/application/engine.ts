@@ -44,7 +44,6 @@ export class Engine {
   private answered = new Set<string>()
   private inflight = new Map<string, Promise<void>>()
   private pollHandle?: ClockHandle
-  private started = false
   private clock: Clock
 
   constructor(private opts: EngineOptions) {
@@ -68,7 +67,6 @@ export class Engine {
       const cmds = this.applyEvent(ev)
       for (const c of cmds) if (!this.isAnswered(c)) pendingCommands.push(c)
     }
-    this.started = true
     this.unsub = this.store.subscribe((ev) => this.enqueue(ev))
     this.timer.start()
     // A store other processes can append to (`awd emit`) asks to be re-read.

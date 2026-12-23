@@ -10,6 +10,7 @@ import { MODELS, discussOf, type DiscussModel } from '../inspector/detail'
 import type { DiscussArg } from '../inspector/diff'
 import { useModelChoice } from '../inspector/useModel'
 import { timeAgo } from '../time'
+import { useDraft } from '../drafts'
 import { AgentStatus } from './AgentStatus'
 import '../inspector.css'
 
@@ -262,7 +263,7 @@ export function Composer({ selText, disabled, onSend, onCancel }: { selText: str
 
 /** One anchored comment and its replies, with a reply box. */
 export function Thread({ board, root, onReply }: { board: Board; root: Item; onReply: (rootId: string, text: string) => void }) {
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useDraft(board.id, 'reply', root.id)
   const [replying, setReplying] = useState(false)
   const messages = threadOf(board, root.id).filter((m) => m.id === root.id || m.text?.trim())
   const ask = discussOf(root)

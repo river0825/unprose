@@ -10,7 +10,7 @@ import { startServer, type RunningServer } from '../src/server.js'
 import { AccessService } from '../src/access.js'
 import { MemoryAccessStore } from '../src/adapters/access/index.js'
 import { MemoryBoardRepository } from '../src/adapters/boards/index.js'
-import type { Board, Item } from '../src/model.js'
+import type { Board } from '../src/model.js'
 import { calloutOf, annotationOf } from '../src/annotations.js'
 import { addAnnotationToFile } from '../src/annotationFile.js'
 import { unifiedDiff } from '../src/patch.js'
@@ -18,7 +18,6 @@ import { sha1 } from '../src/proposals.js'
 
 const T0 = '2026-10-12T10:00:00.000Z'
 const ES = 'events:\n  - id: paid\n    text: Order paid\nannotations:\n  - on: paid\n    text: Only after the bank says yes\n'
-const it = (id: string, extra: Partial<Item> = {}): Item => ({ id, type: 'sticky', x: 0, y: 0, w: 160, h: 110, createdBy: 'agent', updatedBy: 'agent', updatedAt: T0, ...extra })
 
 let srv: RunningServer
 let base: string
@@ -28,7 +27,7 @@ let A = ''
 let R = ''
 let RO = ''
 before(async () => {
-  srv = await startServer({ port: 0, store, webDist: '/nonexistent', access })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store, webDist: '/nonexistent', access })
   base = `http://127.0.0.1:${srv.port}`
   A = access.createToken({ name: 'agent-a' }, 't').token
   R = access.createToken({ name: 'agent-r' }, 't').token

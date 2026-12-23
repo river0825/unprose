@@ -12,7 +12,7 @@ import type { Board, Item } from '../src/model.js'
 let srv: RunningServer
 let client: CanvasClient
 test.before(async () => {
-  srv = await startServer({ port: 0, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-canvas-focus-')), webDist: '/nonexistent' })
+  srv = await startServer({ port: 0, host: '127.0.0.1', dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-canvas-focus-')), webDist: '/nonexistent' })
   client = new CanvasClient(srv.url)
 })
 after(() => srv.close())

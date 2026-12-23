@@ -129,7 +129,7 @@ test("canvas_apply's lock ops: lock an item or a whole frame; an agent never unl
 
 let srv: RunningServer
 before(async () => {
-  srv = await startServer({ port: 0, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-redraw-plan-')), webDist: '/nonexistent' })
+  srv = await startServer({ port: 0, host: '127.0.0.1', dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-redraw-plan-')), webDist: '/nonexistent' })
 })
 after(() => srv.close())
 

@@ -117,7 +117,7 @@ let client: CanvasClient
 const personalDir = tmp('srv')
 const access = new AccessService({ store: new MemoryAccessStore() })
 test.before(async () => {
-  srv = await startServer({ port: 0, store: new ProjectsBoardRepository(personalDir), webDist: '/nonexistent', access })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store: new ProjectsBoardRepository(personalDir), webDist: '/nonexistent', access })
   client = new CanvasClient(srv.url)
 })
 after(() => srv.close())

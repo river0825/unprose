@@ -181,13 +181,13 @@ const feedback = new MemoryFeedbackStore()
 before(async () => {
   store = new ProjectsBoardRepository(tmp('srv'))
   access = new AccessService({ store: new MemoryAccessStore() })
-  srv = await startServer({ port: 0, store, webDist: '/nonexistent', access, feedback, agentMentions: { max: 3, windowMs: 60_000 } })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store, webDist: '/nonexistent', access, feedback, agentMentions: { max: 3, windowMs: 60_000 } })
   base = `http://127.0.0.1:${srv.port}`
 })
 after(() => srv.close())
 
 const remote = (token?: string) => ({ ...REMOTE, ...(token ? { authorization: `Bearer ${token}` } : {}) })
-const local = (name?: string) => (name ? { 'x-unprose-agent': name } : {})
+const local = (name?: string): Record<string, string> => (name ? { 'x-unprose-agent': name } : {})
 const call = (p: string, init: RequestInit = {}) => fetch(base + p, init)
 const send = (method: string, p: string, body: unknown, headers: Record<string, string> = {}) => call(p, { method, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
 const comment = (id: string, text: string, target?: string, data?: Record<string, unknown>) => ({ kind: 'add', item: { id, type: 'comment', x: 0, y: 0, w: 160, h: 80, text, ...(target ? { target } : {}), ...(data ? { data } : {}) } })

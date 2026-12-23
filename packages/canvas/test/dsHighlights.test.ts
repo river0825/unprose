@@ -115,7 +115,7 @@ test('highlights change nothing else: the same elements, ids, places and sizes a
 test('on a redraw the marks stay with an element the person moved, and go when the file drops them', () => {
   const drawn = (h?: Highlight[]) => draw(h) as unknown as BoardItem[]
   const id = objectOf(draw(THREE), 'request').id
-  const board = Object.fromEntries(drawn(THREE).map((i) => [i.id, i.id === id ? { ...i, x: (i.x ?? 0) + 400, y: (i.y ?? 0) + 90 } : i]))
+  const board = Object.fromEntries(drawn(THREE).map((i) => [i.id, i.id === id ? { ...i, x: Number(i.x) + 400, y: Number(i.y) + 90 } : i]))
   const apply = (h?: Highlight[]) => {
     const { ops } = explainRedraw(board, drawn(h), { placed: new Set([id]) }, { prefix: 'k.' })
     const next: Record<string, BoardItem> = { ...board }

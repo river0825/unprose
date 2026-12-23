@@ -298,7 +298,7 @@ test('the layout check counts wires and says so when all is clear', () => {
 
 test('a redraw keeps where the person moved a pictogram', () => {
   const first = draw(selfStory) as unknown as BoardItem[]
-  const cl = first.find((i) => i.id === 'ds.actor.cl')!
+  const cl = first.find((i) => i.id === 'ds.actor.cl') as unknown as Item
   const board: Record<string, BoardItem> = Object.fromEntries(first.map((i) => [i.id, i.id === cl.id ? { ...i, x: cl.x + 333, y: cl.y + 77 } : i]))
   const { ops } = explainRedraw(board, draw(selfStory) as unknown as BoardItem[], { placed: new Set([cl.id]) }, { prefix: 'ds.' })
   // no op moves it back: either nothing for it, or an op that keeps the moved position

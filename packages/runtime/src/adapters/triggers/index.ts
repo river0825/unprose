@@ -4,7 +4,7 @@
 import type { TriggerSource } from '../../ports/triggerSource.js'
 import { createWebhookServer, type WebhookServerOptions } from './webhook.js'
 import { startCron, type CronHandle } from './cron.js'
-import { canvasSource, type CanvasTriggerOptions } from './canvasTrigger.js'
+import type { CanvasTriggerOptions } from './canvasTrigger.js'
 
 export { createWebhookServer, fireWebhook } from './webhook.js'
 export { startCron, fireCron } from './cron.js'

@@ -21,6 +21,7 @@ jobs:
           cache: npm
       - run: npm ci                # fails if the lockfile misses a platform (e.g. fsevents on Linux)
       - run: npm run build
+      - run: npm run lint          # types of sources and tests (needs the build), test servers on 127.0.0.1
       - run: npm test              # includes scripts/check-version.mjs
 
   release-version:

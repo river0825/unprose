@@ -21,7 +21,7 @@ const call = async (name: string, args: Record<string, unknown> = {}) => (await 
 const textOf = (r: ToolResult) => r.content.map((c) => c.text).join('\n')
 
 before(async () => {
-  srv = await startServer({ port: 0, store: new MemoryBoardRepository(), webDist: '/nonexistent' })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store: new MemoryBoardRepository(), webDist: '/nonexistent' })
   process.env.AWD_CANVAS_URL = srv.url // drawDesign talks to the canvas the server would
   project = fs.mkdtempSync(path.join(os.tmpdir(), 'unprose-mcp-'))
   fs.mkdirSync(path.join(project, 'design'))

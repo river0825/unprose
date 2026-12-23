@@ -37,7 +37,7 @@ test('no CHANGELOG anywhere: both are null', () => {
 })
 
 test('GET /api/version answers { version, changelog, pid }', async () => {
-  const srv = await startServer({ port: 0, store: createBoardRepository('memory'), releaseDir: nested })
+  const srv = await startServer({ port: 0, host: '127.0.0.1', store: createBoardRepository('memory'), releaseDir: nested })
   try {
     const r = await fetch(`${srv.url}/api/version`)
     assert.equal(r.status, 200)

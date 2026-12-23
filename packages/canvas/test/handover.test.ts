@@ -120,7 +120,7 @@ test('stampHolders carries a handover (from, thread) across the new holder\'s ow
 })
 
 test('the guard: nobody takes over, changes or drops a diagram another agent holds; the holder redraws its own; a new diagram is free', () => {
-  const meta = twoDiagrams().meta
+  const meta = twoDiagrams().meta!
   const draw = (caller: string, patch: Record<string, unknown>) => heldRefusal(meta, stampHolders(meta, mergeBoardMeta(meta, patch), caller, T1), caller)
   const redraw = { diagrams: { 'shop-es': { kind: 'event-storming', source: 'design/shop.es.yaml', files: { 'design/shop.es.yaml': ES }, holder: {} } } }
   assert.equal(draw('agent-b', redraw), REFUSED_SHOP)
@@ -181,7 +181,7 @@ let A = ''
 let B = ''
 let C = ''
 before(async () => {
-  srv = await startServer({ port: 0, store, webDist: '/nonexistent', access })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store, webDist: '/nonexistent', access })
   base = `http://127.0.0.1:${srv.port}`
   A = access.createToken({ name: 'agent-a' }, 't').token
   B = access.createToken({ name: 'agent-b' }, 't').token

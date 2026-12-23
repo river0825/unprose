@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import type { Item } from '../model.js'
 import { annotationsSchema, idAllocator, slugify } from '../diagrams/ids.js'
-import { GAP, LANE_HEADER, PAD, STICKY_H, STICKY_W, arrow, make, offsetAll, stableId, type RenderOpts } from './util.js'
+import { GAP, LANE_HEADER, PAD, STICKY_W, arrow, make, offsetAll, stableId, type RenderOpts } from './util.js'
 
 export const userJourneySchema = z.object({
   persona: z.string(),

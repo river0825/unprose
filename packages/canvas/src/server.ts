@@ -62,6 +62,8 @@ const MIME: Record<string, string> = {
 
 export interface ServerOptions {
   port?: number
+  /** Listen on this address only (tests: `127.0.0.1`, so no other program can hold the same port there). Default: every address. */
+  host?: string
   dir?: string
   /** Any BoardRepository; default: files under `dir`, or memory when `AWD_CANVAS_STORE=memory`. */
   store?: BoardRepository
@@ -704,7 +706,7 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
     resume: () =>
       new Promise<void>((resolve, reject) => {
         server.once('error', reject)
-        server.listen(listeningPort, () => {
+        server.listen(listeningPort, opts.host, () => {
           server.off('error', reject)
           resolve()
         })
@@ -1322,7 +1324,7 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
               command,
               args,
               cwd: project.root,
-              env: { AWD_CANVAS_URL: `http://localhost:${port()}` },
+              env: { AWD_CANVAS_URL: `http://${opts.host ?? 'localhost'}:${port()}` },
               logFile: studio.logDir ? path.join(studio.logDir, `studio-${project.name}.log`) : undefined,
             })
             return json(res, 200, view(info))
@@ -1476,7 +1478,7 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
 
   return new Promise((resolve, reject) => {
     server.once('error', reject)
-    server.listen(opts.port ?? 4400, () => {
+    server.listen(opts.port ?? 4400, opts.host, () => {
       const addr = server.address()
       const port = typeof addr === 'object' && addr ? addr.port : (opts.port ?? 4400)
       listeningPort = port
@@ -1487,7 +1489,7 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
         server,
         store,
         port,
-        url: `http://localhost:${port}`,
+        url: `http://${opts.host ?? 'localhost'}:${port}`,
         close: () =>
           new Promise<void>((r) => {
             stopFollowing()

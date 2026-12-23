@@ -68,7 +68,6 @@ export function parse(src: string): Node {
   const peek = () => toks[p]
   const next = () => toks[p++]
   const isOp = (v: string) => { const t = peek(); return t.t === 'op' && t.v === v }
-  const isKw = (v: string) => { const t = peek(); return t.t === 'id' && t.v === v }
   const expect = (v: string) => { if (!isOp(v)) throw new Error(`expected "${v}" in: ${src}`); next() }
 
   function primary(): Node {

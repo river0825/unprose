@@ -27,6 +27,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "node --import tsx --test test/*.test.ts",
+    "lint": "tsc -p tsconfig.lint.json",
     "serve": "node dist/cli.js serve",
     "mcp": "node dist/cli.js mcp"
   },

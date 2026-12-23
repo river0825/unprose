@@ -10,6 +10,7 @@ import { uiFindingsOf } from '../diagrams/uiFindings'
 import { sha1, unifiedDiff, type EditRequest } from '../inspector/diff'
 import { MODELS, type DiscussModel } from '../inspector/detail'
 import { useModelChoice } from '../inspector/useModel'
+import { useDraft } from '../drafts'
 import { filesOf } from '../inspector/anchor'
 import { uiOf } from '../flow/nodes/UiNode'
 
@@ -58,7 +59,7 @@ export function UiMockPanel({
   const file = source ? filesOf(board)[source] : undefined
   const element = elementOf(item)
   const [model, pickModel] = useModelChoice()
-  const [note, setNote] = useState('')
+  const [note, setNote] = useDraft(board.id, 'note', item.id)
   const [sent, setSent] = useState<string | null>(null)
   useEffect(() => setSent(null), [pending?.at])
   // the diff to the file, computed with the yaml parser (loaded on demand)
@@ -81,6 +82,7 @@ export function UiMockPanel({
     const edit: EditRequest = { file: source, base: await sha1(file), diff }
     onEditChat([item.id], [requestWords(pending, source, element ?? item.id), note.trim()].filter(Boolean).join('\n\n'), model, edit)
     setSent(pending.at)
+    setNote('')
   }
   return (
     <section className="dg-panel ui-panel" aria-label="UI mock element">

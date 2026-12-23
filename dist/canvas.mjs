@@ -49373,7 +49373,7 @@ function issueUrl(input2) {
 }
 
 // packages/canvas/dist/version.js
-var VERSION = "0.33.0";
+var VERSION = "0.34.0";
 function userAgent(component) {
   return `unprose/${VERSION} (${component.replace(/[^\w .:/-]+/g, " ").trim() || "client"})`;
 }
@@ -55105,7 +55105,7 @@ async function drawDesignContent(client, name, content, board, at3) {
   const refused2 = await client.redrawRefusal(boardId, d.key);
   if (refused2)
     throw new Error(refused2);
-  const { ops, current, unresolved } = await planDesignRedraw(client, d, name, boardId, at3);
+  const { ops, unresolved } = await planDesignRedraw(client, d, name, boardId, at3);
   const { seq } = await client.apply(boardId, ops, "agent", `design_draw: ${name}`);
   await client.patchBoard(boardId, { meta: { diagrams: { [d.key]: { kind: d.kind, source: name, files: { [name]: content }, holder: {} } } } });
   return { boardId, seq, key: d.key, notes: findings.filter((f) => f.severity !== "error"), unresolved, ...found.note ? { note: found.note } : {} };
@@ -63409,7 +63409,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.33.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.34.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c) => {
@@ -66089,7 +66089,7 @@ function startServer(opts = {}) {
     }),
     resume: () => new Promise((resolve, reject) => {
       server.once("error", reject);
-      server.listen(listeningPort, () => {
+      server.listen(listeningPort, opts.host, () => {
         server.off("error", reject);
         resolve();
       });
@@ -66738,7 +66738,7 @@ function startServer(opts = {}) {
               command,
               args,
               cwd: project.root,
-              env: { AWD_CANVAS_URL: `http://localhost:${port()}` },
+              env: { AWD_CANVAS_URL: `http://${opts.host ?? "localhost"}:${port()}` },
               logFile: studio.logDir ? path11.join(studio.logDir, `studio-${project.name}.log`) : void 0
             });
             return json4(res, 200, view(info));
@@ -66904,7 +66904,7 @@ function startServer(opts = {}) {
   };
   return new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(opts.port ?? 4400, () => {
+    server.listen(opts.port ?? 4400, opts.host, () => {
       const addr = server.address();
       const port2 = typeof addr === "object" && addr ? addr.port : opts.port ?? 4400;
       listeningPort = port2;
@@ -66914,7 +66914,7 @@ function startServer(opts = {}) {
         server,
         store,
         port: port2,
-        url: `http://localhost:${port2}`,
+        url: `http://${opts.host ?? "localhost"}:${port2}`,
         close: () => new Promise((r2) => {
           stopFollowing();
           offAccess();
@@ -67409,7 +67409,7 @@ var UpdateService = class {
     this.job.running = false;
   }
   async run(latest, h) {
-    const { installer, launcher, install } = this.o;
+    const { installer, install } = this.o;
     const plan = planUpgrade(install, latest, this.o.pluginRef);
     try {
       this.say(h, "checking", `preparing the upgrade to v${latest}`);

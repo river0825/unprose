@@ -116,7 +116,7 @@ test('buildProposal: a comment on the owning block carrying discuss.edit (normal
   assert.deepEqual([w.from, w.to, w.role, w.label], ['wf.node.card', 'wf.node.build', 'flow', 'card.moved'])
   assert.deepEqual(w.data?.pending, { kind: 'add', after: { from: 'card', to: 'build', event: 'card.moved' }, by: 'codex-laptop', at: '2026-10-02T00:00:00Z', proposal: 'prop_1' })
   assert.equal(wireRemove.kind, 'update')
-  assert.equal((wireRemove as { patch: { data: { pending: { kind: string } } } }).patch.data.pending.kind, 'remove')
+  assert.equal((wireRemove as unknown as { patch: { data: { pending: { kind: string } } } }).patch.data.pending.kind, 'remove')
   assert.deepEqual([p.added, p.removed], [1, 1])
 })
 
@@ -149,7 +149,7 @@ const shopRoot = (() => {
 
 before(async () => {
   access = new AccessService({ store: new MemoryAccessStore() })
-  srv = await startServer({ port: 0, store, webDist: '/nonexistent', access })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store, webDist: '/nonexistent', access })
   base = `http://127.0.0.1:${srv.port}`
   store.registerProject(shopRoot)
 })

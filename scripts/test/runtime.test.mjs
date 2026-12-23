@@ -165,13 +165,24 @@ function plugin(name, version, { withDist = true } = {}) {
   }
   return root
 }
-const freePort = () =>
+const canListen = (port, host) =>
   new Promise((resolve) => {
-    const s = net.createServer().listen(0, '127.0.0.1', () => {
-      const { port } = s.address()
-      s.close(() => resolve(port))
-    })
+    const s = net.createServer()
+    s.once('error', () => resolve(false))
+    s.listen(port, host, () => s.close(() => resolve(true)))
   })
+/**
+ * A free port for a canvas run as its own process (it is given a number, so it cannot use port 0). Below the range the
+ * system hands out for port 0 (macOS from 49152, Linux from 32768), so no other program is given it between this check
+ * and the canvas's start or restart. Free on 127.0.0.1 and on every address: the canvas listens on all of them.
+ */
+const freePort = async () => {
+  for (let i = 0; i < 100; i++) {
+    const port = 20_000 + crypto.randomInt(12_000)
+    if ((await canListen(port, '127.0.0.1')) && (await canListen(port))) return port
+  }
+  throw new Error('no free port between 20000 and 32000')
+}
 const started = []
 const kill = (pid) => {
   try {

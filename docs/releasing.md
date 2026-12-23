@@ -22,7 +22,7 @@ Checks:
 
 - `npm test` starts with `node scripts/check-version.mjs`: every version field agrees and `CHANGELOG.md`
   has a section for the current version.
-- CI (`.github/workflows/ci.yml`) builds and tests on Ubuntu and macOS (Node 20 and 22) with `npm ci`, and
+- CI (`.github/workflows/ci.yml`) builds, lints and tests on Ubuntu and macOS (Node 20 and 22) with `npm ci`, and
   on pull requests runs `check-version.mjs --since-tag`: if `packages/`, `skills/`, `hooks/`,
   `.claude-plugin/`, `.mcp.json` or the launcher scripts changed since the latest `v*` tag, the version must
   differ from it.

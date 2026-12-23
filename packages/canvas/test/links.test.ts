@@ -5,8 +5,7 @@ import assert from 'node:assert/strict'
 import type { Board, Item } from '../src/model.js'
 import { linkKind, lineLabel, linksOf } from '../web/src/inspector/links.js'
 
-const who = { kind: 'user' as const, name: 'river' }
-const item = (id: string, p: Partial<Item>): Item => ({ id, type: 'sticky', x: 0, y: 0, w: 100, h: 60, createdBy: who, updatedBy: who, updatedAt: '2026-10-08T00:00:00Z', ...p })
+const item = (id: string, p: Partial<Item>): Item => ({ id, type: 'sticky', x: 0, y: 0, w: 100, h: 60, createdBy: 'user', updatedBy: 'user', updatedAt: '2026-10-08T00:00:00Z', ...p })
 const board = (...items: Item[]): Board => ({ id: 'b', title: 't', items: Object.fromEntries(items.map((i) => [i.id, i])), seq: 1 }) as unknown as Board
 
 const dsFrame = item('diagram.ds', { type: 'frame', text: 'story', data: { diagram: { kind: 'domain-story', key: 'ds', source: 'design/ds.domain-story.yaml' } } })

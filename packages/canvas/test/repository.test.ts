@@ -50,7 +50,7 @@ test('createBoardRepository picks the adapter by name', () => {
 })
 
 test('the HTTP server runs unchanged on the memory repository', async () => {
-  const srv = await startServer({ port: 0, store: new MemoryBoardRepository(), webDist: '/nonexistent' })
+  const srv = await startServer({ port: 0, host: '127.0.0.1', store: new MemoryBoardRepository(), webDist: '/nonexistent' })
   try {
     const client = new CanvasClient(srv.url)
     const board = await client.createBoard({ title: 'mem', kind: 'workflow', content: demoBoards[5].content })

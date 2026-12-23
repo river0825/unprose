@@ -62,11 +62,11 @@ test('drawAgain draws the actor again for that sentence, next to it — with or 
     assert.ok(drawn.includes('lead#2'))
     assert.equal(cast.get('call')!.to[0], 'lead', 'the sentences before keep the first drawing')
     const items = renderDomainStory(forced, { scope: 'k', now })
-    const again = by(items, 'k.actor.lead.2')!
+    const again = by(items, 'k.actor.lead.2') as Item
     assert.equal(again.data?.occurrence, true)
     assert.equal(again.data?.drawAgain, 'dial', 'the sentence that asked for it')
     assert.equal(near(again), 'k.actor.cl1', 'drawn next to the sentence: CL1')
-    const cl1 = by(items, 'k.actor.cl1')!
+    const cl1 = by(items, 'k.actor.cl1') as Item
     assert.ok(Math.hypot(again.x - cl1.x, again.y - cl1.y) < 700, 'one grid cell from CL1')
     // ⑪'s onward arrow goes to the new drawing
     const obj = by(items, 'k.object.dial')!
@@ -250,7 +250,7 @@ test('a board drawn with numbered note ids: the first redraw carries each note�
 
 let srv: RunningServer
 before(async () => {
-  srv = await startServer({ port: 0, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-draw-again-')), webDist: '/nonexistent' })
+  srv = await startServer({ port: 0, host: '127.0.0.1', dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-draw-again-')), webDist: '/nonexistent' })
 })
 after(() => srv.close())
 

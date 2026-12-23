@@ -110,6 +110,8 @@ test('boardToFlow: a wire keeps its planned sides across a change that moved not
     title: 't',
     kind: 'freeform',
     seq: 1,
+    createdAt: 't',
+    updatedAt: 't',
     items: {
       a: item('a', { x: 0, y: 0 }),
       b: item('b', { x: 400, y: 0 }),

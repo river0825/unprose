@@ -19,7 +19,7 @@ const story = (color?: string): DomainStoryContent => ({
     { id: 'dial', actor: 'CL1', verb: 'dials', object: 'call', to: 'Lead' },
     { id: 'log', actor: 'CL1', verb: 'logs', object: 'note', to: 'CRM' },
   ],
-  groups: [{ text: 'CL1 撥號 calling', members: ['dial'], ...(color ? { color } : {}) } as DomainStoryContent['groups'][number]],
+  groups: [{ text: 'CL1 撥號 calling', members: ['dial'], ...(color ? { color } : {}) } as NonNullable<DomainStoryContent['groups']>[number]],
 })
 const groupOf = (items: Item[]) => items.find((i) => i.data?.ds === 'group')!
 

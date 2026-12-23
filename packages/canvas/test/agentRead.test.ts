@@ -27,7 +27,7 @@ let base: string
 
 before(async () => {
   access = new AccessService({ store: new MemoryAccessStore() })
-  srv = await startServer({ port: 0, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-agentread-')), webDist: '/nonexistent', access })
+  srv = await startServer({ port: 0, host: '127.0.0.1', dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-agentread-')), webDist: '/nonexistent', access })
   base = `http://127.0.0.1:${srv.port}`
   client = new CanvasClient(base)
 })

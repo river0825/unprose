@@ -6,6 +6,19 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.34.0] — 2026-12-23
+
+### Fixed
+- **Text you have not sent yet stays with its element.** A half-written comment moved to the next element you selected, and
+  could be added to the wrong one; a half-written chat or reply was lost on another tab or element. Now each element,
+  selection and chat keeps its own until you send it, also after a reload. The same for the note to the AI on a proposal,
+  where the next proposal could also already read *Sent to the AI*.
+- **Tests no longer reach another program by chance.** Test servers listened on every address and could be given a port
+  another program held on 127.0.0.1 (about 0.9% of servers); they now listen on 127.0.0.1 (`startServer({ host })`, new
+  and optional — a canvas still listens on every address).
+- **`npm run lint` checks something.** It ran nothing. It now type-checks the sources and the tests of every package and
+  fails on a test server that is not on 127.0.0.1; CI runs it after the build.
+
 ## [0.33.0] — 2026-12-23
 
 ### Added
@@ -1313,7 +1326,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/river0825/unprose/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/river0825/unprose/compare/v0.32.1...v0.33.0
 [0.32.1]: https://github.com/river0825/unprose/compare/v0.32.0...v0.32.1
 [0.32.0]: https://github.com/river0825/unprose/compare/v0.31.8...v0.32.0

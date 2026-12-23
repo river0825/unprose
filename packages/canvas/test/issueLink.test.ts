@@ -154,7 +154,7 @@ const feedback = new MemoryFeedbackStore()
 
 before(async () => {
   access = new AccessService({ store: new MemoryAccessStore() })
-  srv = await startServer({ port: 0, store: createBoardRepository('memory'), webDist: '/nonexistent', access, feedback, issuesRepo: 'acme/tools' })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store: createBoardRepository('memory'), webDist: '/nonexistent', access, feedback, issuesRepo: 'acme/tools' })
   base = `http://127.0.0.1:${srv.port}`
 })
 after(() => srv.close())

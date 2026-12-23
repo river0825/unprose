@@ -22,7 +22,7 @@ const draw = async (id: string, body: unknown) => {
 const board = async (id: string) => (await call('GET', `/api/boards/${id}`)).body.board as Board
 
 test.before(async () => {
-  srv = await startServer({ port: 0, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-canvas-frame-')), webDist: '/nonexistent' })
+  srv = await startServer({ port: 0, host: '127.0.0.1', dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-canvas-frame-')), webDist: '/nonexistent' })
 })
 test.after(async () => srv.close())
 

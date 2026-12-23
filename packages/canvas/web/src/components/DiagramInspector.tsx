@@ -14,6 +14,7 @@ import { pendingOf, type Pending } from '../inspector/pending'
 import { deletedOf, describeDeleted } from '../diagrams/deleteProposal'
 import { MODELS, type DiscussModel } from '../inspector/detail'
 import { useModelChoice } from '../inspector/useModel'
+import { useDraft } from '../drafts'
 import { useFrozen } from '../flow/freeze'
 import { highlightsOf } from '../../../src/diagrams/dsHighlights'
 import { HighlightMembers } from './HighlightMembers'
@@ -265,8 +266,8 @@ export function DiagramElementPanel({
         </div>
       ) : null}
       {typeof item.data?.note === 'string' ? <p className="muted">{item.data.note}</p> : null}
-      {pending?.kind === 'add' && item.type !== 'arrow' ? <StoryProposal board={board} item={item} pending={pending} onProposalChat={onProposalChat} onDismiss={onDismiss} /> : null}
-      {deletedOf(item) && pending ? <DeletedProposal item={item} pending={pending} onProposalChat={onProposalChat} onUndo={onUndo} /> : null}
+      {pending?.kind === 'add' && item.type !== 'arrow' ? <StoryProposal key={item.id} board={board} item={item} pending={pending} onProposalChat={onProposalChat} onDismiss={onDismiss} /> : null}
+      {deletedOf(item) && pending ? <DeletedProposal key={item.id} board={board} item={item} pending={pending} onProposalChat={onProposalChat} onUndo={onUndo} /> : null}
       {rule || (nb && (nb.before.length || nb.after.length)) ? (
         <section className="insp-sec">
           <h3>Grammar</h3>
@@ -289,14 +290,15 @@ export function DiagramElementPanel({
 
 /** A story the agent proposed (docs/diagrams.md §4): accept = ask the AI to write it; dismiss = drop it. */
 /** The person deleted something the file drew: ask the AI to remove it from the file, or take the deletion back. */
-function DeletedProposal({ item, pending, onProposalChat, onUndo }: { item: Item; pending: Pending; onProposalChat: (ids: string[], text: string, model: DiscussModel, proposal: Pending) => void; onUndo?: (id: string) => void }) {
+function DeletedProposal({ board, item, pending, onProposalChat, onUndo }: { board: Board; item: Item; pending: Pending; onProposalChat: (ids: string[], text: string, model: DiscussModel, proposal: Pending) => void; onUndo?: (id: string) => void }) {
   const [model, pickModel] = useModelChoice()
-  const [note, setNote] = useState('')
+  const [note, setNote] = useDraft(board.id, 'note', item.id)
   const [sent, setSent] = useState(false)
   const what = item.type === 'arrow' ? `the wire${item.label ? ` “${item.label}”` : ''} (${item.from} → ${item.to})` : `“${nameOf(item)}” (${item.id})`
   const ask = () => {
     onProposalChat([item.id, ...(item.type === 'arrow' ? [item.from, item.to].filter((x): x is string => !!x) : [])], `I deleted ${what} on the board; please remove it from the file.${note.trim() ? `\n\n${note.trim()}` : ''}`, model, pending)
     setSent(true)
+    setNote('')
   }
   return (
     <div className="wire-proposal remove dg-proposal" role="group" aria-label="Deleted on the board">
@@ -345,13 +347,14 @@ function StoryProposal({
   onDismiss: (id: string) => void
 }) {
   const [model, pickModel] = useModelChoice()
-  const [note, setNote] = useState('')
+  const [note, setNote] = useDraft(board.id, 'note', item.id)
   const [sent, setSent] = useState(false)
   const from = tracesOf(board, item).filter((t) => t.rel === 'derived-from').map((t) => t.other?.id).filter(Boolean) as string[]
   const accept = () => {
     const text = `Add this proposed story to the story-map file: “${nameOf(item)}”.${note.trim() ? `\n\n${note.trim()}` : ''}`
     onProposalChat([item.id, ...from], text, model, pending)
     setSent(true)
+    setNote('')
   }
   return (
     <div className="wire-proposal dg-proposal" role="group" aria-label="Proposed story">

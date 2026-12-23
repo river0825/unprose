@@ -185,7 +185,7 @@ test('diff: hiding and showing say so, not as data', () => {
 
 let srv: RunningServer
 before(async () => {
-  srv = await startServer({ port: 0, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-hidden-')), webDist: '/nonexistent' })
+  srv = await startServer({ port: 0, host: '127.0.0.1', dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-hidden-')), webDist: '/nonexistent' })
 })
 after(() => srv.close())
 

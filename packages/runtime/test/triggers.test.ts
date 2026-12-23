@@ -33,10 +33,10 @@ test('/api/stream sends a snapshot, then each event with the run state it produc
   const rt = createRuntime({ workflow: wf, store: 'memory', worker: 'fake', port: false, cron: false })
   await rt.start()
   const server = createWebhookServer({ def: wf.def, store: rt.store, engine: rt.engine, env: {} })
-  await new Promise<void>((r) => server.listen(0, r))
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   const port = (server.address() as { port: number }).port
 
-  const res = await new Promise<http.IncomingMessage>((r) => http.get(`http://localhost:${port}/api/stream`, r))
+  const res = await new Promise<http.IncomingMessage>((r) => http.get(`http://127.0.0.1:${port}/api/stream`, r))
   assert.equal(res.headers['content-type'], 'text/event-stream')
   assert.equal(res.headers['access-control-allow-origin'], '*')
   const framesP = readFrames(res, 3)
@@ -51,12 +51,12 @@ test('/api/stream sends a snapshot, then each event with the run state it produc
   assert.equal((frames[2].data as { key: string }).key, 'c-sse')
 
   // per-run detail
-  const detail = await fetch(`http://localhost:${port}/api/runs/c-sse`).then((r) => r.json() as Promise<{ key: string; events: unknown[] }>)
+  const detail = await fetch(`http://127.0.0.1:${port}/api/runs/c-sse`).then((r) => r.json() as Promise<{ key: string; events: unknown[] }>)
   assert.equal(detail.key, 'c-sse')
   assert.ok(detail.events.length >= 1)
-  const missing = await fetch(`http://localhost:${port}/api/runs/nope`)
+  const missing = await fetch(`http://127.0.0.1:${port}/api/runs/nope`)
   assert.equal(missing.status, 404)
-  const pre = await fetch(`http://localhost:${port}/api/status`, { method: 'OPTIONS' })
+  const pre = await fetch(`http://127.0.0.1:${port}/api/status`, { method: 'OPTIONS' })
   assert.equal(pre.status, 204)
 
   await new Promise<void>((r) => server.close(() => r()))

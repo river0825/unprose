@@ -72,7 +72,7 @@ test('kanban: a user drag into another column reads as `card "…" [id]: moved f
 let srv: RunningServer
 let client: CanvasClient
 test.before(async () => {
-  srv = await startServer({ port: 0, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-kanban-srv-')), webDist: '/nonexistent' })
+  srv = await startServer({ port: 0, host: '127.0.0.1', dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-kanban-srv-')), webDist: '/nonexistent' })
   client = new CanvasClient(srv.url)
 })
 after(() => srv.close())

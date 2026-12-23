@@ -17,7 +17,7 @@ let access: AccessService
 const store = new MemoryBoardRepository()
 before(async () => {
   access = new AccessService({ store: new MemoryAccessStore() })
-  srv = await startServer({ port: 0, store, webDist: '/nonexistent', access })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store, webDist: '/nonexistent', access })
 })
 after(() => srv.close())
 

@@ -9,6 +9,7 @@ import { contentSchemas, render, renderUiMock, renderWireframe, resolveOn, timel
 import { placeInFrame } from '../src/templates/frame.js'
 import { checkLayout } from '../src/layoutCheck.js'
 import { explainRedraw, lintDesignContent, designFromObject } from '../src/diagrams/index.js'
+import type { BoardItem } from '../src/diagrams/redraw.js'
 import { UI_GUTTER, uiCalloutOf } from '../src/diagrams/uiMock.js'
 
 const NOW = '2026-10-12T10:00:00.000Z'
@@ -213,12 +214,12 @@ test('a new frame holds the band; the layout check finds no card on content or o
 
 test('a redraw keeps a card the person moved, renumbers in place, and removes a card whose annotation left the file', () => {
   const first = render('kanban', KANBAN, { scope: 'k', now: NOW })
-  const board = Object.fromEntries(first.map((i) => [i.id, i]))
+  const board: Record<string, Item> = Object.fromEntries(first.map((i) => [i.id, i]))
   const moved = cards(first)[0]
   board[moved.id] = { ...moved, x: moved.x + 500, y: moved.y + 300 }
   // the file: the first annotation goes, a new one comes before the others
   const next = render('kanban', { ...KANBAN, annotations: [{ on: 'todo', text: 'Ordered by priority' }, ...KANBAN.annotations.slice(1)] }, { scope: 'k', now: NOW })
-  const { ops, plan } = explainRedraw(board, next, { placed: new Set([moved.id]) }, { prefix: 'k.' })
+  const { ops, plan } = explainRedraw(board as unknown as Record<string, BoardItem>, next as unknown as BoardItem[], { placed: new Set([moved.id]) }, { prefix: 'k.' })
   const gone = cards(first).find((c) => c.text === 'Done means deployed')!
   assert.ok(ops.some((o) => o.kind === 'remove' && o.id === gone.id), 'the card of an annotation no longer in the file is removed')
   assert.ok(plan.removed.some((l) => l.id === gone.id))

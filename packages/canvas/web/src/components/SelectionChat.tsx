@@ -9,6 +9,7 @@ import { anchorLabel, anchorOf } from '../inspector/anchor'
 import { isBusy, signFor } from '../inspector/status'
 import { useModelChoice } from '../inspector/useModel'
 import { timeAgo } from '../time'
+import { useDraft } from '../drafts'
 import { AgentStatus, SignLine } from './AgentStatus'
 import '../inspector.css'
 import { StudioHint } from './StudioControl'
@@ -63,7 +64,7 @@ export function SelectionChat({ board, selectedIds, onChat, onReply, onSelect, o
             ))}
           </ul>
         )}
-        <NewChat boardId={board.id} key="board" asks={BOARD_ASKS} count={0} onSend={(text, model) => onChat([], text, model)} />
+        <NewChat boardId={board.id} key="board" asks={BOARD_ASKS} about={ids} onSend={(text, model) => onChat([], text, model)} />
       </div>
     )
 
@@ -90,13 +91,13 @@ export function SelectionChat({ board, selectedIds, onChat, onReply, onSelect, o
         </ul>
       )}
 
-      <NewChat boardId={board.id} key={key} asks={asks} count={items.length} onSend={(text, model) => onChat(ids, text, model)} />
+      <NewChat boardId={board.id} key={key} asks={asks} about={ids} onSend={(text, model) => onChat(ids, text, model)} />
     </div>
   )
 }
 
 export function ChatThread({ board, chat, open, onToggle, onReply, onLocate }: { board: Board; chat: Chat; open: boolean; onToggle: () => void; onReply: Props['onReply']; onLocate?: (ids: string[]) => void }) {
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useDraft(board.id, 'reply', chat.root.id)
   const first = chat.messages[0]
   const aboutNames = chat.about.flatMap((a) => (board.items[a] ? [itemName(board, board.items[a], 18)] : []))
   const aboutIds = chat.about.filter((a) => board.items[a])
@@ -222,8 +223,9 @@ function Bubble({ m, tag }: { m: Item; tag?: string }) {
   )
 }
 
-function NewChat({ boardId, asks, count, onSend }: { boardId: string; asks: string[]; count: number; onSend: (text: string, model: DiscussModel) => void }) {
-  const [draft, setDraft] = useState('')
+function NewChat({ boardId, asks, about, onSend }: { boardId: string; asks: string[]; about: string[]; onSend: (text: string, model: DiscussModel) => void }) {
+  const count = about.length
+  const [draft, setDraft] = useDraft(boardId, 'chat', about)
   const [model, pickModel] = useModelChoice()
   const send = () => {
     const t = draft.trim()

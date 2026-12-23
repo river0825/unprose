@@ -123,7 +123,7 @@ const shopRoot = (() => {
 
 before(async () => {
   access = new AccessService({ store: new MemoryAccessStore() })
-  srv = await startServer({ port: 0, store, webDist: '/nonexistent', access })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store, webDist: '/nonexistent', access })
   base = `http://127.0.0.1:${srv.port}`
   store.registerProject(shopRoot)
 })
@@ -225,7 +225,7 @@ test('OAuth 2.1: register → authorize (pending, code shown remotely) → one-c
   const { client_id } = await reg.json()
   assert.equal((await post('/register', { client_name: 'x', redirect_uris: ['http://evil.example/cb'] })).status, 400)
 
-  const { verifier, challenge } = pkce()
+  const { challenge } = pkce()
   const q = new URLSearchParams({ response_type: 'code', client_id, redirect_uri: 'https://claude.ai/api/mcp/auth_callback', code_challenge: challenge, code_challenge_method: 'S256', state: 'st8', scope: 'write' })
   // every approving page hears about it
   const heard: WsMessage[] = []
@@ -338,7 +338,7 @@ test('pairing code: a signed-in browser elsewhere approves by typing the code; f
   assert.equal(rec.createdBy, me.grant.name, 'who approved it is recorded')
 
   // brute force: five wrong codes lock the request
-  const dev2 = await (await form('/device_authorization', { client_name: 'guesser' }, remote({ 'x-forwarded-for': '198.51.100.1' }))).json()
+  const dev2 = await (await form('/device_authorization', { client_name: 'guesser' }, remote(undefined, { 'x-forwarded-for': '198.51.100.1' }))).json()
   const req2 = access.pendingViews().find((p) => p.name === 'guesser')!
   let last: { attemptsLeft?: number; error?: string } = {}
   for (let i = 0; i < 5; i++) last = await (await post(`/api/access/requests/${req2.id}`, { allow: true, code: 'AAAA-AAAA' }, s)).json()
@@ -357,7 +357,7 @@ test('pending requests are rate-limited per address', async () => {
 })
 
 test('/mcp: 401 with the metadata pointer without a token; with one, the tools act as that agent', async () => {
-  const anon = await post('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }, remote({ accept: 'application/json, text/event-stream' }))
+  const anon = await post('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }, remote(undefined, { accept: 'application/json, text/event-stream' }))
   assert.equal(anon.status, 401)
   assert.match(anon.headers.get('www-authenticate') ?? '', /oauth-protected-resource\/mcp/)
 
@@ -397,7 +397,7 @@ test('/mcp: 401 with the metadata pointer without a token; with one, the tools a
 })
 
 test('UNPROSE_REMOTE_AUTH=off: the old open canvas (remote requests need nothing), local-only actions stay local', async () => {
-  const open = await startServer({ port: 0, store: new ProjectsBoardRepository(tmp('open')), webDist: '/nonexistent', access: new AccessService({ store: new MemoryAccessStore(), remoteAuth: false }) })
+  const open = await startServer({ port: 0, host: '127.0.0.1', store: new ProjectsBoardRepository(tmp('open')), webDist: '/nonexistent', access: new AccessService({ store: new MemoryAccessStore(), remoteAuth: false }) })
   try {
     const u = `http://127.0.0.1:${open.port}`
     assert.equal((await fetch(`${u}/api/boards`, { headers: REMOTE })).status, 200)

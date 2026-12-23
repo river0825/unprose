@@ -23,7 +23,7 @@ const access = new AccessService({ store: new MemoryAccessStore() })
 const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim()
 
 before(async () => {
-  srv = await startServer({ port: 0, store, webDist: '/nonexistent', access })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store, webDist: '/nonexistent', access })
   repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'unprose-holder-')))
   git('init', '-q')
   git('config', 'user.email', 't@example.com')
@@ -71,7 +71,7 @@ test('--applied answers "Applied to <file>" in the thread; commits only with UNP
   const on = await afterApplied(api, { base: srv.url, boardId: r.boardId, thread, root: repo, fallbackFile: 'design/shop.es.yaml', env: { UNPROSE_APPLY_COMMIT: '1' } })
   assert.ok(on.commit)
   const msg = git('log', '-1', '--format=%B')
-  assert.match(msg, /^Apply canvas proposal to design\/shop\.es\.yaml\n\nRename the event\n\nProposed by codex-b; agreed by the person in http:\/\/localhost:\d+\/b\/.+\?focus=prop1/)
+  assert.match(msg, /^Apply canvas proposal to design\/shop\.es\.yaml\n\nRename the event\n\nProposed by codex-b; agreed by the person in http:\/\/127\.0\.0\.1:\d+\/b\/.+\?focus=prop1/)
   assert.equal(git('status', '--porcelain'), '')
   const replies = Object.values(store.get(r.boardId)!.items).filter((i) => i.type === 'comment' && i.target === thread)
   assert.equal(replies.length, 2)
@@ -113,9 +113,9 @@ test('one credential: awd design draw picks up the token a pairing code saved fo
   const { token } = access.createToken({ name: 'codex-paired' }, 't')
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'unprose-tokens-')), 'tokens.json')
   // the MCP server saved it under the canvas origin; the CLI is given a board link
-  fs.writeFileSync(file, JSON.stringify({ [srv.url.replace('localhost', '127.0.0.1')]: token }))
+  fs.writeFileSync(file, JSON.stringify({ [srv.url]: token }))
   const r = await withEnv({ UNPROSE_TOKENS_FILE: file, UNPROSE_TOKEN: undefined, UNPROSE_AGENT_NAME: undefined }, () =>
-    drawDesign(path.join(repo, 'design', 'shop.es.yaml'), { board: 'title:Paired draw', canvas: `${srv.url.replace('localhost', '127.0.0.1')}/b/anything` }),
+    drawDesign(path.join(repo, 'design', 'shop.es.yaml'), { board: 'title:Paired draw', canvas: `${srv.url}/b/anything` }),
   )
   const h = (store.get(r.boardId)!.meta!.diagrams as Record<string, { holder: Record<string, string> }>)['shop-es'].holder
   assert.equal(h.agent, 'codex-paired', 'signed with the paired token, not as the local default agent')

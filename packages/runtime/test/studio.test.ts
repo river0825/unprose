@@ -280,7 +280,7 @@ test('a multi-select chat gets a selection session, and its brief lists every it
   const root = canvas.userComment('wf.node.plan', 'Do these three fit together?', { discuss: { model: 'opus', about: ['wf.node.plan', 'wf.node.move-planned', 'note'] } })
   const done = await studio.tick()
   assert.deepEqual(done.map((d) => d.action), ['opened'])
-  const req = done[0].req
+  const req = done[0].req!
   assert.match(req.session, /^awd-studio-sel-[0-9a-z]{6}$/)
   assert.equal(req.block, 'plan +2')
   assert.deepEqual(req.about.map((a) => a.itemId), ['wf.node.plan', 'wf.node.move-planned', 'note'])
@@ -307,7 +307,7 @@ test('the same selection in another order reuses its session', async () => {
   later()
   canvas.userComment('note', 'again', { discuss: { about: ['note', 'wf.node.plan'] } })
   const [b] = await studio.tick()
-  assert.equal(a.req.session, b.req.session)
+  assert.equal(a.req!.session, b.req!.session)
   assert.equal(b.action, 'prompted')
   assert.equal(channel.calls.filter((c) => c[0] === 'openTab').length, 1)
 })
@@ -318,8 +318,8 @@ test('a sticky on its own can be chatted with', async () => {
   canvas.userComment('note', 'what should this become?', { discuss: {} })
   const [d] = await studio.tick()
   assert.equal(d.action, 'opened')
-  assert.equal(d.req.session, 'awd-studio-just-a-sticky')
-  assert.equal(d.req.kind, 'sticky')
+  assert.equal(d.req!.session, 'awd-studio-just-a-sticky')
+  assert.equal(d.req!.kind, 'sticky')
   assert.deepEqual(channel.calls.find((c) => c[0] === 'openTab'), ['openTab', ROOT, 'studio: awd'])
   assert.match(store.briefs.get(`${SCOPE}/just-a-sticky`)!, /Text: just a sticky/)
   assert.match(channel.calls.find((c) => c[0] === 'prompt')![2], /board item "just-a-sticky" \(sticky\)/)
@@ -342,7 +342,7 @@ test('an anchored request carries its anchor, and the brief quotes it first', as
   await studio.tick()
   canvas.userComment('wf.node.plan', 'Too vague?', { anchor: { file: 'dev/agents/planner.md', line: 12, endLine: 14, quote: 'Keep to the card; do not widen it.' }, discuss: { model: 'opus', about: ['wf.node.plan'] } })
   const [{ req }] = await studio.tick()
-  assert.deepEqual(req.anchor, { file: 'dev/agents/planner.md', line: 12, endLine: 14, quote: 'Keep to the card; do not widen it.' })
+  assert.deepEqual(req!.anchor, { file: 'dev/agents/planner.md', line: 12, endLine: 14, quote: 'Keep to the card; do not widen it.' })
   const brief = store.briefs.get(`${SCOPE}/plan`)!
   assert.match(brief, /## Look here\n\n`dev\/agents\/planner\.md:12–14`/)
   assert.ok(brief.indexOf('## Look here') < brief.indexOf('## The item'))
@@ -434,7 +434,7 @@ test('a wire proposal leads the brief, in words and as the yaml edit, and asks f
   const pending = (canvas.snapshot.items['wf.arrow.w1'].data as { pending: unknown }).pending
   canvas.userComment('wf.arrow.w1', 'Should plan wait for review instead?', { discuss: { model: 'opus', about: ['wf.arrow.w1', 'wf.node.review', 'wf.node.plan', 'wf.node.card-info'], proposal: pending } })
   const [{ req }] = await studio.tick()
-  assert.deepEqual(req.proposal, { kind: 'rewire', before: { from: 'card-info', to: 'plan', event: 'card-info.done' }, after: { from: 'review', to: 'plan' } })
+  assert.deepEqual(req!.proposal, { kind: 'rewire', before: { from: 'card-info', to: 'plan', event: 'card-info.done' }, after: { from: 'review', to: 'plan' } })
   const brief = [...store.briefs.values()][0]
   assert.ok(brief.indexOf('## Proposed wire change') < brief.indexOf('## The request'), 'the proposal comes first')
   assert.match(brief, /`plan` would run on an event of `review` \(not picked yet — it emits `review\.approved`, `review\.changes`\) from `review` instead of `card-info\.done` from `card-info`/)

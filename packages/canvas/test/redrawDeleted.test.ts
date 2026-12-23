@@ -76,7 +76,7 @@ test('page: Delete on a file-drawn wire or sticky marks it deleted (it stays, st
   assert.equal(isFileDrawn(b, b.items['diagram.k']), false)
   const { ops, handled } = diagramRemoveOps(b, ['k.arrow.p-c', 'k.policy.p', 'mine'], NOW)
   assert.deepEqual(handled, ['k.arrow.p-c', 'k.policy.p'])
-  assert.deepEqual((ops[0] as { patch: { data: { pending: unknown } } }).patch.data.pending, { kind: 'remove', deleted: 'wire', by: 'user', at: NOW })
+  assert.deepEqual((ops[0] as unknown as { patch: { data: { pending: unknown } } }).patch.data.pending, { kind: 'remove', deleted: 'wire', by: 'user', at: NOW })
   // a frame not drawn from a file (no source) is the person's own drawing: plain deletes
   const noFile = page()
   noFile.items['diagram.k'] = { ...noFile.items['diagram.k'], data: { diagram: { kind: 'event-storming', key: 'k' } } }

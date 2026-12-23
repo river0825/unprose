@@ -45,7 +45,7 @@ test('parent: null takes an item out of its frame, also after JSON (where undefi
 })
 
 test('over HTTP: the drop reaches the stored board', async () => {
-  const srv = await startServer({ port: 0, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-dragout-')), webDist: '/nonexistent' })
+  const srv = await startServer({ port: 0, host: '127.0.0.1', dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-dragout-')), webDist: '/nonexistent' })
   try {
     const client = new CanvasClient(srv.url)
     const b = await client.createBoard({ title: 'Drag out', kind: 'freeform' })

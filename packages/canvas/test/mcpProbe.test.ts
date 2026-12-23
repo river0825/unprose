@@ -17,7 +17,7 @@ test('the canvas origin comes from a plain URL or a pasted board link (unprose#5
 })
 
 test('probeCanvas: a running canvas answers, a closed port gives the reason', async () => {
-  const srv = await startServer({ port: 0, store: new MemoryBoardRepository() })
+  const srv = await startServer({ port: 0, host: '127.0.0.1', store: new MemoryBoardRepository() })
   try {
     assert.deepEqual(await probeCanvas(srv.url), { ok: true })
   } finally {

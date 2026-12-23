@@ -28,12 +28,12 @@ let store: ProjectsBoardRepository
 before(async () => {
   store = new ProjectsBoardRepository(tmp('srv'))
   access = new AccessService({ store: new MemoryAccessStore() })
-  srv = await startServer({ port: 0, store, webDist: '/nonexistent', access, waitKeepAliveMs: 40 })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store, webDist: '/nonexistent', access, waitKeepAliveMs: 40 })
   base = `http://127.0.0.1:${srv.port}`
 })
 after(() => srv.close())
 
-const local = (name?: string) => (name ? { 'x-unprose-agent': name } : {})
+const local = (name?: string): Record<string, string> => (name ? { 'x-unprose-agent': name } : {})
 const remote = (token: string) => ({ ...REMOTE, authorization: `Bearer ${token}` })
 const send = (method: string, p: string, body: unknown, headers: Record<string, string> = {}) => fetch(base + p, { method, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
 const comment = (id: string, text: string) => ({ kind: 'add', item: { id, type: 'comment', x: 0, y: 0, w: 160, h: 80, text } })

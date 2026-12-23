@@ -19,7 +19,7 @@ const DESIGNS = ['studio.es.yaml', 'runner.es.yaml', 'studio.story-map.yaml', 's
 let srv: RunningServer
 let claude: CanvasClient
 before(async () => {
-  srv = await startServer({ port: 0, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-redraw-noop-')), webDist: '/nonexistent' })
+  srv = await startServer({ port: 0, host: '127.0.0.1', dir: fs.mkdtempSync(path.join(os.tmpdir(), 'awd-redraw-noop-')), webDist: '/nonexistent' })
   claude = new CanvasClient(srv.url, { agentName: 'claude-a' })
 })
 after(() => srv.close())

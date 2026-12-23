@@ -24,7 +24,7 @@ const app = store.registerProject(tmp('app'))
 
 before(async () => {
   access = new AccessService({ store: new MemoryAccessStore() })
-  srv = await startServer({ port: 0, store, webDist: '/nonexistent', access })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store, webDist: '/nonexistent', access })
   base = `http://127.0.0.1:${srv.port}`
 })
 after(() => srv.close())
@@ -252,7 +252,7 @@ test('a browser limited to one board cannot let an agent in to another: refused,
   const other = store.create({ title: 'not mine', kind: 'freeform' })
   const { agent } = access.createToken({ name: 'board-only', boards: [mine.id] }, 'this machine')
   const { deviceCode, pending } = access.startDevice({ name: 'via-limited', scope: 'write', ip: '198.51.100.92' })
-  const approver = { kind: 'token' as const, name: 'board-only', scope: 'write' as const, manage: false, as: 'browser' as const, agentId: agent.id, boards: [mine.id] }
+  const approver = { kind: 'person' as const, name: 'board-only', scope: 'write' as const, manage: false, as: 'browser' as const, agentId: agent.id, boards: [mine.id] }
   const no = access.decide(pending!.ref, { allow: true, code: pending!.code, boards: [other.id] }, approver)
   assert.equal(no.ok, false)
   assert.equal(no.http, 403)

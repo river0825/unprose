@@ -6,7 +6,6 @@ import { test, after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import http from 'node:http'
-import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startServer, type RunningServer } from '../src/server.js'
@@ -15,7 +14,7 @@ import { AccessService } from '../src/access.js'
 import { MemoryAccessStore } from '../src/adapters/access/index.js'
 import { MemoryBoardRepository } from '../src/adapters/boards/index.js'
 import { drawDesignContent } from '../src/designTools.js'
-import { emptyRedrawInputs, foldRedrawInputs, redrawInputs, redrawInputsFromJson, redrawInputsToJson, type LoggedChange, type RedrawInputs } from '../src/diagrams/index.js'
+import { emptyRedrawInputs, foldRedrawInputs, redrawInputs, redrawInputsFromJson, redrawInputsToJson, type LoggedChange, type RedrawInputs, type RedrawInputsJson } from '../src/diagrams/index.js'
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const design = (name: string) => fs.readFileSync(path.join(repo, 'design', name), 'utf8')
@@ -34,7 +33,7 @@ let claude: CanvasClient
 const store = new MemoryBoardRepository()
 before(async () => {
   access = new AccessService({ store: new MemoryAccessStore() })
-  srv = await startServer({ port: 0, store, webDist: '/nonexistent', access })
+  srv = await startServer({ port: 0, host: '127.0.0.1', store, webDist: '/nonexistent', access })
   claude = new CanvasClient(srv.url, { agentName: 'claude-a' })
 })
 after(() => srv.close())
@@ -101,7 +100,7 @@ test('JSON: a round trip keeps everything; each distinct origin is written once;
 
 test('GET …/redraw-inputs: what redrawInputs makes of GET …/changes, folded on as the board changes', async () => {
   const id = await realisticBoard()
-  const read = async () => (await fetch(`${srv.url}/api/boards/${id}/redraw-inputs`)).json() as Promise<Record<string, unknown> & { seq: number }>
+  const read = async () => (await fetch(`${srv.url}/api/boards/${id}/redraw-inputs`)).json() as Promise<RedrawInputsJson & { seq: number }>
   const full = async () => redrawInputs(((await (await fetch(`${srv.url}/api/boards/${id}/changes?since=0`)).json()) as { changes: LoggedChange[] }).changes)
   const first = await read()
   assert.equal(first.seq, store.get(id)!.seq)
@@ -165,7 +164,7 @@ test('a canvas without the route: the client reads the whole log and folds it it
     res.writeHead(req.url?.includes('/changes?since=0') ? 200 : 404, { 'content-type': 'application/json' })
     res.end(JSON.stringify(req.url?.includes('/changes?since=0') ? { changes: log, seq: 2 } : { error: 'not found' }))
   })
-  await new Promise<void>((r) => old.listen(0, r))
+  await new Promise<void>((r) => old.listen(0, '127.0.0.1', r))
   try {
     const url = `http://127.0.0.1:${(old.address() as { port: number }).port}`
     assert.deepEqual(plain(await new CanvasClient(url).redrawInputs('b1')), plain(redrawInputs(log)))

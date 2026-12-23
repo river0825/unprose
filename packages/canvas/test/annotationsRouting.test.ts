@@ -81,7 +81,7 @@ test('a TODO wakes nobody — written, edited or checked off; the answer in its 
   // the person checks the first off with an answer: the state change wakes nobody, the reply goes to the responder
   const before = b.items['todo.1']
   const { update, reply } = todoDoneOps(b, 'todo.1', ' Up to 3 refunds a month ')
-  b = post(b, [{ ...update, patch: { data: { ...(update as { patch: { data: Record<string, unknown> } }).patch.data, todo: { state: 'done', ask: 'finance', answer: 'Up to 3 refunds a month', doneBy: 'agent-forged' } } } }, { kind: 'add', item: comment('todo.1.answer', reply!.text as string, { target: 'todo.1', data: reply!.data as Record<string, unknown> }) }], 'user')
+  b = post(b, [{ kind: 'update', id: 'todo.1', patch: { data: { ...(update as { patch: { data: Record<string, unknown> } }).patch.data, todo: { state: 'done', ask: 'finance', answer: 'Up to 3 refunds a month', doneBy: 'agent-forged' } } } }, { kind: 'add', item: comment('todo.1.answer', reply!.text as string, { target: 'todo.1', data: reply!.data as Record<string, unknown> }) }], 'user')
   const done = b.items['todo.1'].data?.todo as Record<string, string>
   assert.deepEqual({ ...done, doneAt: undefined }, { state: 'done', ask: 'finance', answer: 'Up to 3 refunds a month', doneBy: 'person', doneAt: undefined }, 'who checked it off is the caller, whatever was sent')
   assert.ok(done.doneAt)
@@ -111,7 +111,7 @@ test('stampTodos: a new TODO starts open; checking off one already done keeps wh
   assert.deepEqual((add as { item: Item }).item.data?.todo, { state: 'open' })
   const was = { ...b, items: { ...b.items, t: comment('t', 'x', { data: { todo: { state: 'done', doneBy: 'agent-a', doneAt: T0 } } }) } }
   const [up] = stampTodos(was, [{ kind: 'update', id: 't', patch: { data: { todo: { state: 'done', answer: 'later edit' } } } }], 'person', '2026-10-13T00:00:00.000Z')
-  assert.deepEqual((up as { patch: { data: { todo: unknown } } }).patch.data.todo, { state: 'done', answer: 'later edit', doneBy: 'agent-a', doneAt: T0 })
+  assert.deepEqual((up as unknown as { patch: { data: { todo: unknown } } }).patch.data.todo, { state: 'done', answer: 'later edit', doneBy: 'agent-a', doneAt: T0 })
   const [rm] = stampTodos(was, [{ kind: 'update', id: 't', patch: { data: { todo: null } } }], 'person', T0)
   assert.equal('todo' in (rm as { patch: { data: Record<string, unknown> } }).patch.data, false)
 })

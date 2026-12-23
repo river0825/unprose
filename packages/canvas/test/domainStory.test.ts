@@ -189,7 +189,7 @@ test('a trace into a sentence without a work object reaches its actor', async ()
 
 test('review hints: scope, one concrete case, work objects that are things, come back and have their own icons', async () => {
   const rules = (c: DomainStoryContent) => checkDomainStory(c).map((f) => f.rule)
-  const base = { scope: { granularity: 'coarse-grained', time: 'to-be', purity: 'digitalized' }, actors: ['Operator', { text: 'App', kind: 'system' }] } as const
+  const base = { scope: { granularity: 'coarse-grained', time: 'to-be', purity: 'digitalized' }, actors: ['Operator', { text: 'App', kind: 'system' }] } satisfies Partial<DomainStoryContent>
   const findings = checkDomainStory({
     ...base,
     workObjects: ['segments', 'cadence', 'settings', 'Validation passed / 檢查通過', { text: 'experiment', kind: 'flask' }],
@@ -333,7 +333,7 @@ test('review hints: a story of things that do not happen, one thing under severa
     ],
   }
   const rules = checkDomainStory(content).map((f) => f.rule)
-  for (const r of ['negative-story', 'work-objects-variants', 'date-in-verb']) assert.ok(rules.includes(r), r)
+  for (const r of ['negative-story', 'work-objects-variants', 'date-in-verb'] as const) assert.ok(rules.includes(r), r)
   assert.match(checkDomainStory(content).find((f) => f.rule === 'work-objects-variants')!.message, /3 work objects start with "casey"/)
   // a positive story with distinct things says none of this
   const fine = checkDomainStory({ ...content, sentences: [
@@ -341,7 +341,7 @@ test('review hints: a story of things that do not happen, one thing under severa
     { actor: 'ConvoAI', verb: 'sends', object: 'webhook', to: 'Ops' },
     { actor: 'Ops', verb: 'reads', object: 'webhook' },
   ] }).map((f) => f.rule)
-  for (const r of ['negative-story', 'work-objects-variants', 'date-in-verb']) assert.ok(!fine.includes(r), `no ${r}`)
+  for (const r of ['negative-story', 'work-objects-variants', 'date-in-verb'] as const) assert.ok(!fine.includes(r), `no ${r}`)
   const told = tellBack(content)
   assert.match(told[0], /did the person say this, or did you guess/)
   assert.equal(told.length, 7)
