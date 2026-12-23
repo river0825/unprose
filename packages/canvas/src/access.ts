@@ -56,6 +56,8 @@ export interface Decision {
   scope?: Scope
   projects?: string[]
   boards?: string[]
+  /** Every board, said on purpose: without it, a decision that names no board is refused (see `everyBoardUnsaid`). */
+  allBoards?: boolean
   /** The name the agent will carry (default: the client's name). */
   name?: string
   /** The pairing code the requester shows (required unless the approver is on this machine). */
@@ -128,6 +130,20 @@ export interface DecideResult {
   http?: number
   /** Wrong codes left before the request locks. */
   attemptsLeft?: number
+  /** What the refusal is about. */
+  field?: 'allBoards' | 'projects'
+  /** What the request was for. */
+  via?: Pending['via']
+}
+
+/**
+ * Does this give access without a board limit, and not say so? A form whose ticks were lost sends the same empty list as
+ * one meant for every board, so that has to be asked for: `allBoards: true`. Only projects, with boards not mentioned, is
+ * a limit too.
+ */
+export function everyBoardUnsaid(d: { projects?: unknown; boards?: unknown; allBoards?: unknown }): boolean {
+  const some = (v: unknown) => Array.isArray(v) && v.length > 0
+  return d.allBoards !== true && !some(d.boards) && (d.boards !== undefined || !some(d.projects))
 }
 
 /** The caller's address for logs and the agents page: the tunnel's client IP header first. */
@@ -595,6 +611,10 @@ export class AccessService {
       this.emit({ type: 'access-changed', at: this.iso() })
       return this.finish(p, 'approved')
     }
+    // after the code: whoever does not know it learns nothing. The request keeps waiting, and this uses up no try
+    if (everyBoardUnsaid(d)) return { ok: false, error: 'Nobody was let in: this page did not say which boards it may use. Reload this page, then choose the boards. (API: send boards, projects or allBoards: true.)', http: 400, field: 'allBoards' }
+    // its board limit wins over a project: the agent would get all of its boards, not those of the project
+    if (approver.boards?.length && d.projects?.length && !d.boards?.length) return { ok: false, error: 'Nobody was let in: this browser is limited to some boards, so it cannot give a project. Choose the boards instead.', http: 400, field: 'projects' }
     // an approver never hands out more than it has
     let scope: Scope = d.scope === 'read' ? 'read' : d.scope === 'write' ? 'write' : p.scope
     if (approver.scope === 'read') scope = 'read'
@@ -628,7 +648,7 @@ export class AccessService {
   private finish(p: Pending, status: 'approved' | 'denied'): DecideResult {
     p.status = status
     this.emit({ type: 'access-resolved', id: p.ref, status })
-    return { ok: true, status }
+    return { ok: true, status, via: p.via }
   }
 
   /**

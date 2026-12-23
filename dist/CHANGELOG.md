@@ -6,6 +6,32 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.32.1] — 2026-12-23
+
+### Changed
+- **Letting an agent in asks which boards it may use**: on the *wants to connect* card, in *Enter a code* and on the
+  authorize page. Nothing is chosen at first: *Every board*, *Only some boards* or *Only some projects*. The button says
+  what it gives: *Allow for 2 boards*. Before, *Allow* gave every board, and the card did not say so. Agents let in earlier
+  keep what they got: check them in *Connected agents*.
+- **`POST /api/access/requests/:id` and `/api/access/approve` need `allBoards: true` to allow without a limit**; otherwise
+  `400`, and the request keeps waiting. A page opened before the update says so: reload it. Scripts that call these have to
+  add it. *Deny* and requests for manage rights are as before. `canvas_approve` still gives every board, and now says it.
+- The *wants to connect* cards on a board come one at a time, with how many more wait. A card takes no press in its first
+  0.8 seconds, so a double tap on one does not answer the next.
+- A double tap on *Only some boards*, or on the button while something is still missing, no longer ticks or chooses what
+  has moved under the finger.
+
+### Security
+- A signed-in page limited to a project could let an agent into boards of other projects, by their ids. It can now give
+  only boards it sees itself.
+- A signed-in page limited to some boards that let an agent into one project gave it all of the page's own boards instead.
+  This is now refused: choose the boards.
+
+### Fixed
+- Connected agents on a phone: after *Go back* from the question about all boards, with nothing found, the board search
+  was behind the keyboard and typing went in before the old text. It is now above the keyboard, with the cursor at the end.
+- The board search no longer says *No board matches* while a Zhuyin syllable is being typed.
+
 ## [0.32.0] — 2026-12-23
 
 ### Added
@@ -1265,7 +1291,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.32.0...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.32.1...HEAD
+[0.32.1]: https://github.com/river0825/unprose/compare/v0.32.0...v0.32.1
 [0.32.0]: https://github.com/river0825/unprose/compare/v0.31.8...v0.32.0
 [0.31.8]: https://github.com/river0825/unprose/compare/v0.31.7...v0.31.8
 [0.31.7]: https://github.com/river0825/unprose/compare/v0.31.6...v0.31.7

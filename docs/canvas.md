@@ -415,15 +415,16 @@ canvas that already sits behind an access proxy that does the job. Local-only ac
   itself (`POST /register`, dynamic client registration, public client + PKCE S256) and opens `/authorize` in the
   person's browser. That page names the client and where it returns to, and shows a **one-time pairing code**
   (`ABCD-EFGH`). At the same moment **every open canvas page that may approve** (below) shows
-  **“<client> wants to connect”** with a box for the code, **Allow** and **Deny**. Typing the code proves the person
-  is looking at that agent. On a page opened on the canvas machine (`http://localhost…`), Allow works with one
-  click (no code needed). After Allow, the authorize page sends the browser back to the client with a single-use
+  **“<client> wants to connect”** with **Boards it may use**, a box for the code, **Allow** and **Deny**. Typing the
+  code proves the person is looking at that agent. On a page opened on the canvas machine (`http://localhost…`) no code
+  is needed, and the authorize page itself can allow it. **Boards it may use** starts empty: *Every board*, *Only some
+  boards* or *Only some projects* has to be chosen, and the button says what it gives (*Allow for 2 boards*). After Allow, the authorize page sends the browser back to the client with a single-use
   authorization code (10 minutes); `POST /token` exchanges it (`authorization_code` + PKCE verifier) for an access
   token (1 hour) and a refresh token (rotated on every use). The agent appears in **Connected agents**, revocable.
 - **An agent without a browser** (the stdio MCP server pointed at the tunnel, a headless cloud agent): the device
   flow, RFC 8628. `POST /device_authorization` (`client_name=<name>`) returns a `user_code` (the pairing code) and a
   `device_code`; the agent tells the person the code; the person types it on the canvas (the notification, or
-  **Connected agents → Enter a code**); the agent polls `POST /token` with
+  **Connected agents → Enter a code**) and chooses the boards; the agent polls `POST /token` with
   `grant_type=urn:ietf:params:oauth:grant-type:device_code` and gets a token (no expiry, revocable). The stdio MCP
   server (`scripts/mcp.mjs`) does this by itself when `AWD_CANVAS_URL` answers `401` and it has no token: every tool
   result says *“Ask the person to type the code ABCD-EFGH on the canvas …”* until it is approved, then it keeps the
@@ -438,7 +439,10 @@ canvas that already sits behind an access proxy that does the job. Local-only ac
 
 - **Approve a connect request:** a page on the canvas machine (opened as `localhost`, same origin) — one click; or a
   **signed-in** page anywhere (a browser session) — only with the requester's pairing code. A session can grant at
-  most its own scope and projects. **Five wrong codes lock the request** (the agent has to start again); codes typed
+  most its own scope, projects and boards: a board it cannot see itself is answered as if there were none, and one limited
+  to boards cannot give a project. Every board has to be asked for (`allBoards: true`): a decision that names no board and
+  no project is refused, and the request keeps waiting. A request for manage rights has no limit to choose, as managing
+  reaches every board. An agent let in before this was asked keeps what it got: check it in Connected agents. **Five wrong codes lock the request** (the agent has to start again); codes typed
   without picking a request are limited to ten wrong ones per ten minutes per approver.
 - **Create, change and revoke tokens (manage agents):** a page on the canvas machine, or a browser session that may
   manage agents — approved with *“may also manage agents and tokens”* on the canvas machine, or given the right later
@@ -1003,7 +1007,7 @@ longest field is cut and ends in `… (cut)`. `<repo>` is `UNPROSE_ISSUES_REPO`,
 | PATCH | `/api/access/agents/:id` | `{ name?, scope?, projects?, boards?, allBoards? }` | rename and / or change access in place (`[]` or `null` = no limit; taking away the last limit needs `allBoards: true`, else `400`) → `{ ok, from?, name, agent, changed }`; logged; boards naming a renamed agent follow |
 | POST/GET | `/api/access/manage-request` · `/api/access/manage-request/:id` | | a signed-in browser that may not manage asks for the right → `{ id, code, expiresAt }` · its status (`pending` / `approved` / `denied` / `expired`); approved with `/api/access/requests/:id` or `/api/access/approve` by a page that manages |
 | GET | `/api/access/feedback` | | `{ feedback }` — the agents page's *Feedback from agents* (manage only) |
-| GET/POST | `/api/access/requests` · `/api/access/requests/:id` · `/api/access/approve` | `{ allow, scope?, projects?, boards?, name?, code?, manage? }` · `{ code, … }` | pending requests · allow / deny one · allow the one whose code this is; a project or board id that cannot be kept → `400 { error, field }`, the request keeps waiting |
+| GET/POST | `/api/access/requests` · `/api/access/requests/:id` · `/api/access/approve` | `{ allow, scope?, projects?, boards?, allBoards?, name?, code?, manage? }` · `{ code, … }` | pending requests · allow / deny one · allow the one whose code this is (→ `{ status, via }`, `via: 'manage'` when it asked for manage rights). Without a board limit, allowing needs `allBoards: true`, unless `projects` limits it and `boards` is left out (a request for manage rights does not need it). That, a project or board id that cannot be kept, or `projects` from a page limited to boards → `400 { error, field }`, the request keeps waiting |
 | WS | `/ws` | | the server socket: `access-request` / `access-resolved` (pages that may approve; a request for manage rights only to pages that may manage), `access-changed` |
 | WS | `/ws/:id` | | `{ type:'hello', board }` then `{ type:'change', change }` per change |
 

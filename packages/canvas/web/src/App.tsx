@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { BoardList } from './BoardList'
 import { BoardPage } from './BoardPage'
 import { AgentsPage } from './AgentsPage'
-import { AccessContext, accessApi, SIGNIN_EVENT, type AccessMe } from './access'
+import { ACCESS_CHANGED_EVENT, AccessContext, accessApi, FALLBACK_ME, SIGNIN_EVENT, type AccessMe } from './access'
 import { AccessCenter } from './components/AccessCenter'
 import { SignIn } from './components/SignIn'
 import { ReportHost } from './components/ReportIssue'
@@ -17,14 +17,19 @@ function usePath(): string {
   return path
 }
 
-/** Who this page is (docs/canvas.md "Remote agents"); asked again whenever a request comes back 401. */
+/** Who this page is (docs/canvas.md "Remote agents"); asked again whenever a request comes back 401, and when
+ * someone's access changed: it may be this page's. */
 function useMe(): AccessMe | null {
   const [me, setMe] = useState<AccessMe | null>(null)
   useEffect(() => {
-    const load = () => void accessApi.me().then(setMe)
+    const load = () => void accessApi.me().then((now) => setMe((was) => (now === FALLBACK_ME && was ? was : now))) // no answer changes nothing
     load()
     window.addEventListener(SIGNIN_EVENT, load)
-    return () => window.removeEventListener(SIGNIN_EVENT, load)
+    window.addEventListener(ACCESS_CHANGED_EVENT, load)
+    return () => {
+      window.removeEventListener(SIGNIN_EVENT, load)
+      window.removeEventListener(ACCESS_CHANGED_EVENT, load)
+    }
   }, [])
   return me
 }

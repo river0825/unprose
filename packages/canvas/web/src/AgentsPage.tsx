@@ -6,11 +6,13 @@ import { api, type ProjectSummary } from './api'
 import { navigate } from './BoardPage'
 import { copyText } from './clipboard'
 import { CopyBlocked } from './components/CopyBlocked'
-import { useRowTouches } from './rowTouch'
+import { focusField } from './focusField'
 import { timeAgo } from './time'
 import { doubtAbout, reachOf } from './allBoards'
 import { AskAllBoards, useAskAllBoards } from './components/AskAllBoards'
 import { BoardPicker, goneBoards, useBoards, type Boards, type GoneBoards } from './components/BoardPicker'
+import { ProjectPicker } from './components/ProjectPicker'
+import { CODE_MISSING, codeComplete, ReachChoice, useBackToButton, useReachChoice } from './components/ReachChoice'
 import { RequestCard } from './components/RequestCard'
 import { usePendingRequests } from './components/AccessCenter'
 import { openReport } from './components/ReportIssue'
@@ -33,7 +35,6 @@ const setHash = (hash: string) => history.replaceState(history.state, '', locati
 
 export function AgentsPage() {
   const me = useAccess()
-  useRowTouches()
   const [agents, setAgents] = useState<AgentView[] | null>(null)
   const [canManage, setCanManage] = useState(false)
   const [whyNot, setWhyNot] = useState<WhyNotManage | undefined>(undefined)
@@ -152,7 +153,8 @@ export function AgentsPage() {
   // the server socket sends every pending request when it opens, then each new one
   const requests: AccessRequestView[] = live
   const [gone, setGone] = useState<Set<string>>(new Set())
-  const waiting = requests.filter((r) => !gone.has(r.id) && (r.via !== 'manage' || canManage))
+  // a new one goes below: the one being answered stays where it is
+  const waiting = requests.filter((r) => !gone.has(r.id) && (r.via !== 'manage' || canManage)).reverse()
 
   const askNewToken = (e: React.MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return
@@ -631,28 +633,6 @@ function useLimits(hadProjects: string[], hadBoards: string[]) {
   }
 }
 
-function ProjectPicker({ projects, value, onTick }: { projects: Array<{ id: string; name: string; boards?: number }>; value: string[]; onTick: (id: string, on: boolean) => void }) {
-  return (
-    <fieldset className="access-fieldset projects-list">
-      <legend>Projects (none ticked = all)</legend>
-      {projects.map((p) => (
-        <label key={p.id}>
-          <input
-            type="checkbox"
-            checked={value.includes(p.id)}
-            onChange={(e) => {
-              e.target.focus({ preventScroll: true }) // from a field: a phone's keyboard goes away
-              onTick(p.id, e.target.checked)
-            }}
-          />{' '}
-          {p.name}
-          {p.boards !== undefined && <span className="muted"> ({p.boards})</span>}
-        </label>
-      ))}
-    </fieldset>
-  )
-}
-
 /** Change an agent's access and its project / board limits in place. */
 function AccessEditor({ a, projects, boards, onDone, onCancel }: { a: AgentView; projects: ProjectSummary[]; boards: Boards; onDone: (now: AgentView) => void; onCancel: () => void }) {
   const [scope, setScope] = useState<'read' | 'write'>(a.scope)
@@ -894,21 +874,37 @@ function AgentRow({ a, canManage, projects, boards, mark, onChange, onEdit, onSa
 }
 
 function EnterCode({ onDone }: { onDone: () => void }) {
+  const me = useAccess()
+  const readOnly = me.grant?.scope === 'read'
   const [code, setCode] = useState('')
   const [scope, setScope] = useState<'read' | 'write'>('write')
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; atCode?: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
+  const sending = useRef(false)
+  const codeInput = useRef<HTMLInputElement>(null)
+  const button = useBackToButton(busy)
+  const reach = useReachChoice('Approve', () => setMsg(null))
   const submit = async () => {
+    if (sending.current) return
+    if (!codeComplete(code)) {
+      setMsg({ ok: false, text: CODE_MISSING, atCode: true })
+      return focusField(codeInput.current!)
+    }
+    const missing = reach.missing()
+    if (missing) return setMsg({ ok: false, text: missing })
+    sending.current = true
     setBusy(true)
     setMsg(null)
     try {
-      await accessApi.approveCode(code, scope)
-      setMsg({ ok: true, text: 'Approved — it is connecting now.' })
+      const { via } = await accessApi.approveCode(code, readOnly ? 'read' : scope, reach.reach())
+      setMsg({ ok: true, text: via === 'manage' ? 'Approved — that browser may manage agents now, and so reach every board.' : `Approved for ${reach.text} — it is connecting now.` })
       setCode('')
+      reach.clear() // the next one is not to get what this one got
       onDone()
     } catch (e) {
-      setMsg({ ok: false, text: (e as Error).message })
+      if (!(await reach.refused(e as Error))) setMsg({ ok: false, text: (e as Error).message })
     } finally {
+      sending.current = false
       setBusy(false)
     }
   }
@@ -925,24 +921,42 @@ function EnterCode({ onDone }: { onDone: () => void }) {
       <div className="access-card-row">
         <label className="access-field">
           <span>Code</span>
-          <input className="code-input mono" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABCD-EFGH" maxLength={11} autoComplete="off" spellCheck={false} />
+          <input
+            ref={codeInput}
+            type="text"
+            className="code-input mono"
+            value={code}
+            onChange={(e) => (setCode(e.target.value.toUpperCase()), setMsg(null))}
+            placeholder="ABCD-EFGH"
+            maxLength={11}
+            autoComplete="off"
+            spellCheck={false}
+            disabled={busy}
+          />
         </label>
         <label className="access-field">
           <span>Access</span>
-          <select value={scope} onChange={(e) => setScope(e.target.value as 'read' | 'write')}>
-            <option value="write">Read and draw</option>
+          <select value={readOnly ? 'read' : scope} onChange={(e) => setScope(e.target.value as 'read' | 'write')} disabled={busy}>
+            {!readOnly && <option value="write">Read and draw</option>}
             <option value="read">Read only</option>
           </select>
         </label>
-        <button type="submit" className="primary" disabled={busy || code.replace(/[\s-]/g, '').length !== 8}>
-          Approve
-        </button>
       </div>
-      {msg && (
+      {msg?.atCode && (
+        <p className="access-error" role="alert">
+          {msg.text}
+        </p>
+      )}
+      <ReachChoice choice={reach} busy={busy} />
+      {me.canManage && <p className="muted">A code that asks to manage agents reaches every board, whatever you choose.</p>}
+      {msg && !msg.atCode && (
         <p className={msg.ok ? 'access-ok' : 'access-error'} role={msg.ok ? 'status' : 'alert'}>
           {msg.text}
         </p>
       )}
+      <button type="submit" className="primary" disabled={busy} ref={button}>
+        Approve{reach.text && ` for ${reach.text}`}
+      </button>
     </form>
   )
 }

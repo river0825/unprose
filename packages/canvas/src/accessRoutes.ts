@@ -6,8 +6,8 @@
 //   the Connected agents page — /api/access/agents, /api/access/requests, /api/access/approve.
 import type http from 'node:http'
 import crypto from 'node:crypto'
-import { clientIp, cookieOf, isLimitId, SESSION_COOKIE, type AccessService, type AuthResult, type Decision } from './access.js'
-import type { Grant } from './accessPolicy.js'
+import { clientIp, cookieOf, isLimitId, SESSION_COOKIE, type AccessService, type AuthResult, type Decision, type DecideResult, everyBoardUnsaid } from './access.js'
+import { canSeeBoard, type Grant } from './accessPolicy.js'
 import { isLocalRequest } from './projectsApi.js'
 
 export interface AccessRouteContext {
@@ -16,7 +16,10 @@ export interface AccessRouteContext {
   publicOrigin(req: http.IncomingMessage): string
   /** Projects a local approver can limit a grant to. */
   projects(): Array<{ id: string; name: string }>
-  hasBoard(id: string): boolean
+  /** Latest change first: what the connect page on this machine offers. */
+  boards(): Array<{ id: string; title: string; project: string }>
+  /** The project a board is in; undefined: no such board. */
+  boardProject(id: string): string | undefined
   /** An agent was renamed: boards that name it (responder, file holders) follow (docs/canvas.md "Several agents on one board"). */
   onRename?(from: string, to: string): void
   /** What agents said about Unprose (`unprose_feedback`), for the agents page. */
@@ -110,18 +113,20 @@ function limitsProblem(b: Record<string, unknown>, hasBoard: (id: string) => boo
 }
 
 /**
- * A form whose ticks were lost sends the same empty list as one meant for every board, so access to every board has to be
- * asked for: `allBoards: true`. Needed for a new token without a board limit, unless it is limited to projects and does
- * not mention boards; and, when `was` is changed, only to take away the limit it had.
+ * Access to every board has to be asked for (`everyBoardUnsaid`): for a new token, and, when `was` is changed, only to
+ * take away the limit it had.
  */
 function allBoardsProblem(b: Record<string, unknown>, was?: { projects?: string[]; boards?: string[] }): { error: string; field: 'allBoards' } | undefined {
   if (b.allBoards === true) return undefined
   const some = (field: 'projects' | 'boards') => (field in b ? Array.isArray(b[field]) && b[field].length > 0 : !!was?.[field]?.length)
   if (some('boards')) return undefined
-  const lost = was ? !!was.boards?.length || (!!was.projects?.length && !some('projects')) : 'boards' in b || !some('projects')
+  const lost = was ? !!was.boards?.length || (!!was.projects?.length && !some('projects')) : everyBoardUnsaid(b)
   if (!lost) return undefined
   return { error: `Nothing was ${was ? 'changed' : 'made'}: no board is ticked, so it could use every board${some('projects') ? ' in the ticked projects' : ''}. Reload this page, then tick the boards or choose all boards. (API: send allBoards: true.)`, field: 'allBoards' }
 }
+
+const refused = (res: Res, r: DecideResult) =>
+  json(res, r.http ?? 400, { error: r.error, ...(r.attemptsLeft !== undefined ? { attemptsLeft: r.attemptsLeft } : {}), ...(r.status ? { status: r.status } : {}), ...(r.field ? { field: r.field } : {}) })
 
 /** Who did it, for the access log: 'this machine' or the browser session's name. */
 const who = (req: http.IncomingMessage, g: Grant) => (localPage(req, g) ? 'this machine' : g.name)
@@ -177,6 +182,12 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
   const p = url.pathname
   const { access } = ctx
   const origin = () => ctx.publicOrigin(req)
+  const hasBoard = (id: string) => ctx.boardProject(id) !== undefined
+  /** Only boards the approver sees itself: to it the others do not exist, and the answer says no more than that. */
+  const mayGive = (g: Grant) => (id: string) => {
+    const project = ctx.boardProject(id)
+    return project !== undefined && canSeeBoard(g, id, project)
+  }
 
   // ── discovery (RFC 9728, RFC 8414) ──
   if (p === '/.well-known/oauth-protected-resource' || p === '/.well-known/oauth-protected-resource/mcp') {
@@ -244,7 +255,7 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
     const { grant } = await auth()
     const view = access.view(r.pending)
     const local = grant?.kind === 'local' && loopbackHost(req)
-    page(res, 200, authorizePage({ id: r.pending.id, ref: r.pending.ref, code: r.pending.code, client: client.name, redirectHost: view.redirectHost ?? '', scope: view.scope, canvas: origin(), local, projects: local ? ctx.projects() : [] }))
+    page(res, 200, authorizePage({ id: r.pending.id, ref: r.pending.ref, code: r.pending.code, client: client.name, redirectHost: view.redirectHost ?? '', scope: view.scope, canvas: origin(), local, projects: local ? ctx.projects() : [], boards: local ? ctx.boards() : [] }))
     return true
   }
   if (p === '/authorize/status' && method === 'GET') {
@@ -378,10 +389,10 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
     const approver: Grant = localPage(req, grant) ? grant : { ...grant, kind: grant.kind === 'local' ? 'open' : grant.kind }
     const said = (b as Record<string, unknown>).allow
     const allow = said === true || said === 'true'
-    const problem = allow ? limitsProblem(b, ctx.hasBoard) : undefined
+    const problem = allow ? limitsProblem(b, mayGive(approver)) : undefined
     if (problem) return json(res, 400, problem), true
-    const r = access.decide(decide[1], { allow, scope: b.scope, projects: b.projects, boards: b.boards, name: b.name, code: b.code, manage: b.manage === true }, approver)
-    if (!r.ok) return json(res, r.http ?? 400, { error: r.error, ...(r.attemptsLeft !== undefined ? { attemptsLeft: r.attemptsLeft } : {}), ...(r.status ? { status: r.status } : {}) }), true
+    const r = access.decide(decide[1], { allow, scope: b.scope, projects: b.projects, boards: b.boards, allBoards: b.allBoards === true, name: b.name, code: b.code, manage: b.manage === true }, approver)
+    if (!r.ok) return refused(res, r), true
     json(res, 200, { status: r.status })
     return true
   }
@@ -389,12 +400,12 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
     if (!mayApprove(req, grant)) return json(res, 403, { error: 'only a page on the canvas machine or a signed-in page can approve' }), true
     const b = (await readForm(req)) as Decision & Record<string, unknown>
     const approver: Grant = localPage(req, grant) ? grant : { ...grant, kind: grant.kind === 'local' ? 'open' : grant.kind }
-    const problem = limitsProblem(b, ctx.hasBoard)
+    const problem = limitsProblem(b, mayGive(approver))
     if (problem) return json(res, 400, problem), true
     // the code is required here even on this machine: it is how the request is found
-    const r = access.decideByCode(b.code, { scope: b.scope, projects: b.projects, boards: b.boards, name: b.name }, approver, grant.agentId ?? clientIp(req))
-    if (!r.ok) return json(res, r.http ?? 400, { error: r.error, ...(r.attemptsLeft !== undefined ? { attemptsLeft: r.attemptsLeft } : {}) }), true
-    json(res, 200, { status: r.status })
+    const r = access.decideByCode(b.code, { scope: b.scope, projects: b.projects, boards: b.boards, allBoards: b.allBoards === true, name: b.name }, approver, grant.agentId ?? clientIp(req))
+    if (!r.ok) return refused(res, r), true
+    json(res, 200, { status: r.status, via: r.via })
     return true
   }
   if (p === '/api/access/agents' && method === 'GET') {
@@ -414,7 +425,7 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
   if (p === '/api/access/agents' && method === 'POST') {
     if (!mayManage(req, grant)) return json(res, 403, { error: `tokens can only be made by a page that may manage agents — ${whyNotManage(req, grant).text}` }), true
     const b = await readForm(req)
-    const problem = limitsProblem(b, ctx.hasBoard) ?? allBoardsProblem(b)
+    const problem = limitsProblem(b, hasBoard) ?? allBoardsProblem(b)
     if (problem) return json(res, 400, problem), true
     const r = access.createToken(b, who(req, grant))
     const o = typeof b.publicUrl === 'string' && /^https?:\/\//.test(b.publicUrl) ? b.publicUrl.replace(/\/+$/, '') : origin()
@@ -436,7 +447,7 @@ export async function accessRoute(req: http.IncomingMessage, res: Res, url: URL,
     if ('scope' in b || 'projects' in b || 'boards' in b) {
       if (b.scope !== undefined && b.scope !== 'read' && b.scope !== 'write') return json(res, 400, { error: "scope must be 'read' or 'write'" }), true
       const was = access.list().find((a) => a.id === one[1])
-      const problem = limitsProblem(b, ctx.hasBoard, was?.boards) ?? (was && allBoardsProblem(b, was))
+      const problem = limitsProblem(b, hasBoard, was?.boards) ?? (was && allBoardsProblem(b, was))
       if (problem) return json(res, 400, problem), true
       const u = access.updateAccess(one[1], { scope: b.scope, projects: b.projects === null ? [] : b.projects, boards: b.boards === null ? [] : b.boards }, by)
       if (!u) return json(res, 404, { error: 'no such agent (or revoked)' }), true
@@ -487,8 +498,11 @@ h1{font-size:20px;margin:0 0 6px}p{margin:8px 0}.muted{color:var(--muted);font-s
 .code{font:600 30px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;background:var(--code-bg);border-radius:8px;padding:14px;text-align:center;margin:16px 0;user-select:all}
 .row{display:flex;gap:8px;margin-top:18px}button{font:inherit;border-radius:8px;padding:9px 16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}#allow{min-width:156px}.list{max-height:220px;overflow:auto}.list label,.reach label{overflow-wrap:anywhere}
+@media (pointer:coarse){label,button{min-height:44px}label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0}}
+@media (pointer:coarse){.list{max-height:196px}}@media (pointer:coarse) and (max-width:380px){body{padding:8px}main{padding:16px 20px}}
 fieldset{border:1px solid var(--line);border-radius:8px;margin:14px 0 0;padding:8px 12px}legend{font-size:13px;color:var(--muted);padding:0 4px}label{display:block;margin:4px 0}
-.status{margin-top:14px;font-weight:600}.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}code{background:var(--code-bg);padding:0 .3em;border-radius:4px}`
+.status{margin:14px 0 0;font-weight:600}.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}code{background:var(--code-bg);padding:0 .3em;border-radius:4px}`
 
 function errorPage(title: string, text: string) {
   const nonce = crypto.randomBytes(12).toString('base64')
@@ -499,32 +513,57 @@ function errorPage(title: string, text: string) {
  * The page an agent's browser opens. On the canvas machine (opened as localhost) it approves with one click;
  * anywhere else it shows the pairing code to type into the canvas, and waits.
  */
-function authorizePage(o: { id: string; ref: string; code: string; client: string; redirectHost: string; scope: string; canvas: string; local: boolean; projects: Array<{ id: string; name: string }> }) {
+function authorizePage(o: { id: string; ref: string; code: string; client: string; redirectHost: string; scope: string; canvas: string; local: boolean; projects: Array<{ id: string; name: string }>; boards: Array<{ id: string; title: string; project: string }> }) {
   const nonce = crypto.randomBytes(12).toString('base64')
-  const projectBoxes = o.projects.map((pr) => `<label><input type="checkbox" name="project" value="${esc(pr.id)}"> ${esc(pr.name)}</label>`).join('')
+  // autocomplete=off: a browser would put back the last choice after a reload
+  const reach = (value: string, text: string) => `<label><input type="radio" name="reach" value="${value}" autocomplete="off"> ${text}</label>`
+  const box = (name: string, value: string, text: string) => `<label><input type="checkbox" name="${name}" value="${esc(value)}" autocomplete="off"> ${text}</label>`
+  const some = o.projects.length > 1
+  const boardBoxes = o.boards.map((b) => {
+    const title = b.title.trim()
+    const twin = !title || o.boards.some((x) => x !== b && x.title.trim() === title && x.project === b.project)
+    const project = some ? (o.projects.find((p) => p.id === b.project)?.name ?? b.project) : ''
+    return box('boards', b.id, `${esc(title || 'Untitled')}${project ? ` <span class="muted">${esc(project)}</span>` : ''}${twin ? ` <span class="muted">${esc(b.id)}</span>` : ''}`)
+  })
   const localForm = `<fieldset><legend>Access</legend><label><input type="radio" name="scope" value="write"${o.scope === 'write' ? ' checked' : ''}> Read and draw</label><label><input type="radio" name="scope" value="read"${o.scope === 'read' ? ' checked' : ''}> Read only</label></fieldset>
-${o.projects.length > 1 ? `<fieldset><legend>Projects (none ticked = all)</legend>${projectBoxes}</fieldset>` : ''}
-<div class="row"><button class="primary" id="allow">Allow</button><button id="deny">Deny</button></div>`
+<fieldset class="reach" role="radiogroup" aria-required="true"><legend>Boards it may use</legend>${reach('all', 'Every board <span class="muted">also ones made later</span>')}${reach('boards', 'Only some boards')}${some ? reach('projects', 'Only some projects') : ''}</fieldset>
+<fieldset class="list" id="boards" hidden><legend>Boards</legend>${boardBoxes.join('') || '<p class="muted">No boards yet.</p>'}</fieldset>
+${some ? `<fieldset class="list" id="projects" hidden><legend>Projects</legend>${o.projects.map((p) => box('projects', p.id, esc(p.name))).join('')}</fieldset>` : ''}`
+  const buttons = '<div class="row"><button class="primary" id="allow">Allow</button><button id="deny">Deny</button></div>'
   const remote = `<p>Type this code on the canvas to let it in:</p><div class="code" aria-label="Pairing code">${esc(o.code)}</div>
-<p class="muted">Open the canvas (<code>${esc(o.canvas)}</code>) — every open page shows <strong>“${esc(o.client)} wants to connect”</strong> with a box for this code; or go to <strong>Connected agents → Enter a code</strong>. A page on the canvas machine can also just click Allow. The code works once and expires in 10 minutes.</p>`
+<p class="muted">Open the canvas (<code>${esc(o.canvas)}</code>) — every open page shows <strong>“${esc(o.client)} wants to connect”</strong> with a box for this code; or go to <strong>Connected agents → Enter a code</strong>. A page on the canvas machine needs no code. The code works once and expires in 10 minutes.</p>`
   const body = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect ${esc(o.client)} — Unprose</title><style>${STYLE}</style>
 <main><h1>${esc(o.client)} wants to connect</h1>
 <p>to the Unprose canvas at <code>${esc(o.canvas)}</code>${o.redirectHost ? `, and will return to <code>${esc(o.redirectHost)}</code>` : ''}. It asks to <strong>${o.scope === 'read' ? 'read your boards' : 'read and draw on your boards'}</strong>.</p>
 ${o.local ? localForm : remote}
-<p class="status" id="status" role="status" aria-live="polite">${o.local ? '' : 'Waiting for approval…'}</p></main>
+<p class="status" id="status" role="status" aria-live="polite">${o.local ? '' : 'Waiting for approval…'}</p>${o.local ? buttons : ''}</main>
 <script nonce="${nonce}">
 const id=${JSON.stringify(o.id)};const ref=${JSON.stringify(o.local ? o.ref : '')};const st=document.getElementById('status');
 const say=(t,c)=>{st.textContent=t;st.className='status '+(c||'')};
+const allow=document.getElementById('allow'),deny=document.getElementById('deny');const off=(v)=>{if(allow)allow.disabled=deny.disabled=v};
 async function poll(){try{const r=await fetch('/authorize/status?id='+encodeURIComponent(id));const j=await r.json();
-if(j.redirect){say(j.status==='approved'?'Approved — returning to the agent…':(j.locked?'Locked after too many wrong codes.':'Denied.'),j.status==='approved'?'ok':'bad');location.href=j.redirect;return}
-if(j.status==='expired'||j.status==='unknown'){say('This request expired. Start connecting again from your agent.','bad');return}
-if(j.status==='approved'){say('Approved.','ok');return}}catch(e){}setTimeout(poll,1500)}
+if(j.redirect){off(true);say(j.status==='approved'?'Approved — returning to the agent…':(j.locked?'Locked after too many wrong codes.':'Denied.'),j.status==='approved'?'ok':'bad');location.href=j.redirect;return}
+if(j.status==='expired'||j.status==='unknown'){off(true);say('This request expired. Start connecting again from your agent.','bad');return}
+if(j.status==='approved'){off(true);say('Approved.','ok');return}}catch(e){}setTimeout(poll,1500)}
 poll();
-const allow=document.getElementById('allow');
-if(allow){const send=async(ok)=>{const scope=(document.querySelector('input[name=scope]:checked')||{}).value||'write';const projects=[...document.querySelectorAll('input[name=project]:checked')].map(i=>i.value);
-const r=await fetch('/api/access/requests/'+encodeURIComponent(ref),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({allow:ok,scope,projects})});
-if(!r.ok){const j=await r.json().catch(()=>({}));say(j.error||('HTTP '+r.status),'bad')}else say(ok?'Approved — returning to the agent…':'Denied.',ok?'ok':'bad')};
-allow.onclick=()=>send(true);document.getElementById('deny').onclick=()=>send(false)}
+if(allow){const all=(q)=>[...document.querySelectorAll(q)];const want=()=>(all('input[name=reach]:checked')[0]||{}).value;
+const ticked=(n)=>all('input[name='+n+']:checked').map(i=>i.value);
+const draw=()=>{const w=want();for(const n of ['boards','projects']){const l=document.getElementById(n);if(l)l.hidden=n!==w}
+const n=w&&w!=='all'?ticked(w).length:0;allow.textContent='Allow'+(w==='all'?' for all boards':n?' for '+n+' '+w.slice(0,-1)+(n>1?'s':''):'')};
+const main=document.querySelector('main');let at=null,tap=null;const hold=()=>{if(at)tap={...at,until:performance.now()+800}};
+// what was tapped moves the page: the second tap of a double tap does nothing (web/src/secondTap.ts)
+for(const k of ['mousedown','click'])addEventListener(k,(e)=>{if(!e.detail)return;if(tap&&performance.now()<tap.until&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=32){e.preventDefault();e.stopPropagation();return}tap=null;if(k==='mousedown')at={x:e.clientX,y:e.clientY}},true);addEventListener('keydown',()=>{at=null},true);
+main.addEventListener('change',(e)=>{const t=e.target;if(t.name!=='scope')say('');if(t.name==='reach'){t.focus({preventScroll:true});hold()}draw()});draw();
+const send=async(ok)=>{if(allow.disabled)return;const body={allow:ok};
+if(ok){const w=want();
+if(!w){hold();say('Choose which boards it may use.','bad');all('input[name=reach]')[0].focus();return}
+if(w==='all')body.allBoards=true;else{body[w]=ticked(w);if(!body[w].length){hold();say('Tick at least one '+w.slice(0,-1)+'.','bad');const f=all('input[name='+w+']')[0];if(f)f.focus();return}}
+body.scope=(all('input[name=scope]:checked')[0]||{}).value||'read'}
+off(true);let bad='';
+try{const r=await fetch('/api/access/requests/'+encodeURIComponent(ref),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+if(!r.ok){const j=await r.json().catch(()=>({}));bad=j.error||('HTTP '+r.status)}}catch(e){bad='Could not reach the canvas. Check that it is running, then try again.'}
+if(bad){off(false);say(bad,'bad');(ok?allow:deny).focus()}else say(ok?'Approved — returning to the agent…':'Denied.',ok?'ok':'bad')};
+allow.onclick=()=>send(true);deny.onclick=()=>send(false)}
 </script>`
   return { nonce, body }
 }

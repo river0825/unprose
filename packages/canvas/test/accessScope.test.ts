@@ -20,6 +20,7 @@ let srv: RunningServer
 let access: AccessService
 let base: string
 const store = new ProjectsBoardRepository(tmp('boards'))
+const app = store.registerProject(tmp('app'))
 
 before(async () => {
   access = new AccessService({ store: new MemoryAccessStore() })
@@ -38,7 +39,7 @@ async function remoteBrowser(ip: string, manage = false): Promise<string> {
   const h = { 'x-forwarded-for': ip, 'cf-connecting-ip': ip }
   const sign = await (await send('POST', '/api/access/signin', {}, h)).json()
   const ref = access.pendingViews().find((p) => p.via === 'browser' && p.ip === ip)!.id
-  assert.equal((await send('POST', `/api/access/requests/${ref}`, { allow: true, manage }, localPage())).status, 200)
+  assert.equal((await send('POST', `/api/access/requests/${ref}`, { allow: true, manage, allBoards: true }, localPage())).status, 200)
   const claimed = await call(`/api/access/signin/${sign.id}`, { headers: h })
   return claimed.headers.get('set-cookie')!.split(';')[0]
 }
@@ -192,6 +193,60 @@ test('approving a connect request: a limit that cannot be kept is refused, not d
   assert.equal((await send('POST', `/api/access/requests/${pending!.ref}`, { allow: false, boards: ['看板'] }, localPage())).status, 200)
 })
 
+test('approving a connect request with no board chosen is not taken for “every board”: it has to be said (allBoards)', async () => {
+  const board = store.create({ title: 'let in or not', kind: 'freeform' })
+  // both ways to approve: the request itself (the card, the OAuth page), and its code typed on the agents page
+  const approve = {
+    request: (p: { ref: string }, body: object) => send('POST', `/api/access/requests/${p.ref}`, { allow: true, ...body }, localPage()),
+    code: (p: { code: string }, body: object) => send('POST', '/api/access/approve', { code: p.code, ...body }, localPage()),
+  }
+  let n = 0
+  for (const [way, decide] of Object.entries(approve)) {
+    const ask = () => access.startDevice({ name: `ask-${way}-${++n}`, scope: 'write', ip: `198.51.101.${n}` })
+    const limitsOf = (d: ReturnType<typeof ask>) => {
+      assert.ok(access.pollDevice({ device_code: d.deviceCode }).tokens)
+      const { projects, boards } = access.list().find((a) => a.name === d.pending!.name)!
+      return { projects, boards }
+    }
+    const one = ask()
+    // what a page from before allBoards sends, and a form whose ticks were lost
+    for (const body of [{}, { scope: 'write' }, { projects: [] }, { boards: [] }, { boards: null }, { projects: [], boards: [] }, { projects: ['shop'], boards: [] }, { allBoards: 'true' }, { boards: [], allBoards: 1 }]) {
+      const r = await decide(one.pending!, body)
+      assert.equal(r.status, 400, `${way} ${JSON.stringify(body)}`)
+      const j = await r.json()
+      assert.equal(j.field, 'allBoards')
+      assert.match(j.error, /did not say which boards/)
+      assert.match(j.error, /allBoards: true/, 'it says what to do')
+    }
+    assert.ok(access.pendingViews().some((p) => p.id === one.pending!.ref), 'still waiting for an answer')
+    assert.equal(access.pollDevice({ device_code: one.deviceCode }).tokens, undefined, 'and not let in')
+    assert.equal((await decide(one.pending!, { boards: [], allBoards: true })).status, 200)
+    assert.deepEqual(limitsOf(one), { projects: undefined, boards: undefined })
+
+    const shop = ask()
+    assert.equal((await decide(shop.pending!, { projects: ['shop'] })).status, 200, 'limited to a project, boards not mentioned')
+    assert.deepEqual(limitsOf(shop), { projects: ['shop'], boards: undefined })
+    const both = ask()
+    assert.equal((await decide(both.pending!, { boards: [board.id], allBoards: true })).status, 200)
+    assert.deepEqual(limitsOf(both).boards, [board.id], 'ticked boards win')
+  }
+  // saying no needs nothing
+  const no = access.startDevice({ name: 'refused', scope: 'write', ip: '198.51.101.90' })
+  assert.equal((await send('POST', `/api/access/requests/${no.pending!.ref}`, { allow: false }, localPage())).status, 200)
+})
+
+test('no board chosen, from a browser elsewhere: a wrong code is said first, and the right one uses up no try', async () => {
+  const h = remote({ cookie: await remoteBrowser('203.0.113.77') })
+  const { deviceCode, pending } = access.startDevice({ name: 'from-afar', scope: 'write', ip: '198.51.101.91' })
+  const decide = (body: object) => send('POST', `/api/access/requests/${pending!.ref}`, { allow: true, ...body }, h)
+  const wrong = await decide({ code: 'AAAA-AAAA' })
+  assert.equal(wrong.status, 403)
+  assert.equal((await wrong.json()).attemptsLeft, MAX_CODE_ATTEMPTS - 1)
+  for (let i = 0; i <= MAX_CODE_ATTEMPTS; i++) assert.equal((await decide({ code: pending!.code })).status, 400)
+  assert.equal((await decide({ code: pending!.code, allBoards: true })).status, 200)
+  assert.ok(access.pollDevice({ device_code: deviceCode }).tokens)
+})
+
 test('a browser limited to one board cannot let an agent in to another: refused, not a token for every board', async () => {
   const mine = store.create({ title: 'mine', kind: 'freeform' })
   const other = store.create({ title: 'not mine', kind: 'freeform' })
@@ -201,9 +256,62 @@ test('a browser limited to one board cannot let an agent in to another: refused,
   const no = access.decide(pending!.ref, { allow: true, code: pending!.code, boards: [other.id] }, approver)
   assert.equal(no.ok, false)
   assert.equal(no.http, 403)
-  assert.equal(access.decide(pending!.ref, { allow: true, code: pending!.code }, approver).ok, true)
+  assert.equal(access.decide(pending!.ref, { allow: true, code: pending!.code }, approver).http, 400, 'also the boards it has are given only when that was said')
+  assert.equal(access.decide(pending!.ref, { allow: true, code: pending!.code, allBoards: true }, approver).ok, true)
   assert.ok(access.pollDevice({ device_code: deviceCode }).tokens)
   assert.deepEqual(access.list().find((a) => a.name === 'via-limited')!.boards, [mine.id])
+})
+
+/** A browser elsewhere, signed in with a token limited like this: what it sends with its requests. */
+async function limitedBrowser(limits: { projects?: string[]; boards?: string[] }, ip: string) {
+  const { token } = access.createToken({ name: `limited-${ip}`, ...limits }, 'this machine')
+  const h = { 'x-forwarded-for': ip, 'cf-connecting-ip': ip }
+  const r = await send('POST', '/api/access/session', { token }, h)
+  assert.equal(r.status, 200)
+  return { ...h, cookie: r.headers.get('set-cookie')!.split(';')[0] }
+}
+/** Both ways to approve from elsewhere, each on a request of its own. */
+const waysFrom = (h: Record<string, string>) => ({
+  request: (p: { ref: string; code: string }, body: object) => send('POST', `/api/access/requests/${p.ref}`, { allow: true, code: p.code, ...body }, h),
+  code: (p: { code: string }, body: object) => send('POST', '/api/access/approve', { code: p.code, ...body }, h),
+})
+
+test('a browser limited to a project cannot let an agent in to a board of another project: the same answer as for no such board', async () => {
+  const inApp = store.create({ title: 'in the project', kind: 'freeform', project: app.id })
+  const outside = store.create({ title: 'personal', kind: 'freeform' })
+  const h = await limitedBrowser({ projects: [app.id] }, '203.0.113.81')
+  assert.equal((await call(`/api/boards/${outside.id}`, { headers: h })).status, 403, 'it cannot see that board itself')
+  for (const [way, decide] of Object.entries(waysFrom(h))) {
+    const { deviceCode, pending } = access.startDevice({ name: `beyond-${way}`, scope: 'write', ip: `198.51.102.${way.length}` })
+    for (const boards of [[outside.id], [inApp.id, outside.id]]) {
+      const r = await decide(pending!, { boards })
+      assert.equal(r.status, 400, `${way} ${boards.length}`)
+      const none = await decide(pending!, { boards: ['b_nope'] })
+      assert.equal((await r.json()).error, (await none.json()).error.replace('b_nope', outside.id), 'it does not say that the board exists')
+    }
+    assert.equal(access.pollDevice({ device_code: deviceCode }).tokens, undefined, 'nobody was let in')
+    assert.equal((await decide(pending!, { boards: [inApp.id] })).status, 200)
+    assert.ok(access.pollDevice({ device_code: deviceCode }).tokens)
+    assert.deepEqual(access.list().find((a) => a.name === `beyond-${way}`)!.boards, [inApp.id])
+  }
+})
+
+test('a browser limited to boards cannot give a project: refused, not every board it has', async () => {
+  const inApp = store.create({ title: 'one of the project', kind: 'freeform', project: app.id })
+  const other = store.create({ title: 'one that is not', kind: 'freeform' })
+  const h = await limitedBrowser({ boards: [inApp.id, other.id] }, '203.0.113.82')
+  for (const [way, decide] of Object.entries(waysFrom(h))) {
+    const { deviceCode, pending } = access.startDevice({ name: `project-${way}`, scope: 'write', ip: `198.51.103.${way.length}` })
+    for (const body of [{ projects: [app.id] }, { projects: [app.id], allBoards: true }]) {
+      const r = await decide(pending!, body)
+      assert.equal(r.status, 400, `${way} ${JSON.stringify(body)}`)
+      assert.equal((await r.json()).field, 'projects')
+    }
+    assert.equal(access.pollDevice({ device_code: deviceCode }).tokens, undefined, 'nobody was let in')
+    assert.equal((await decide(pending!, { boards: [inApp.id] })).status, 200)
+    assert.ok(access.pollDevice({ device_code: deviceCode }).tokens)
+    assert.deepEqual(access.list().find((a) => a.name === `project-${way}`)!.boards, [inApp.id])
+  }
 })
 
 test('manage rights for a browser elsewhere: request → a managing page types the code → this browser manages', async () => {

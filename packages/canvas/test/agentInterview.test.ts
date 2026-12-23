@@ -55,7 +55,7 @@ const comment = (id: string, text: string) => ({ kind: 'add', item: { id, type: 
 /** A browser through the tunnel, let in by a pairing code approved on this machine: its session cookie. */
 function browserSession(): string {
   const { pending } = access.startBrowser('203.0.113.7', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Chrome/129.0 Safari/605.1.15')
-  assert.ok(access.decide(pending!.ref, { allow: true }, LOCAL_GRANT).ok)
+  assert.ok(access.decide(pending!.ref, { allow: true, allBoards: true }, LOCAL_GRANT).ok)
   const { session } = access.poll(pending!.id)
   return `unprose_session=${session}`
 }

@@ -156,7 +156,7 @@ url = "https://canvas.example.com/mcp"
 bearer_token_env_var = "UNPROSE_TOKEN"
 tool_timeout_sec = 1900</code></pre></div></dd></div>
       </dl>
-      <p><strong>讓它進來。</strong>Agent 連線時，它的瀏覽器會顯示一次性的<strong>配對碼</strong>，每個開著的 canvas 頁面都會出現「&lt;agent&gt; wants to connect」。輸入配對碼、按 <strong>Allow</strong>；在 canvas 所在的電腦上按一下就好。也可以自己建 token：board 列表 → <strong>Agents</strong>（<code>http://localhost:4400/agents</code>）→ <strong>New token</strong>，選唯讀或可讀可畫、全部專案或部分專案。之後隨時可以在那裡改權限或撤銷。</p>
+      <p><strong>讓它進來。</strong>Agent 連線時，它的瀏覽器會顯示一次性的<strong>配對碼</strong>，每個開著的 canvas 頁面都會出現「&lt;agent&gt; wants to connect」。選它能用哪些 board、輸入配對碼、按 <strong>Allow</strong>；在 canvas 所在的電腦上不用輸入配對碼。也可以自己建 token：board 列表 → <strong>Agents</strong>（<code>http://localhost:4400/agents</code>）→ <strong>New token</strong>，選唯讀或可讀可畫、全部專案或部分專案。之後隨時可以在那裡改權限或撤銷。</p>
       <p>遠端 agent 不能寫你的檔案。它從 board 讀檔案，然後<strong>提出修改</strong>，等你同意後由持有檔案的 agent 套用（見<a href="#several-agents">同一張 board 上的多個 agent</a>）。</p>
       <p class="aside">claude.ai 和 ChatGPT 的步驟照這兩個產品的 connector 設定方式寫成，還沒有對真實的 canvas 實際跑過。OAuth 流程本身已用 MCP SDK 的 client（Claude Code 用的就是它）完整測試過。</p>
     </div>

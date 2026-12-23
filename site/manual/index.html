@@ -156,7 +156,7 @@ url = "https://canvas.example.com/mcp"
 bearer_token_env_var = "UNPROSE_TOKEN"
 tool_timeout_sec = 1900</code></pre></div></dd></div>
       </dl>
-      <p><strong>Let it in.</strong> When an agent connects, its browser shows a one-time <strong>pairing code</strong>, and every open canvas page shows <em>"&lt;agent&gt; wants to connect"</em>. Type the code and press <strong>Allow</strong>; on the canvas's own machine one click is enough. Or make a token yourself: board list → <strong>Agents</strong> (<code>http://localhost:4400/agents</code>) → <strong>New token</strong>, read or read-and-draw, for all projects or some. You can change its access or revoke it there at any time.</p>
+      <p><strong>Let it in.</strong> When an agent connects, its browser shows a one-time <strong>pairing code</strong>, and every open canvas page shows <em>"&lt;agent&gt; wants to connect"</em>. Choose the boards it may use, type the code and press <strong>Allow</strong>; on the canvas's own machine no code is needed. Or make a token yourself: board list → <strong>Agents</strong> (<code>http://localhost:4400/agents</code>) → <strong>New token</strong>, read or read-and-draw, for all projects or some. You can change its access or revoke it there at any time.</p>
       <p>A remote agent cannot write your files. It reads them from the board and <strong>proposes</strong> edits, which the agent holding the files applies after you agree (<a href="#several-agents">Several agents on one board</a>).</p>
       <p class="aside">The claude.ai and ChatGPT steps follow those products' connector setup and have not yet been run against a live canvas. The OAuth flow itself was tested end to end with the MCP SDK's client, the one Claude Code uses.</p>
     </div>

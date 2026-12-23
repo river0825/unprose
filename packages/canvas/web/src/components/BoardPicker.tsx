@@ -78,11 +78,16 @@ interface BoardPickerProps {
   /** how many projects are ticked in the same form */
   inProjects: number
   gone: GoneBoards | null
-  action: PickerAction
+  /** not when `must`: the button of those forms is in view above the keyboard */
+  action?: PickerAction
+  /** one has to be ticked: none is not "all" here */
+  must?: boolean
+  /** what the ticks come to, when it is not what they say */
+  saidInstead?: string
   onTick: (id: string, on: boolean) => void
 }
 
-export function BoardPicker({ boards, projects, value, find, onFind, had, inProjects, gone, action, onTick }: BoardPickerProps) {
+export function BoardPicker({ boards, projects, value, find, onFind, had, inProjects, gone, action, must, saidInstead, onTick }: BoardPickerProps) {
   const [typing, setTyping] = useState(false) // changed since the search got the focus
   const [trying, setTrying] = useState(false)
   // ticked when the form opened: first, and in the list for as long as it is open, so that unticking can be undone
@@ -93,8 +98,8 @@ export function BoardPicker({ boards, projects, value, find, onFind, had, inProj
   const { reload } = boards
   useEffect(() => void reload(), [reload])
   useEffect(() => {
-    if (action.error && box.current) box.current.scrollTop = 0
-  }, [action.error])
+    if (action?.error && box.current) box.current.scrollTop = 0
+  }, [action?.error])
   const checkbox = (id: string) => box.current?.querySelector<HTMLInputElement>(`input[value="${CSS.escape(id)}"]`)
   useEffect(() => {
     if (!gone) return
@@ -114,7 +119,8 @@ export function BoardPicker({ boards, projects, value, find, onFind, had, inProj
     return { id, title: b.title.trim() || 'Untitled', note: manyProjects ? projectOf(b) : '', showId: twin || !b.title.trim() }
   })
   const searchable = rows.length >= FIND_FROM && boards.list !== null
-  const q = find.trim().toLowerCase()
+  // Zhuyin at the end is a word not chosen yet: matched without it, or the list would be empty while it is typed
+  const q = find.replace(/[\u3105-\u312f\u02ca\u02c7\u02cb\u02d9\s]+$/, '').trim().toLowerCase()
   // a pasted address has the id in it; ids are mostly not shown, so a few letters do not look in them
   const shown = q ? rows.filter((r) => [r.title, r.note].some((s) => s.toLowerCase().includes(q)) || (q.startsWith('b_') && r.id.toLowerCase().startsWith(q)) || q.includes(r.id.toLowerCase())) : rows
   const hidden = value.filter((id) => !shown.some((r) => r.id === id)).length
@@ -122,7 +128,9 @@ export function BoardPicker({ boards, projects, value, find, onFind, had, inProj
   // what the button would do now, as the line that says it is under the keyboard as well
   const reach = reachOf(value.length, inProjects)
   const said = !value.length
-    ? `None ticked: it can use every board${inProjects ? ' in the ticked projects' : ''}.`
+    ? must
+      ? 'None ticked yet.'
+      : `None ticked: it can use every board${inProjects ? ' in the ticked projects' : ''}.`
     : `${count(value.length)} ticked: it can use only ${value.length === 1 ? 'this one' : 'these'}${inProjects ? ', not the rest of the ticked projects' : ''}.${hidden ? ` ${hidden} ${hidden === 1 ? 'is' : 'are'} hidden by the search.` : ''}`
   const tryAgain = async () => {
     setTrying(true)
@@ -132,7 +140,7 @@ export function BoardPicker({ boards, projects, value, find, onFind, had, inProj
 
   return (
     <fieldset className="access-fieldset board-picker" aria-describedby={gone ? `${uid}-gone` : undefined}>
-      <legend>Boards (none ticked = all)</legend>
+      <legend>{must ? 'Boards' : 'Boards (none ticked = all)'}</legend>
       {gone && (
         <p className="access-error" role="alert" id={`${uid}-gone`}>
           {gone.message}
@@ -165,7 +173,7 @@ export function BoardPicker({ boards, projects, value, find, onFind, had, inProj
           {/* Seen on touch while the search has the focus (access.css), and only after a change: on the focus alone Safari
               moves the page, and the second tap of a double tap on the field would land on this. Not a submit button: it
               would become the one that Enter presses in the form's other fields. Not in the Tab order: the form's own is. */}
-          {q && typing && (
+          {action && find.trim() && typing && (
             <button
               type="button"
               className="primary small board-picker-go"
@@ -180,7 +188,7 @@ export function BoardPicker({ boards, projects, value, find, onFind, had, inProj
         </div>
       )}
       <div className={`board-picker-list${searchable ? ' searchable' : ''}`} ref={box}>
-        {action.error && (
+        {action?.error && (
           <p className="access-error" role="alert">
             {action.error.message}
           </p>
@@ -223,7 +231,7 @@ export function BoardPicker({ boards, projects, value, find, onFind, had, inProj
         )}
       </div>
       <p className="board-picker-said muted" role="status">
-        {boards.list && said}
+        {boards.list && (saidInstead ?? said)}
       </p>
     </fieldset>
   )

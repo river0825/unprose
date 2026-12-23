@@ -131,8 +131,8 @@ side. Two ways in:
 
 - **OAuth (approve on connect)** — for clients that open a browser (claude.ai, Claude Code, ChatGPT …): the browser
   shows *"<client> wants to connect"* and a **pairing code**; every open canvas page shows the same request with a
-  box for the code — type it and press **Allow** (a page opened on the canvas machine, `http://localhost:4400`, can
-  just click Allow). The agent then appears in **Connected agents**, where you can change its access or revoke it.
+  box for the code — choose the boards it may use, type the code and press **Allow** (a page opened on the canvas
+  machine, `http://localhost:4400`, needs no code). The agent then appears in **Connected agents**, where you can change its access or revoke it.
 - **A token** — for clients that can send a header: canvas → **Connected agents** (the *Agents* link on the board
   list, `http://localhost:4400/agents`) → **New token**: a name, read or read-and-draw, optionally only some
   projects or boards. The page shows the token once, with the lines below filled in. **Change access** on its row

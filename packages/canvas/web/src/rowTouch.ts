@@ -1,6 +1,6 @@
 // Ticking rows of checkboxes with a finger: the row that was touched is the one that changes. iPhone Safari takes two taps
 // within about 0.4 s and 45 px for a double tap and sends the click of the second one to the first row, which unticks it
-// again; with almost no time between them it sends one click for both. On the agents page a list with nothing ticked means
+// again; with almost no time between them it sends one click for both. In some of these lists nothing ticked means
 // "all". Safari cannot be stopped from it (these touches are not cancelable), and it knows best which touches are taps, so
 // its click is waited for and each row that was touched since the last one changes once, whichever row the click is on.
 // A click without a touch (mouse, keyboard, VoiceOver) is left alone.
@@ -126,7 +126,7 @@ export class RowTouches {
   }
 }
 
-/** For the page the rows are on. On the document: a tap elsewhere has its click too. */
+/** Once in the app (AccessCenter.tsx). On the document: a tap elsewhere has its click too. */
 export function useRowTouches() {
   useEffect(() => {
     const t = new RowTouches()

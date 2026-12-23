@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { doubtAbout, reachOf, type Choice, type Doubt } from '../allBoards'
+import { firstOfBoards, focusField } from '../focusField'
 
 /** The second tap of a double tap, which iPhone Safari may send up to about 0.4 s late. */
 const DOUBLE_TAP = 800
@@ -48,18 +49,15 @@ export function useAskAllBoards(form: React.RefObject<HTMLFormElement | null>) {
     setAsking(null)
     return true
   }
-  /** To the list, not to the search or the button: ticking is next, and a phone's keyboard stays away. */
+  /** To the list, not to the button: ticking is next. To the search when nothing matches what is in it. */
   const focusList = useCallback(
     (list: Doubt['list']) => {
       const f = form.current
       if (!f) return
       const more = f.querySelector<HTMLDetailsElement>('details.new-token-more')
       if (more) more.open = true
-      const to = f.querySelector<HTMLElement>(list === 'projects' ? '.projects-list input' : '.board-picker-list label input') ?? f.querySelector<HTMLElement>('.board-picker .access-field input')
-      if (!to) return
-      to.focus({ preventScroll: true })
-      const r = to.getBoundingClientRect()
-      if (r.top < 0 || r.bottom > window.innerHeight) to.scrollIntoView({ block: 'nearest' })
+      const to = (list === 'projects' && f.querySelector<HTMLElement>('.projects-list input')) || firstOfBoards(f)
+      if (to) focusField(to)
     },
     [form],
   )

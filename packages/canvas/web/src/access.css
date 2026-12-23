@@ -8,11 +8,37 @@
   right: calc(var(--access-right, 0px) + 12px);
   z-index: 60;
   width: min(360px, calc(100vw - var(--access-right, 0px) - 24px));
-  max-height: calc(100vh - var(--access-top, 88px) - 12px);
-  overflow-y: auto;
+}
+/* the name and the buttons stay in view, what is between them scrolls */
+.access-stack .access-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  max-height: calc(100dvh - var(--access-top, 88px) - 12px);
+}
+.access-stack .access-card-body {
+  min-height: 0;
+  overflow: hidden auto;
+  position: relative;
+}
+.access-card-foot {
+  flex: none;
+  padding-top: 8px;
+}
+.access-card-code {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+/* the words change with what is chosen: Deny stays put */
+.access-card-foot .primary,
+.enter-code .primary {
+  min-width: 156px;
+}
+.reach-choice {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .access-card {
   background: var(--chrome);
@@ -79,7 +105,9 @@
   text-transform: uppercase;
 }
 .access-check {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 12.5px;
   color: var(--ink-2);
   margin: 0 0 8px;
@@ -192,9 +220,6 @@ button.danger {
 .enter-code p.muted {
   margin: 0 0 8px;
   font-size: 12.5px;
-}
-.enter-code button {
-  margin-bottom: 8px;
 }
 .agents-table-wrap {
   position: relative; /* holds the visually hidden header, which otherwise widens the page on a phone */
@@ -378,6 +403,7 @@ button.danger {
 }
 .board-picker .access-field {
   position: relative;
+  scroll-margin-top: 12px;
   margin-bottom: 4px;
 }
 .board-picker-go {
@@ -528,7 +554,9 @@ button.danger {
     right: 8px;
     width: auto;
     top: var(--access-top, 8px);
-    max-height: calc(100vh - var(--access-top, 8px) - 8px);
+  }
+  .access-stack .access-card {
+    max-height: calc(100dvh - var(--access-top, 8px) - 8px);
   }
 }
 
@@ -609,6 +637,9 @@ button.danger {
   .agents-page button,
   .agents-page button.small,
   .agents-page button.link,
+  .access-card button,
+  .access-card button.small,
+  .access-check,
   .access-fieldset label {
     min-height: 44px;
   }
@@ -629,6 +660,11 @@ button.danger {
   }
   .board-picker-list.searchable {
     min-height: 198px;
+  }
+  .access-stack .board-picker-list,
+  .access-stack .board-picker-list.searchable {
+    min-height: 116px;
+    max-height: 116px;
   }
   .board-picker-list label {
     padding: 11px 0;

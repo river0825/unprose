@@ -754,7 +754,7 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
     // remote-agents routes set their own headers (OAuth endpoints are CORS-open, the page API is same-origin only)
     let authResult: Awaited<ReturnType<AccessService['authenticate']>> | undefined
     const auth = async () => (authResult ??= await access.authenticate(req))
-    if (await accessRoute(req, res, url, method, { access, publicOrigin, projects: () => (hasProjects(store) ? store.projects().map((p) => ({ id: p.id, name: p.name })) : []), hasBoard: (id) => !!store.get(id), onRename: renameOnBoards, feedback: () => feedback.list() }, auth)) return
+    if (await accessRoute(req, res, url, method, { access, publicOrigin, projects: () => (hasProjects(store) ? store.projects().map((p) => ({ id: p.id, name: p.name })) : []), boards: () => store.list().map((b) => ({ id: b.id, title: b.title, project: projectOf(b.id), updatedAt: b.updatedAt })).sort((a, z) => z.updatedAt.localeCompare(a.updatedAt)), boardProject: (id) => (store.get(id) ? projectOf(id) : undefined), onRename: renameOnBoards, feedback: () => feedback.list() }, auth)) return
 
     res.setHeader('access-control-allow-origin', '*')
     res.setHeader('access-control-allow-headers', 'content-type, authorization, mcp-protocol-version, mcp-session-id, x-unprose-agent')
@@ -839,10 +839,11 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
         if (boardId && !store.get(boardId)) throw new HttpError(404, `board ${boardId} not found`)
         const me = agentName(req, grant) ?? LOCAL_AGENT
         const before = access.pendingViews()
+        // always every board, as the tool says: it can set no limit
         // the same path as the page's "Enter a code": unknown codes count against the ten-per-ten-minutes limit
         // `read` grants less than asked; never more than the request asked for (`write` = as asked)
         const scope = body.scope === 'read' ? ('read' as const) : undefined
-        const r = access.decideByCode(body.code, { scope, name: typeof body.name === 'string' ? body.name : undefined }, grant, `local-agent:${me}`)
+        const r = access.decideByCode(body.code, { scope, allBoards: true, name: typeof body.name === 'string' ? body.name : undefined }, grant, `local-agent:${me}`)
         if (!r.ok) throw new HttpError(r.http ?? 400, r.error ?? 'not approved')
         const left = new Set(access.pendingViews().map((p) => p.id))
         const approved = before.find((p) => !left.has(p.id))

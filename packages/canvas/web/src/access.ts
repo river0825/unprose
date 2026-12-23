@@ -64,6 +64,9 @@ export interface Setup {
 
 export type { AccessRequestView }
 
+/** Which boards an agent that is let in may use: one of these, and every board only when that was chosen. */
+export type Reach = { allBoards: true } | { boards: string[] } | { projects: string[] }
+
 /** Fired by api.ts on any 401: the page lost (or never had) its sign-in. */
 export const SIGNIN_EVENT = 'unprose:signin'
 /** Fired when the server says the agents list changed. */
@@ -115,8 +118,10 @@ export const accessApi = {
   /** What agents said about Unprose (unprose_feedback) — on this machine or a page that manages agents. */
   feedback: () => reach('/api/access/feedback').then((r) => body<{ feedback: Array<{ id: string; at: string; by: string; via: string; text: string; kind?: 'bug' | 'idea'; title?: string; board?: string; about?: string[] }> }>(r)),
   revoke: (id: string, forget = false) => reach(`/api/access/agents/${encodeURIComponent(id)}${forget ? '?forget=1' : ''}`, { method: 'DELETE' }).then((r) => body<{ ok: true }>(r)),
-  decide: (id: string, d: { allow: boolean; scope?: 'read' | 'write'; code?: string; manage?: boolean }) => post(`/api/access/requests/${encodeURIComponent(id)}`, d).then((r) => body<{ status: string }>(r)),
-  approveCode: (code: string, scope: 'read' | 'write') => post('/api/access/approve', { code, scope }).then((r) => body<{ status: string }>(r)),
+  /** To allow, `reach` is needed (the canvas refuses it without), except for a request for manage rights. */
+  decide: (id: string, d: { allow: boolean; scope?: 'read' | 'write'; code?: string; manage?: boolean } & Partial<Record<'allBoards', true> & Record<'boards' | 'projects', string[]>>) => post(`/api/access/requests/${encodeURIComponent(id)}`, d).then((r) => body<{ status: string }>(r)),
+  /** `via`: what the code was for; 'manage' has no limits. */
+  approveCode: (code: string, scope: 'read' | 'write', reach: Reach) => post('/api/access/approve', { code, scope, ...reach }).then((r) => body<{ status: string; via?: AccessRequestView['via'] }>(r)),
 }
 
 /** "Chrome on macOS" from a user agent string. */

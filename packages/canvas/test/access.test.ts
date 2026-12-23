@@ -255,7 +255,7 @@ test('OAuth 2.1: register → authorize (pending, code shown remotely) → one-c
   assert.equal((await post(`/api/access/requests/${ref}`, { allow: true, code: shown }, remote(tok))).status, 403)
   assert.equal((await post(`/api/access/requests/${id}`, { allow: true }, localPage())).status, 404, 'the secret id does not name a request for approvers')
   // the page on this machine: one click
-  const ok = await post(`/api/access/requests/${ref}`, { allow: true, scope: 'write' }, localPage())
+  const ok = await post(`/api/access/requests/${ref}`, { allow: true, scope: 'write', allBoards: true }, localPage())
   assert.equal(ok.status, 200)
   const st = await (await call(`/authorize/status?id=${id}`)).json()
   const redirect = new URL(st.redirect)
@@ -272,7 +272,7 @@ test('OAuth 2.1: register → authorize (pending, code shown remotely) → one-c
   const q2 = new URLSearchParams({ response_type: 'code', client_id, redirect_uri: 'https://claude.ai/api/mcp/auth_callback', code_challenge: c2, code_challenge_method: 'S256', state: 's2' })
   const id2 = /const id="([^"]+)"/.exec(await (await call(`/authorize?${q2}`, { headers: remote() })).text())![1]
   const ref2 = access.pendingViews().find((p) => p.via === 'oauth')!.id
-  await post(`/api/access/requests/${ref2}`, { allow: true, scope: 'read' }, localPage())
+  await post(`/api/access/requests/${ref2}`, { allow: true, scope: 'read', allBoards: true }, localPage())
   const code2 = new URL((await (await call(`/authorize/status?id=${id2}`)).json()).redirect).searchParams.get('code')!
   const tr = await form('/token', { grant_type: 'authorization_code', code: code2, code_verifier: v2, client_id, redirect_uri: 'https://claude.ai/api/mcp/auth_callback' })
   assert.equal(tr.status, 200)
@@ -300,7 +300,7 @@ test('pairing code: a signed-in browser elsewhere approves by typing the code; f
   // a browser through the tunnel asks to be let in; the page on this machine allows it with one click
   const sign = await (await post('/api/access/signin', {}, remote())).json()
   assert.match(sign.code, /^[A-Z0-9]{4}-[A-Z0-9]{4}$/)
-  await post(`/api/access/requests/${access.pendingViews().find((p) => p.via === 'browser')!.id}`, { allow: true }, localPage())
+  await post(`/api/access/requests/${access.pendingViews().find((p) => p.via === 'browser')!.id}`, { allow: true, allBoards: true }, localPage())
   const claimed = await call(`/api/access/signin/${sign.id}`, { headers: remote() })
   const cookie = claimed.headers.get('set-cookie')!
   assert.match(cookie, /^unprose_session=unps_[^;]+; Path=\/; HttpOnly; SameSite=Strict/)
@@ -328,7 +328,7 @@ test('pairing code: a signed-in browser elsewhere approves by typing the code; f
   const noCode = await post(`/api/access/requests/${req.id}`, { allow: true }, s)
   assert.equal(noCode.status, 403)
   assert.equal((await noCode.json()).attemptsLeft, 4)
-  const byCode = await post('/api/access/approve', { code: dev.user_code.toLowerCase().replace('-', ' ') }, s)
+  const byCode = await post('/api/access/approve', { code: dev.user_code.toLowerCase().replace('-', ' '), allBoards: true }, s)
   assert.equal(byCode.status, 200)
   await new Promise((r) => setTimeout(r, 4100)) // the device flow's interval
   const t = await (await form('/token', { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: dev.device_code })).json()
