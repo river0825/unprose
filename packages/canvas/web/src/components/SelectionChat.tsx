@@ -1,7 +1,7 @@
 // Chat with the selection (docs/studio.md §2b): the chats about the selected
 // items, a reply box for each, and "New chat" — a comment marked
 // `data.discuss = { model, about }` that awd studio turns into a Claude session.
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Board, Item } from '../../../src/model'
 import { notResolvable } from '../../../src/resolved'
 import { ThreadButton } from '../flow/ThreadButton'
@@ -11,7 +11,7 @@ import { anchorLabel, anchorOf } from '../inspector/anchor'
 import { isBusy, signFor } from '../inspector/status'
 import { useModelChoice } from '../inspector/useModel'
 import { timeAgo } from '../time'
-import { useDraft } from '../drafts'
+import { sendDraft, useDraft } from '../drafts'
 import { AgentStatus, SignLine } from './AgentStatus'
 import '../inspector.css'
 import { StudioHint } from './StudioControl'
@@ -24,13 +24,13 @@ interface Props {
   selectedIds: string[]
   /** start a chat about these items */
   onChat: (ids: string[], text: string, model: DiscussModel) => void
-  /** a follow-up in an open chat: a plain comment on its root */
-  onReply: (rootId: string, text: string) => void
+  /** a follow-up in an open chat: a plain comment on its root; false: it did not go through */
+  onReply: (rootId: string, text: string) => Promise<boolean> | void
   onSelect: (id: string) => void
   /** select these items and show them on the board */
   onLocate?: (ids: string[]) => void
   /** resolve a chat's thread, with what is typed as a last reply (docs/canvas.md "Resolved threads"); false: it did not go through */
-  onResolve?: (rootId: string, byKey: boolean, typed: string) => Promise<boolean>
+  onResolve?: (rootId: string, byKey: boolean) => Promise<boolean>
   /** to the resolved chats, in the Chats tab */
   onShowResolved?: () => void
 }
@@ -120,21 +120,24 @@ export function ResolvedLink({ n, onShow }: { n: number; onShow?: () => void }):
 
 export function ChatThread({ board, chat, open, onToggle, onReply, onLocate, onResolve }: { board: Board; chat: Chat; open: boolean; onToggle: () => void; onReply: Props['onReply']; onLocate?: (ids: string[]) => void; onResolve?: Props['onResolve'] }) {
   const [draft, setDraft] = useDraft(board.id, 'reply', chat.root.id)
+  const form = useRef<HTMLFormElement>(null)
+  const [resolving, setResolving] = useState(false)
   const first = chat.messages[0]
   const aboutNames = chat.about.flatMap((a) => (board.items[a] ? [itemName(board, board.items[a], 18)] : []))
   const aboutIds = chat.about.filter((a) => board.items[a])
   const replies = chat.messages.length - 1
   const send = () => {
-    const t = draft.trim()
-    if (!t) return
-    onReply(chat.root.id, t)
-    setDraft('')
+    if (!resolving) sendDraft(board.id, 'reply', chat.root.id, (text) => onReply(chat.root.id, text))
   }
-  // what was typed went with it; not there again when the thread is reopened
   const resolve = async (byKey: boolean) => {
-    const done = await onResolve!(chat.root.id, byKey, draft)
-    if (done) setDraft('')
-    return done
+    if (!onResolve) return false
+    if (draft.trim()) form.current?.querySelector('textarea')?.blur() // ends a composition: the whole word goes with it
+    setResolving(true)
+    try {
+      return await onResolve(chat.root.id, byKey)
+    } finally {
+      setResolving(false)
+    }
   }
   const bodyId = `chat-body-${chat.root.id}`
   // the loop guard tripped: the last message says agents paused here (docs/canvas.md "Several agents on one board")
@@ -155,20 +158,17 @@ export function ChatThread({ board, chat, open, onToggle, onReply, onLocate, onR
       </button>
       {open && (
         <div id={bodyId} className="chat-body">
-          <div className="chat-about-row">
-            <p className="chat-about muted">
-              {chat.about.length === 0 ? 'About this board' : aboutNames.length ? `About ${aboutNames.join(', ')}` : 'About an item no longer on the board'}
-              {onLocate && aboutIds.length > 0 && (
-                <>
-                  {' · '}
-                  <button type="button" className="link" data-item-link={aboutIds.join(' ')} onClick={() => onLocate(aboutIds)} title="Select these items and show them on the board">
-                    show on board
-                  </button>
-                </>
-              )}
-            </p>
-            {onResolve && !notResolvable(chat.root) && <ThreadButton className="small" rootId={chat.root.id} resolved={false} run={resolve} />}
-          </div>
+          <p className="chat-about muted">
+            {chat.about.length === 0 ? 'About this board' : aboutNames.length ? `About ${aboutNames.join(', ')}` : 'About an item no longer on the board'}
+            {onLocate && aboutIds.length > 0 && (
+              <>
+                {' · '}
+                <button type="button" className="link" data-item-link={aboutIds.join(' ')} onClick={() => onLocate(aboutIds)} title="Select these items and show them on the board">
+                  show on board
+                </button>
+              </>
+            )}
+          </p>
           <EditProposal root={chat.root} answered={chat.messages.some((m) => m.id !== chat.root.id && m.createdBy === 'user')} onReply={onReply} />
           <ol className="chat-msgs">
             {chat.messages.map((m) => (
@@ -182,6 +182,7 @@ export function ChatThread({ board, chat, open, onToggle, onReply, onLocate, onR
             </p>
           )}
           <form
+            ref={form}
             className="chat-reply"
             onSubmit={(e) => {
               e.preventDefault()
@@ -196,6 +197,7 @@ export function ChatThread({ board, chat, open, onToggle, onReply, onLocate, onR
               id={`reply-${chat.root.id}`}
               rows={2}
               value={draft}
+              readOnly={resolving}
               placeholder={paused ? 'Reply to let the agents continue…' : 'Reply… (@ to bring in another agent)'}
               onValue={setDraft}
               onKeyDown={(e) => {
@@ -205,9 +207,10 @@ export function ChatThread({ board, chat, open, onToggle, onReply, onLocate, onR
                 }
               }}
             />
-            <button className="primary small" type="submit" disabled={!draft.trim()}>
+            <button className="primary small" type="submit" disabled={!draft.trim() || resolving}>
               Reply
             </button>
+            {onResolve && !notResolvable(chat.root) && <ThreadButton className="small chat-resolve" resolved={false} withReply={Boolean(draft.trim())} run={resolve} />}
           </form>
         </div>
       )}

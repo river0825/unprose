@@ -7,7 +7,6 @@ import { resolvedMark, stampResolved } from '../src/resolved.js'
 import { drawnOps, invert } from '../web/src/invert.js'
 import { hasComments, notesShown, NOTES_MODES } from '../web/src/flow/notesView.js'
 import { captureIds } from '../web/src/flow/captureIds.js'
-import { draftOf, holdDraft, isHeld, noteDraft } from '../web/src/flow/replyDrafts.js'
 import { aboutLine, couldNot, resolverName, threadTitle } from '../web/src/flow/resolvedView.js'
 import { allChats, chatsFor, isResolved } from '../web/src/inspector/chat.js'
 import { anchoredOn } from '../web/src/inspector/anchor.js'
@@ -153,21 +152,4 @@ test('before the canvas answers the page draws what it will say: a reply reopens
   const proposal = boardOf(it('s1'), note('prop_a', 's1', { data: { discuss: { edit: { file: 'x.yaml', diff: '@@' } } } }))
   const ops: Op[] = [{ kind: 'update', id: 'prop_a', patch: { data: { resolved: true } } }]
   assert.equal(drawnOps(proposal, ops), ops)
-})
-
-test('a reply being typed is kept per thread, and a press on Resolve holds it for a moment', () => {
-  assert.equal(draftOf('t'), '')
-  holdDraft('t', 1000)
-  assert.ok(!isHeld('t', 1001), 'nothing typed: nothing to hold')
-  noteDraft('t', ' ok, once ')
-  assert.equal(draftOf('t'), 'ok, once')
-  assert.ok(!isHeld('t', 1001))
-  holdDraft('t', 1000)
-  assert.ok(isHeld('t', 1500))
-  noteDraft('t', 'ok, once more')
-  assert.ok(isHeld('t', 1500), 'typing on does not let it go')
-  assert.ok(!isHeld('t', 9000))
-  noteDraft('t', '')
-  assert.ok(!isHeld('t', 1500))
-  assert.equal(draftOf('t'), '')
 })

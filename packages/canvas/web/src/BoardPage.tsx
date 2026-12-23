@@ -46,7 +46,7 @@ import { annotateHint, annotateWhere, ANNOTATIONS_MODE_NAMES, besideItem, boardA
 import { checkOffOps, hasTodos, newTodo, reopenOps, todoSize, todoVisible, TODOS_MODE_NAMES, type TodosMode } from './flow/todoView'
 import { todoOf } from '../../src/annotations'
 import { notResolvable, resolvedMark, resolvedThreads } from '../../src/resolved'
-import { draftOf, noteDraft } from './flow/replyDrafts'
+import { draftNow, dropDraft } from './drafts'
 import { couldNot, threadTitle } from './flow/resolvedView'
 import { ThreadBar } from './flow/ThreadBar'
 import { Toasts } from './components/Toasts'
@@ -785,7 +785,7 @@ function BoardInner({ id }: { id: string }) {
         setOpenComment(root.id, true)
         void saved.then((c) => c && store.toast(`Reopened “${threadTitle(root)}”`, 'user'))
       }
-      return { id: item.id }
+      return { id: item.id, saved }
     },
     [board, commit, setOpenComment, store],
   )
@@ -1028,11 +1028,11 @@ function BoardInner({ id }: { id: string }) {
     [board, store, setOpenComment],
   )
   const resolveThread = useCallback(
-    async (rootId: string, byKey: boolean, typed = draftOf(rootId)) => {
+    async (rootId: string, byKey: boolean) => {
       const root = board?.items[rootId]
       if (!root || notResolvable(root)) return false
       const name = threadTitle(root)
-      const text = typed.trim()
+      const text = draftNow(id, 'reply', rootId).trim()
       // a reply on its own would reopen the thread: both in one change
       const ops: Op[] = text ? [{ kind: 'add', item: replyTo(board!, root, text, { resolve: true }) }] : [{ kind: 'update', id: rootId, patch: { data: { resolved: true } } }]
       store.resolvedHere.add(rootId)
@@ -1042,7 +1042,7 @@ function BoardInner({ id }: { id: string }) {
         store.toast(couldNot('resolve', r.readOnly), 'error')
         return false
       }
-      noteDraft(rootId, '')
+      if (text) dropDraft(id, 'reply', rootId, text)
       setOpenComment(rootId, false)
       setExpandedNotes((prev) => (prev.has(rootId) ? new Set([...prev].filter((i) => i !== rootId)) : prev))
       setSelectedIds((ids) => (ids.includes(rootId) ? ids.filter((i) => i !== rootId) : ids))
@@ -1381,9 +1381,7 @@ function BoardInner({ id }: { id: string }) {
           }
         : null,
     openMenu,
-    reply: (rootId: string, text: string) => {
-      if (text.trim()) addComment(rootId, text.trim())
-    },
+    reply: async (rootId: string, text: string) => Boolean(!text.trim() || (await addComment(rootId, text.trim())?.saved)),
     openSource: (iid: string, mode: 'view' | 'edit') => {
       select([iid])
       setSourceRequest({ id: iid, mode, n: Date.now() })
@@ -1424,6 +1422,7 @@ function BoardInner({ id }: { id: string }) {
   latest.current = actions
   const editApi = useMemo<EditApi>(
     () => ({
+      boardId: id,
       editingId,
       startEdit: (id) => latest.current.startEdit(id),
       commitLabel: (id, label) => latest.current.commitLabel(id, label),
@@ -1452,7 +1451,7 @@ function BoardInner({ id }: { id: string }) {
       setHidden: (iid, hide) => latest.current.setHidden(iid, hide),
       uiRemoved,
     }),
-    [editingId, tool, uiRemoved],
+    [id, editingId, tool, uiRemoved],
   )
 
   // ---- keyboard (capture phase so arrow keys reach us before React Flow's own handler)
@@ -1605,7 +1604,7 @@ function BoardInner({ id }: { id: string }) {
 
   // on a phone, the one open thread that is selected has its actions in the board's corner (flow/ThreadBar.tsx)
   const phone = usePhone()
-  // what a folded comment's touch area is measured by (styles.css .comment-badge::before)
+  // what a folded comment's touch area and the reply box are measured by (styles.css .comment-badge::before, .reply-box)
   useEffect(() => {
     if (!phone) return
     const set = () => wrapRef.current?.style.setProperty('--zoom', rf.getState().transform[2].toFixed(2))
@@ -1859,8 +1858,8 @@ function BoardInner({ id }: { id: string }) {
             }}
             onDismiss={(id) => void commit([{ kind: 'remove', id }], 'dismissed a proposed story')}
             onPickWireEvent={pickWireEvent}
-            onReply={(rootId, text) => void addComment(rootId, text)}
-            onResolve={(rootId, byKey, typed) => resolveThread(rootId, byKey, typed)}
+            onReply={(rootId, text) => latest.current.reply(rootId, text)}
+            onResolve={resolveThread}
             onReopenThread={reopenThread}
             onShowThread={showThread}
             onAnchoredComment={(target, text, anchor, discuss) => void addComment(target, text, { anchor, ...(discuss ? { discuss: { model: discuss.model, about: [target], ...(discuss.edit ? { edit: discuss.edit } : {}) } } : {}) })}

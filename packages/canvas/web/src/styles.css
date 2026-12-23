@@ -1306,13 +1306,52 @@ textarea.selected-title:focus {
   background: var(--agent);
   vertical-align: 1px;
 }
-.comment textarea.reply {
+/* the reply box: the field, and what sends it beside it while there is something to send or the field is in use */
+.comment .reply-box {
+  --reply-h: 28px;
+  --reply-font: 12.5px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
   margin-top: 5px;
-  width: 100%;
+}
+.comment .reply-send {
+  flex: none;
+  margin-left: auto;
+  min-width: var(--reply-h);
+  min-height: var(--reply-h);
+  padding: 2px 8px;
+  font-size: var(--reply-font);
+}
+.comment .reply-box:not(.has-draft, :focus-within) .reply-send {
+  display: none;
+}
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .comment .reply-box {
+    --reply-h: 44px;
+    --reply-font: 13.5px;
+  }
+}
+@media (max-width: 720px) {
+  /* 44px on the screen: the board's zoom undone (--zoom: BoardPage), down to 60% — below it the text is too small to read */
+  .comment .reply-box:is(.has-draft, :focus-within) {
+    --z: max(var(--zoom, 1), 0.6);
+    --reply-h: max(28px, calc(44px / var(--z)));
+    --reply-font: max(12.5px, calc(13.5px / var(--z)));
+  }
+}
+.comment textarea.reply {
+  flex: 1 1 84px;
+  width: auto;
+  min-width: 0;
   resize: none;
   field-sizing: content;
-  min-height: 24px;
-  padding: 3px 6px;
+  min-height: var(--reply-h);
+  --pad: max(3px, calc((var(--reply-h) - 1.35em) / 2 - 1px));
+  padding: var(--pad) 6px;
+  /* five lines, then it scrolls: higher, the line being typed and the button go behind a phone's keyboard */
+  max-height: calc(6.75em + 2 * var(--pad) + 2px);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
   background: var(--paper);
@@ -1323,6 +1362,10 @@ textarea.selected-title:focus {
 .comment textarea.reply:focus-visible {
   outline: 2px solid var(--marker);
   outline-offset: -1px;
+}
+/* a card grown by its unsent reply is drawn above the next card (comments: 10; a selected one is higher still) */
+.react-flow__node:not(.selected):has(.reply-box.has-draft) {
+  z-index: 11 !important;
 }
 /* a folded comment: a small bubble, author by colour, state by dot */
 .comment-badge {
@@ -1364,6 +1407,23 @@ textarea.selected-title:focus {
   font-weight: 600;
   line-height: 12px;
   text-align: center;
+}
+.comment-badge .unsent {
+  position: absolute;
+  left: -4px;
+  bottom: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--marker);
+  color: var(--marker-ink);
+  box-shadow: 0 0 0 1.5px var(--paper);
+}
+.comment-badge span.unsent svg {
+  width: 8px;
+  height: 8px;
 }
 .comment-badge.unread::after,
 .comment-badge.waiting::after {
@@ -1599,9 +1659,27 @@ textarea.selected-title:focus {
 
 /* ---------- resolved threads (docs/canvas.md "Resolved threads") ---------- */
 /* the card on the board */
-.thread-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
-.thread-actions button { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 8px; font-size: 12px; background: var(--paper); }
-.thread-actions button:hover { background: var(--chrome-2); }
+.comment .reply-box { row-gap: 8px; }
+.thread-actions { display: flex; flex: 0 0 100%; justify-content: flex-end; min-width: 0; }
+.thread-actions button { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 28px; padding: 2px 8px; font-size: 12px; line-height: 1.2; background: var(--paper); }
+@media (hover: hover) {
+  .thread-actions button:hover { background: var(--chrome-2); }
+}
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  /* lines stack upwards: the field stays lowest, so what shows the caret above the keyboard shows the buttons too */
+  .comment .reply-box { flex-wrap: wrap-reverse; align-items: flex-start; }
+  .thread-actions { justify-content: flex-start; }
+  .thread-actions button { min-height: var(--reply-h); font-size: var(--reply-font); white-space: normal; text-align: left; }
+  .thread-actions .check { display: none; }
+}
+/* the panel: the field has a row of its own, Resolve and Reply the next one, apart */
+.chat-body .chat-reply { flex-wrap: wrap; gap: 8px; }
+.chat-body .chat-reply .mention-box { flex: 0 0 100%; }
+.chat-body .chat-resolve { order: 1; display: inline-flex; align-items: center; gap: 4px; }
+.chat-body .chat-reply button[type='submit'] { order: 2; margin-left: auto; }
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .chat-body .chat-reply > button { min-height: 44px; padding: 2px 12px; font-size: 13.5px; }
+}
 .check { width: 13px; height: 13px; flex: none; }
 .comment.resolved { border-left-color: var(--rule-2); }
 .thread-resolved { display: flex; align-items: flex-start; gap: 4px; margin: 0 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); font-size: 11.5px; font-weight: 500; line-height: 1.35; color: var(--ink-2); }
@@ -1631,22 +1709,23 @@ textarea.selected-title:focus {
 .resolved-meta { font-size: 12.5px; color: var(--ink-2); }
 .resolved-row .all-chats-unread { margin-left: 0; margin-right: 5px; }
 .resolved-row .all-chats-unread { color: var(--sticky-ink); }
-.chat-about-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-top: 6px; }
-.chat-about-row .chat-about { margin: 0; }
-.chat-about-row button.small { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
 
 /* the phone: a bar in the free bottom-left corner of the board */
 .react-flow__panel.thread-bar { display: flex; margin: 0 0 15px 8px; border: 1px solid var(--rule-2); border-radius: var(--radius); background: var(--chrome); box-shadow: var(--shadow-lift); overflow: hidden; }
 .thread-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 60px; padding: 0 12px; border: 0; border-radius: 0; font-size: 14px; }
-.react-flow__panel.thread-bar { translate: 0 calc(-1 * var(--kb-lift, 0px)); }
-.react-flow__panel.thread-bar[hidden] { display: none; }
 .thread-bar button + button { border-left: 1px solid var(--rule); color: var(--ink-2); }
 .thread-bar button:focus-visible { outline-offset: -2px; }
 .thread-bar > [role='group'] { display: flex; }
 .resolved-link { margin: 0; }
 .resolved-more { align-self: flex-start; }
 @media (max-width: 720px) {
-  .thread-actions { display: none; }
+  /* the thread's button is beside the field while a reply is typed, else in the bar */
+  .comment .reply-box:is(.has-draft, :focus-within) { row-gap: max(8px, calc(8px / var(--z))); }
+  .comment .reply-box:not(.has-draft, :focus-within) .thread-actions,
+  .comment .thread-actions.reopen,
+  .app:has(textarea:focus) .react-flow__panel.thread-bar { display: none; }
+  /* the corner's buttons would cover those of a card low on the screen */
+  .app:has(textarea.reply:focus) .react-flow__panel:is(.react-flow__controls, .wire-controls) { display: none; }
   /* a folded comment shrinks with the board: what a finger hits stays 44px (--zoom: BoardPage) */
   .comment-badge::before {
     content: '';
@@ -1659,21 +1738,9 @@ textarea.selected-title:focus {
   }
   .toast.has-action button { min-height: 44px; min-width: 60px; }
   .all-chats .chats-state button { min-height: 44px; }
-  .resolved-more, .resolved-link button, .resolved-row button.small, .chat-about-row button.small { min-height: 44px; padding: 2px 12px; }
+  .resolved-more, .resolved-link button, .resolved-row button.small { min-height: 44px; padding: 2px 12px; }
   .all-chats .chat-head { min-height: 44px; }
   .app.panel-open > .canvas-wrap .react-flow__panel.thread-bar { margin-bottom: calc(var(--sheet-h) + 8px); }
-  /* typing in the panel with the keyboard up (components/keyboardSheet.ts): the sheet is what the keyboard leaves, the open
-     chat's Resolve stays at its top and its reply box with Reply at its bottom */
-  .kb-sheet .panel-slot { height: var(--kb-h); bottom: var(--kb-below); }
-  .kb-sheet .panel-tabs { display: none; }
-  .kb-sheet .panel { padding-bottom: 0; }
-  .kb-sheet .chat-item.open .chat-about-row,
-  .kb-sheet .chat-item.open .chat-reply { position: sticky; z-index: 1; background: var(--chrome); }
-  .kb-sheet .chat-item.open .chat-about-row { top: 0; padding: 6px 0; }
-  .kb-sheet .chat-item.open .chat-reply { bottom: 0; padding: 6px 0; }
-}
-@media (hover: none) and (min-width: 721px) {
-  .thread-actions button { min-height: 44px; }
 }
 
 /* ---------- second pass: presence, handoff, menu, sheet, filter ---------- */

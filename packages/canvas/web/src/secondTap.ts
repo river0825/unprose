@@ -24,10 +24,12 @@ export function ignoreSecondTap() {
   }
   window.addEventListener('mousedown', ignore, { capture: true })
   window.addEventListener('click', ignore, { capture: true })
+  window.addEventListener('dblclick', ignore, { capture: true }) // comes even when both clicks were ignored
   const timer = setTimeout(() => stop(), DOUBLE_TAP)
   stop = () => {
     clearTimeout(timer)
     window.removeEventListener('mousedown', ignore, { capture: true })
     window.removeEventListener('click', ignore, { capture: true })
+    window.removeEventListener('dblclick', ignore, { capture: true })
   }
 }

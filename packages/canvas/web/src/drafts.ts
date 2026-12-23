@@ -50,6 +50,26 @@ export class Drafts {
 
 const drafts = new Drafts(() => (typeof sessionStorage === 'undefined' ? undefined : sessionStorage))
 
+/** The text as it is now, for a handler that must not act on the text of the last render. */
+export const draftNow = (boardId: string, kind: DraftKind, about: string | readonly string[]): string => drafts.get(draftKey(boardId, kind, about))
+
+/** `sent` went out some other way than from its field: forget it, unless more was typed meanwhile. */
+export const dropDraft = (boardId: string, kind: DraftKind, about: string | readonly string[], sent: string): void => {
+  const key = draftKey(boardId, kind, about)
+  if (drafts.get(key).trim() === sent.trim()) drafts.set(key, '')
+}
+
+/** Sends the draft as it is now and empties the field; text that did not go through is put back, unless more was typed. */
+export const sendDraft = (boardId: string, kind: DraftKind, about: string | readonly string[], send: (text: string) => Promise<boolean> | void): void => {
+  const key = draftKey(boardId, kind, about)
+  const text = drafts.get(key).trim()
+  if (!text) return
+  drafts.set(key, '')
+  void Promise.resolve(send(text)).then((sent) => {
+    if (sent === false && !drafts.get(key)) drafts.set(key, text)
+  })
+}
+
 /** useState('') for a field whose text belongs to `about`: another subject shows its own text, and '' forgets it. */
 export function useDraft(boardId: string, kind: DraftKind, about: string | readonly string[]): [string, (text: string) => void] {
   const key = draftKey(boardId, kind, about)

@@ -6,6 +6,7 @@ import type { ItemNode } from '../boardToFlow'
 import { annotationOf, calloutOf, isAnnotationDraft, todoOf, type TodoMark } from '../../../../src/annotations'
 import { notResolvable, resolvedMark } from '../../../../src/resolved'
 import { CommentBadge, ThreadBody, ThreadReplies } from '../CommentThread'
+import { useUnsentReply } from '../ReplyBox'
 import { EditableText } from '../EditableText'
 import { Linkified } from '../Linkified'
 import { useEdit } from '../EditContext'
@@ -417,7 +418,7 @@ function CalloutCard({ item, n, pulse, selected }: { item: Item; n: number; puls
 function DraftCard({ item, replies, pulse, selected }: { item: Item; replies: Item[]; pulse: boolean; selected: boolean }) {
   const edit = useEdit()
   const hover = (on: boolean) => edit.hoverMark?.(item.id, on, 'card')
-  const status = draftStatus(replies, edit.holderOf?.(item.id))
+  const status = draftStatus(replies, edit.holderOf?.(item.id)) + (useUnsentReply(item.id) ? ' · unsent reply' : '')
   const open = () => edit.setCommentOpen(item.id, true)
   return (
     <Shell item={item} pulse={pulse} selected={selected} className="callout-card draft-card" handles={false} style={{ minHeight: item.h }} onDouble={open}>
@@ -462,6 +463,7 @@ function DraftThread({ item, replies, pulse, selected }: { item: Item; replies: 
 function TodoCard({ item, todo, open, replies, pulse, selected }: { item: Item; todo: TodoMark; open: boolean; replies: Item[]; pulse: boolean; selected: boolean }) {
   const edit = useEdit()
   const [asking, setAsking] = useState(false)
+  const unsent = useUnsentReply(item.id)
   const done = todo.state === 'done'
   const by = todoBy(item)
   const hover = (on: boolean) => edit.hoverMark?.(item.id, on, 'card')
@@ -508,7 +510,7 @@ function TodoCard({ item, todo, open, replies, pulse, selected }: { item: Item; 
                 edit.setCommentOpen(item.id, !open)
               }}
             >
-              {open ? 'fold' : n ? `${n} ${n === 1 ? 'reply' : 'replies'}` : 'reply'}
+              {open ? 'fold' : unsent ? 'unsent reply' : n ? `${n} ${n === 1 ? 'reply' : 'replies'}` : 'reply'}
             </button>
           </div>
           {done && todo.answer ? <p className="todo-answer">✓ {todo.answer}</p> : null}

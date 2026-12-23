@@ -9,6 +9,8 @@ export interface Rect {
 }
 
 export interface EditApi {
+  /** the board shown: what is typed and not sent is kept per board (drafts.ts) */
+  boardId?: string
   /** id of the item (or arrow) whose text / label is being edited */
   editingId: string | null
   startEdit: (id: string) => void
@@ -26,6 +28,8 @@ export interface EditApi {
   bend: (id: string, points: Array<{ x: number; y: number }>) => void
   /** expand or fold a comment (a per-viewer preference); expanding marks it read */
   setCommentOpen: (id: string, open: boolean) => void
+  /** add a reply to a comment thread; empty text is ignored. False: it did not go through, and the person was told */
+  reply: (rootId: string, text: string) => Promise<boolean> | void
   /** a click on a folded comment: open it; on a phone also select it, which brings up its actions (flow/ThreadBar.tsx) */
   openThread?: (rootId: string) => void
   /**
@@ -36,8 +40,6 @@ export interface EditApi {
   reopenThread?: (rootId: string, byKey: boolean) => Promise<boolean>
   /** is this item gone from the board? */
   isGone?: (id: string) => boolean
-  /** add a reply to a comment thread; empty text is ignored */
-  reply: (rootId: string, text: string) => void
   /** a workflow script block: open its source in the large view (`edit`: straight in Edit mode) */
   openSource: (id: string, mode: 'view' | 'edit') => void
   /** apply ops made on a node itself, e.g. a UI mock table cell edited in place (a proposal, docs/diagrams.md §6c) */

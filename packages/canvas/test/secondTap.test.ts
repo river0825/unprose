@@ -23,6 +23,7 @@ test('a second tap at the same place does nothing for 0.8 s', () => {
     assert.ok(tap(100, 200))
     ignoreSecondTap()
     assert.equal(tap(104, 212), false)
+    assert.equal(send('dblclick', 104, 212, 2), false, 'nor the double click it makes')
     mock.timers.tick(790)
     assert.equal(tap(100, 200), false, 'also a third')
     mock.timers.tick(20)

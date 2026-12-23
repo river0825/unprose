@@ -676,9 +676,9 @@ resolve. The thread's first comment carries `data.resolved = { by, at }` (`src/r
 unresolved, so boards from before it are as they were. Proposals, [TODOs](#todos), [annotations](#annotations) and
 handover threads end in their own ways and cannot be resolved (`400`, with the reason).
 
-- **The person:** **Resolve** at the bottom of an open thread, or beside a chat in the panel; on a phone it is in the
-  board's bottom-left corner while a thread is open. A reply typed and not sent yet goes with it. **Undo** is offered for
-  ten seconds, and `⌘Z` works. A row under *Resolved* opens its thread at what it is about, until it is hidden again or the
+- **The person:** **Resolve** beside the reply box, on an open thread and in the panel. A reply typed and not sent yet goes
+  with it: the button says *Reply & resolve*. On a phone it is in the board's bottom-left corner, and above the card's reply
+  box while a reply is typed. **Undo** is offered for ten seconds, and `⌘Z` works. A row under *Resolved* opens its thread at what it is about, until it is hidden again or the
   page is reloaded; **Reopen**, or a reply, puts it back on the board. A `?focus=` link opens it too. A thread an agent
   resolves while you have it open stays until you hide it.
 - **An agent**, in the same call as its reply: `canvas_add_items` (or `canvas_apply`) with
@@ -1506,6 +1506,10 @@ element, selection and chat has its own, and it is there again when you come bac
 or after a reload. Several selected elements are the same chat in any order. Sending it empties the field. It is kept in
 this browser tab only (`sessionStorage`; web/src/drafts.ts): nobody else sees it, and closing the tab drops it.
 
+On a card, too, a reply is sent only by *Reply*, Enter (on a touch screen a new line) or ⌘/Ctrl+Enter; leaving the field, by
+Escape as well, keeps it. The card and the panel's Chat about the same thread share one text. A folded card with a reply not
+sent yet has a small pencil (a TODO, a draft annotation: *unsent reply*).
+
 ## On a phone
 
 Up to 720 px wide the panel is a sheet over the lower part of the board, and the header keeps to what is used all the time:
@@ -1513,7 +1517,7 @@ back, the title (tap to rename), *Answered by*, **⋯** and **Panel**. **⋯** h
 and *Docs*, and a blue dot while an agent is watching. A suggested responder, or one that is away, has a row of its own
 below. One tap selects an element. With the panel open, *Fit view* and links in the panel show things above it, and what is
 selected takes the whole panel, as do *Chat* and *Chats*: the board's context, file handovers and TODOs are on the other
-tabs. An open thread has **Resolve** and **Fold** in the bottom-left corner ([Resolved threads](#resolved-threads)).
+tabs. An open thread has **Resolve** and **Fold** in the bottom-left corner, except while you type ([Resolved threads](#resolved-threads)).
 
 ### Links in text
 

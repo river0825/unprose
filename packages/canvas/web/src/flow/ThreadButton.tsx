@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { ignoreSecondTap } from '../secondTap'
-import { holdDraft } from './replyDrafts'
 
 export const Check = () => (
   <svg className="check" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -10,9 +9,10 @@ export const Check = () => (
 
 /**
  * Resolve, or Reopen on a resolved thread. The thread stays as it is until the canvas has the change; `run` says whether
- * it went through. `label` names the thread where the button is one of many.
+ * it went through. `label` names the thread where the button is one of many;
+ * `withReply`: a reply is typed and not sent, and goes with it.
  */
-export function ThreadButton({ rootId, resolved, run, className, label }: { rootId: string; resolved: boolean; run: (byKey: boolean) => Promise<boolean>; className?: string; label?: string }) {
+export function ThreadButton({ resolved, run, className, label, withReply }: { resolved: boolean; withReply?: boolean; run: (byKey: boolean) => Promise<boolean>; className?: string; label?: string }) {
   const [busy, setBusy] = useState(false)
   const [slow, setSlow] = useState(false)
   const ref = useRef<HTMLButtonElement>(null)
@@ -35,7 +35,6 @@ export function ThreadButton({ rootId, resolved, run, className, label }: { root
       aria-label={label}
       aria-busy={busy || undefined}
       disabled={busy}
-      onPointerDown={() => holdDraft(rootId)}
       // the reply box keeps the focus: on a phone the keyboard stays up, so the page does not move under the finger and
       // the first tap resolves instead of only closing the keyboard
       onMouseDown={(e) => e.preventDefault()}
@@ -58,7 +57,7 @@ export function ThreadButton({ rootId, resolved, run, className, label }: { root
       ) : (
         <>
           <Check />
-          Resolve
+          {withReply ? 'Reply & resolve' : 'Resolve'}
         </>
       )}
     </button>

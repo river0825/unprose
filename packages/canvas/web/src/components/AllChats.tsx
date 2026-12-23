@@ -41,8 +41,8 @@ export function chatsNeedingYou(board: Board): number {
 interface Props {
   board: Board
   onLocate: (ids: string[]) => void
-  onReply: (rootId: string, text: string) => void
-  onResolve?: (rootId: string, byKey: boolean, typed: string) => Promise<boolean>
+  onReply: (rootId: string, text: string) => Promise<boolean> | void
+  onResolve?: (rootId: string, byKey: boolean) => Promise<boolean>
   onReopen: (rootId: string) => Promise<boolean>
   /** open a resolved thread on the board, for now */
   onShowThread: (rootId: string) => void
@@ -177,7 +177,7 @@ function ResolvedChats({ board, chats, onReopen, onShowThread, onEmptied }: { bo
                 </span>
                 <span className="resolved-meta">{aboutLine(board, c)}</span>
               </button>
-              <ThreadButton className="small" rootId={c.root.id} resolved label={`Reopen “${title}”`} run={(byKey) => reopen(c, byKey)} />
+              <ThreadButton className="small" resolved label={`Reopen “${title}”`} run={(byKey) => reopen(c, byKey)} />
             </li>
           )
         })}

@@ -28,7 +28,6 @@ import { handoverStamp } from '../inspector/handover'
 import { MentionText, MentionTextarea } from './Mention'
 import { itemLink } from '../itemLink'
 import { copyText } from '../clipboard'
-import { useKeyboardSheet } from './keyboardSheet'
 import { isAnnotationDraft, calloutOf, todoOf } from '../../../src/annotations'
 import { resolvedMark } from '../../../src/resolved'
 import { BoardTodos } from './TodoList'
@@ -49,10 +48,10 @@ interface Props {
   onComment: (targetId: string, text: string) => void
   /** chat with the selection: a comment marked `data.discuss = { model, about }` (docs/studio.md §2b) */
   onChat: (ids: string[], text: string, model: DiscussModel) => void
-  /** a follow-up in a chat: a plain comment on its root */
-  onReply: (rootId: string, text: string) => void
+  /** a follow-up in a chat: a plain comment on its root; false: it did not go through */
+  onReply: (rootId: string, text: string) => Promise<boolean> | void
   /** resolve a chat's thread, with what is typed as a last reply (docs/canvas.md "Resolved threads"); false: it did not go through */
-  onResolve: (rootId: string, byKey: boolean, typed: string) => Promise<boolean>
+  onResolve: (rootId: string, byKey: boolean) => Promise<boolean>
   onReopenThread: (rootId: string) => Promise<boolean>
   /** open a resolved thread on the board */
   onShowThread: (rootId: string) => void
@@ -166,7 +165,6 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
   const aboutBoard = !(usePhone() && ((activeTab === 'item' && selected) || activeTab === 'chat' || activeTab === 'chats'))
   // another item's panel starts at its top, not where the last one was scrolled to
   const body = useRef<HTMLDivElement>(null)
-  useKeyboardSheet(body) // a phone keyboard: the panel fills what is left of the screen
   useEffect(() => {
     if (activeTab === 'item') body.current?.scrollTo({ top: 0 })
   }, [selectedId, activeTab])

@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { isUnread, seenBy, type Item } from '../../../src/model'
 import { EditableText } from './EditableText'
 import { shownText } from '../../../src/boardLink'
 import { useEdit } from './EditContext'
+import { ReplyBox, useUnsentReply } from './ReplyBox'
 import { notResolvable, resolvedMark } from '../../../src/resolved'
-import { draftOf, isHeld, noteDraft } from './replyDrafts'
 import { resolverName } from './resolvedView'
-import { Check, ThreadButton } from './ThreadButton'
+import { Check } from './ThreadButton'
 
 const authorName = (it: Item) => (it.createdBy === 'agent' ? 'Agent' : 'You')
 
@@ -57,8 +57,17 @@ export function threadState(messages: Item[]): ThreadState {
   return { unread, waiting, status }
 }
 
+/** On a folded thread: a reply to it is typed and not sent. */
+const Unsent = () => (
+    <span className="unsent" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 19l1-4L16 5l3 3L9 18z" />
+      </svg>
+    </span>
+)
+
 /**
- * A folded thread: a small bubble, author by colour, state by dot. `done`: a settled proposal (flow/notesView.ts) —
+ * A folded thread: a small bubble, author by colour, state by dot, a pencil while a reply to it is not sent. `done`: a settled proposal (flow/notesView.ts) —
  * a quiet ✓ instead, no author colour, no unread dot; a click opens it for this viewer.
  */
 export function CommentBadge({ messages, pulse, done }: { messages: Item[]; pulse: boolean; done?: boolean }) {
@@ -68,6 +77,8 @@ export function CommentBadge({ messages, pulse, done }: { messages: Item[]; puls
   const { unread, waiting, status } = threadState(messages)
   const preview = shownText(last.text ?? '').replace(/\s+/g, ' ').slice(0, 120)
   const count = messages.length > 1 ? `${messages.length} messages, ` : ''
+  const unsent = useUnsentReply(root.id)
+  const andUnsent = unsent ? ', unsent reply' : ''
   const open = (e: MouseEvent<HTMLButtonElement>) => {
     if (edit.attachTarget) return
     e.stopPropagation()
@@ -82,27 +93,29 @@ export function CommentBadge({ messages, pulse, done }: { messages: Item[]; puls
       <button
         type="button"
         className={`comment-badge done ${pulse ? 'pulse' : ''}`}
-        title={`Proposal settled — ${preview}\n\nClick to open the thread`}
-        aria-label={`Settled proposal, ${count}${status.toLowerCase()}. Open`}
+        title={`Proposal settled${andUnsent} — ${preview}\n\nClick to open the thread`}
+        aria-label={`Settled proposal, ${count}${status.toLowerCase()}${andUnsent}. Open`}
         onClick={open}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
+        {unsent && <Unsent />}
       </button>
     )
   return (
     <button
       type="button"
       className={`comment-badge ${root.createdBy} ${unread ? 'unread' : waiting ? 'waiting' : ''} ${pulse ? 'pulse' : ''}`}
-      title={`${count}${authorName(last)}: ${preview} (${status})`}
-      aria-label={`${authorName(root)} comment, ${count}${status.toLowerCase()}. Open`}
+      title={`${count}${authorName(last)}: ${preview} (${status}${andUnsent})`}
+      aria-label={`${authorName(root)} comment, ${count}${status.toLowerCase()}${andUnsent}. Open`}
       onClick={open}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
         <path d="M4 5h16v11H9l-5 4z" />
       </svg>
       {messages.length > 1 && <span className="count">{messages.length}</span>}
+      {unsent && <Unsent />}
     </button>
   )
 }
@@ -139,50 +152,6 @@ function Message({ item, placeholder }: { item: Item; placeholder?: string }) {
       onCommit={(t) => edit.commitText(item.id, t)}
       onCancel={edit.cancelEdit}
       placeholder={placeholder}
-    />
-  )
-}
-
-/** Commits on Enter or blur; an empty reply is never sent. */
-function ReplyBox({ rootId, onFocus, placeholder = 'Reply' }: { rootId: string; onFocus: () => void; placeholder?: string }) {
-  const edit = useEdit()
-  const [draft, setText] = useState(() => draftOf(rootId))
-  const setDraft = (t: string) => {
-    setText(t)
-    noteDraft(rootId, t)
-  }
-  const dropped = useRef(false)
-  const send = () => {
-    const text = draft.trim()
-    setDraft('')
-    if (text) edit.reply(rootId, text)
-  }
-  return (
-    <textarea
-      className="reply nodrag nowheel"
-      rows={1}
-      placeholder={placeholder}
-      aria-label="Reply to this thread"
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onFocus={onFocus}
-      onBlur={() => {
-        if (dropped.current) dropped.current = false
-        else if (!isHeld(rootId)) send()
-      }}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault()
-          send()
-        } else if (e.key === 'Escape') {
-          dropped.current = true
-          setDraft('')
-          e.currentTarget.blur()
-        }
-      }}
-      onMouseDown={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => e.stopPropagation()}
     />
   )
 }
@@ -227,19 +196,13 @@ export function ThreadBody({ messages }: { messages: Item[] }) {
         </button>
       </Meta>
       <Message item={root} placeholder="Comment" />
-      <ThreadReplies root={root} replies={replies} now={now} reply={!drafting} placeholder={resolved ? 'Reply to reopen' : undefined} onFocus={markRead} />
-      {can && act && (
-        // its keys and clicks are its own: Enter on the card edits it, a double click too
-        <div className="thread-actions nodrag" data-no-board-keys onKeyDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
-          <ThreadButton key={String(Boolean(resolved))} rootId={root.id} resolved={Boolean(resolved)} run={(byKey) => act(root.id, byKey)} />
-        </div>
-      )}
+      <ThreadReplies root={root} replies={replies} now={now} reply={!drafting} placeholder={resolved ? 'Reply to reopen' : undefined} onFocus={markRead} thread={can && act ? { resolved: Boolean(resolved), act } : undefined} />
     </div>
   )
 }
 
 /** A thread's replies in order and its reply box: under an open thread, and under a TODO card opened to its thread. */
-export function ThreadReplies({ root, replies, now, reply = true, placeholder, onFocus }: { root: Item; replies: Item[]; now?: number; reply?: boolean; placeholder?: string; onFocus?: () => void }) {
+export function ThreadReplies({ root, replies, now, reply = true, placeholder, onFocus, thread }: { root: Item; replies: Item[]; now?: number; reply?: boolean; placeholder?: string; onFocus?: () => void; thread?: ComponentProps<typeof ReplyBox>['thread'] }) {
   const edit = useEdit()
   const clock = useMinuteClock()
   const at = now ?? clock
@@ -263,7 +226,7 @@ export function ThreadReplies({ root, replies, now, reply = true, placeholder, o
           ))}
         </ol>
       )}
-      {reply && <ReplyBox rootId={root.id} onFocus={markRead} placeholder={placeholder} />}
+      {reply && <ReplyBox rootId={root.id} onFocus={markRead} placeholder={placeholder} thread={thread} />}
     </>
   )
 }

@@ -6,6 +6,27 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.37.0] — 2026-12-23
+
+### Changed
+- **A reply on a card is sent only when you send it.** Putting the phone's keyboard away, or clicking beside the card, sent
+  what was typed so far, and the agent could read half a sentence. Now there is a *Reply* button beside the field, and
+  Enter still sends (on a touch screen it is a new line; ⌘/Ctrl+Enter sends everywhere). Leaving the field any other way,
+  Escape included, keeps the text: it is the same as in the panel's Chat about that thread, and a folded card shows that a
+  reply is not sent yet. A long reply scrolls after five lines, so the button stays in reach.
+- **Resolve is beside the reply box**, on a card and in the panel, and says *Reply & resolve* once something is typed.
+
+### Fixed
+- On a phone with the keyboard open, replying and resolving takes one tap on a card in the upper or middle part of the
+  screen: *Reply & resolve* is right above the card's reply box instead of in the corner behind the keyboard.
+- A reply in the panel that could not be saved is put back in its field.
+- **Enter that picks a word no longer sends the reply** (Chinese, Japanese and Korean input) on a card.
+
+### Known limits
+- **On an iPhone, a button right above the browser's address bar may only close the keyboard**; what you typed is kept, tap
+  again. On a card low on the screen a long reply can grow behind the keyboard: drag the board up.
+- **In the phone's panel the buttons can be behind the keyboard** when the reply box is near the bottom: scroll the panel up.
+
 ## [0.36.0] — 2026-12-23
 
 ### Added
@@ -1372,7 +1393,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.36.0...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/river0825/unprose/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/river0825/unprose/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/river0825/unprose/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/river0825/unprose/compare/v0.33.0...v0.34.0
