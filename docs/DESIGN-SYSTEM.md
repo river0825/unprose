@@ -29,7 +29,7 @@ The subject is a **workshop wall**: a long roll of paper, sticky notes in the Ev
 | `--agent` | `#6e3fc4` | `#b899f2` | agent identity rule |
 | `--user` | `#1b7f5a` | `#67cfa3` | user identity rule |
 | `--danger` | `#b8342a` | `#f08a7e` | destructive |
-| `--shadow-lift` | `0 2px 6px rgba(22,26,31,.10)` | `0 2px 8px rgba(0,0,0,.45)` | only on dragged nodes and the open panel |
+| `--shadow-lift` | `0 2px 6px rgba(22,26,31,.10)` | `0 2px 8px rgba(0,0,0,.45)` | only on dragged nodes, the open panel and the Back button after a link (it floats over the drawing) |
 
 Sticky colours (light / dark — dark keeps hue, drops lightness; ink on sticky is `--sticky-ink` `#17130f` / `#100d0a`):
 

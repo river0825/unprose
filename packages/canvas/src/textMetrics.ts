@@ -2,6 +2,7 @@
 // browser: the font size, line height and padding of each item type, an estimate of how wide a line is in IBM Plex
 // Sans, and greedy wrapping like `white-space: pre-wrap; overflow-wrap: anywhere`. Used by the server-side
 // snapshot (to draw the text) and the layout check (to say a text is likely clipped). Estimates, not pixels.
+import { shownText } from './boardLink.js'
 import type { Item } from './model.js'
 
 export interface TextBox {
@@ -115,12 +116,13 @@ export function wrap(text: string, width: number, font: number, weight = 400): s
   return out
 }
 
-/** How an item's text fits its box: the lines it wraps to, how many fit, and whether some are cut off. */
+/** How an item's text (its links as their labels) fits its box: the lines it wraps to, how many fit, and whether some are cut off. */
 export function fitText(it: Pick<Item, 'type' | 'role' | 'fontSize' | 'w' | 'h' | 'text'>): { box: TextBox; lines: string[]; fits: number; clipped: boolean; needH: number; innerW: number } {
   const box = textBoxOf(it)
   const innerW = Math.max(1, it.w - box.padLeft - box.padRight)
   const text = it.text ?? ''
-  const lines = box.nowrap ? [text.split('\n')[0] ?? ''] : wrap(text, innerW, box.font, box.weight)
+  // a frame's or lane's title is drawn as written; everywhere else a link shows as its label
+  const lines = box.nowrap ? [text.split('\n')[0] ?? ''] : wrap(shownText(text), innerW, box.font, box.weight)
   const innerH = Math.max(0, it.h - box.padTop - box.padBottom)
   // a line counts as shown when most of its glyphs (60% of the font size, centred in the line box) are visible
   const glyph = (box.lineHeight - box.font) / 2 + 0.6 * box.font
@@ -137,7 +139,7 @@ export function fitText(it: Pick<Item, 'type' | 'role' | 'fontSize' | 'w' | 'h' 
 export function sizeToText(it: Pick<Item, 'type' | 'role' | 'fontSize'>, text: string, o: { minW: number; maxW: number; minH?: number }): { w: number; h: number } {
   const box = textBoxOf(it)
   const padX = box.padLeft + box.padRight
-  const longest = Math.max(0, ...text.replace(/\r\n/g, '\n').split('\n').map((l) => measure(l, box.font, box.weight)))
+  const longest = Math.max(0, ...shownText(text).replace(/\r\n/g, '\n').split('\n').map((l) => measure(l, box.font, box.weight)))
   // a little slack: the page's font is a bit wider or narrower than the estimate
   const w = Math.ceil(Math.min(o.maxW, Math.max(o.minW, longest + padX + 6)))
   const { needH } = fitText({ ...it, w, h: 0, text })

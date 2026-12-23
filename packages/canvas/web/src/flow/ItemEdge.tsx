@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import type { Item } from '../../../src/model'
 import { EditableText } from './EditableText'
 import { useEdit } from './EditContext'
+import { linkLines, shownText } from '../../../src/boardLink'
 import { useWireFocus } from './wireFocus'
 import { bend, bestLoop, bestTurn, bestTurnY, isHorizontal, type Side } from './route'
 import { EDGE_LABEL, labelControl, labelLines, placeEdgeLabel, pointAlong } from '../../../src/edgeLabel'
@@ -38,7 +39,9 @@ export function ItemEdge(props: EdgeProps) {
   // a label shown only as a dot (no free spot beside the wire): hovering the dot shows the whole label
   const [reveal, setReveal] = useState(false)
   const editing = edit.editingId === id
-  const text = typeof label === 'string' ? label : ''
+  const raw = typeof label === 'string' ? label : ''
+  // the page shows a link's label, not its Markdown (src/boardLink.ts)
+  const text = shownText(raw)
   const own = (data as { item?: Item } | undefined)?.item
   // A domain-story activity is a straight arrow with its sequence number in a circle at its origin (§6b).
   // It floats: aimed from centre to centre and cut at each pictogram's box, so arrows leaving one actor
@@ -160,7 +163,7 @@ export function ItemEdge(props: EdgeProps) {
   // The label (edgeLabel.ts, the same rule as the snapshot): smaller than card text, never on a card — along the
   // runs, then beside the line, wrapped / cut with … (full text in the tooltip), else only a dot that shows it on
   // hover or selection. `data.label: { at, short }` steers it.
-  const labelText = typeof label === 'string' ? label : ''
+  const labelText = text
   const font = ds && own?.role !== 'annotation-link' ? EDGE_LABEL.dsFont : EDGE_LABEL.font
   const ctl = labelControl(own?.data)
   const auto = useMemo(
@@ -309,7 +312,7 @@ export function ItemEdge(props: EdgeProps) {
               }}
             >
               {tag && !editing ? <span className={`wire-tag ${pendingKind}`}>{tag}</span> : null}
-              <EditableText text={editing ? text : shown} editing={editing} onCommit={(t) => edit.commitLabel(id, t.trim())} onCancel={edit.cancelEdit} placeholder="Label" />
+              <EditableText text={editing ? raw : shown} parts={linkLines(raw, shown.split('\n'))} editing={editing} onCommit={(t) => edit.commitLabel(id, t.trim())} onCancel={edit.cancelEdit} placeholder="Label" />
             </div>
           ) : (
             <div

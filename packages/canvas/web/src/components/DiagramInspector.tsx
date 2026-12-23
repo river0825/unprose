@@ -4,6 +4,7 @@
 // the AI, which writes the story-map file — or dismissed.
 import { useMemo, useState } from 'react'
 import type { Board, Item } from '../../../src/model'
+import { shownText } from '../../../src/boardLink'
 import { checkLayout, type LayoutKind } from '../../../src/layoutCheck'
 import { KIND_NAMES, diagramOf, membersOf, type DiagramInfo } from '../diagrams/frame'
 import { grammarRule, neighboursOf, roleInfo, type Finding } from '../diagrams/es'
@@ -28,7 +29,7 @@ import { PlayMockButton } from './PlayBar'
 import { ClickableList, ClickableToggle } from './Clickable'
 import { isHiddenFrame } from '../../../src/hidden'
 
-const nameOf = (it: Item | undefined) => (it?.text ?? it?.id ?? 'missing').split('\n')[0].slice(0, 60)
+const nameOf = (it: Item | undefined) => shownText(it?.text ?? it?.id ?? 'missing').split('\n')[0].slice(0, 60)
 
 function ItemLink({ it, onSelect }: { it: Item | undefined; onSelect: (id: string) => void }) {
   if (!it) return <span className="muted">missing item</span>
@@ -102,13 +103,13 @@ export function DiagramFramePanel({ board, diagram, onSelect, onOpenFile }: { bo
   )
 }
 
-const LAYOUT_TAGS: Record<LayoutKind, string> = { overlap: 'overlap', clipped: 'cut off', group: 'groups overlap', label: 'wire label', 'outside-parent': 'outside', 'off-lane': 'off lane', oversized: 'too big', 'moved-by-layout': 'drawn elsewhere', 'comment-covers': 'comment covers', 'comment-outside': 'comment outside', 'wire-through': 'line through' }
+const LAYOUT_TAGS: Record<LayoutKind, string> = { overlap: 'overlap', clipped: 'cut off', group: 'groups overlap', label: 'wire label', 'outside-parent': 'outside', 'off-lane': 'off lane', oversized: 'too big', 'moved-by-layout': 'drawn elsewhere', 'comment-covers': 'comment covers', 'comment-outside': 'comment outside', 'wire-through': 'line through', 'dead-link': 'broken link' }
 
 /** The layout check (src/layoutCheck.ts): what overlaps, is cut off, sticks out or is far too big in this frame — the same findings agents get. */
 function LayoutFindings({ board, diagramKey, onSelect }: { board: Board; diagramKey: string; onSelect: (id: string) => void }) {
   const report = useMemo(() => {
     try {
-      return checkLayout(board, { frame: diagramKey, limit: 50 })
+      return checkLayout(board, { frame: diagramKey, limit: 50, origins: [location.origin] })
     } catch {
       return undefined
     }
@@ -141,7 +142,7 @@ function LayoutFindings({ board, diagramKey, onSelect }: { board: Board; diagram
           {total > report.findings.length ? <li className="muted">… {total - report.findings.length} more</li> : null}
         </ul>
       ) : (
-        <p className="muted">Nothing overlaps, sticks out or is cut off.</p>
+        <p className="muted">Nothing overlaps, sticks out or is cut off, and every link has a target.</p>
       )}
     </section>
   )

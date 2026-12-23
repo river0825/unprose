@@ -3,6 +3,7 @@
 // (§5); talking about the whole block happens in the Chat tab (§2b).
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import type { Author, Board, Item } from '../../../src/model'
+import { shownText } from '../../../src/boardLink'
 import { anchoredOn, filesOf, yamlRange, type Anchor, type TextSource } from '../inspector/anchor'
 import { copyText } from '../clipboard'
 import { chatsFor } from '../inspector/chat'
@@ -645,7 +646,7 @@ function Chips({ items, inline }: { items: string[]; inline?: boolean }) {
   )
 }
 
-const blockName = (it: Item) => it.text?.split('\n')[0].trim() || it.id
+const blockName = (it: Item) => shownText(it.text ?? '').split('\n')[0].trim() || it.id
 
 function BlockLink({ it, onSelect, note }: { it: Item; onSelect: (id: string) => void; note?: string }) {
   return (

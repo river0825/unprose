@@ -1,6 +1,7 @@
 // "Go to…" — what the palette can jump to, and how a query ranks it. Pure, so the web palette and the
 // tests share it: diagram frames first, then items, matched on their text, key, role and frame title.
 import { diagramFrames, diagramOf, diagramSpecOf, type Board, type Item } from '../model.js'
+import { shownText } from '../boardLink.js'
 
 export interface GotoTarget {
   /** item id to fit and select (a frame item for a diagram) */
@@ -25,7 +26,7 @@ const KIND_NAMES: Record<string, string> = {
   workflow: 'Workflow',
 }
 
-const firstLine = (s: string | undefined) => (s ?? '').split('\n')[0].trim()
+const firstLine = (s: string | undefined) => shownText(s ?? '').split('\n')[0].trim()
 
 /** Everything worth jumping to: diagram frames (title, kind, key), then items that have text. */
 export function gotoTargets(board: Pick<Board, 'kind' | 'items'>): GotoTarget[] {

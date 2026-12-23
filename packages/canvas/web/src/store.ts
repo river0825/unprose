@@ -46,7 +46,8 @@ export interface BoardStore {
   /** Send an empty 'handoff' change so a waiting agent wakes up now. */
   handoff: () => Promise<void>
   setTitle: (title: string) => Promise<void>
-  toast: (text: string, kind?: Toast['kind']) => void
+  /** `ms`: how long it stays; longer for one that has to be read and acted on */
+  toast: (text: string, kind?: Toast['kind'], ms?: number) => void
 }
 
 let toastSeq = 0
@@ -110,10 +111,10 @@ export function useBoard(id: string): BoardStore {
   const redoRef = useRef(redoStack)
   redoRef.current = redoStack
 
-  const toast = useCallback((text: string, kind: Toast['kind'] = 'info') => {
+  const toast = useCallback((text: string, kind: Toast['kind'] = 'info', ms = 3200) => {
     const t = { id: ++toastSeq, text, kind }
     setToasts((ts) => [...ts, t])
-    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== t.id)), 3200)
+    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== t.id)), ms)
   }, [])
 
   const pulseItems = useCallback((ids: string[]) => {

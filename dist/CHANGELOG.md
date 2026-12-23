@@ -6,6 +6,27 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.35.0] — 2026-12-23
+
+### Added
+- **Links in a text lead to other places on the same board**: `[the payment](#order-paid)`, `[the story](#library)` or
+  `[step 2](#library/s2)` in a sticky, a card, a wire's label, an annotation or a comment moves the view there on the same
+  page and selects the target. A **Back to “…”** button, ⌥← and the browser's Back return to where you were; ⌘ / Ctrl
+  click opens a new tab. The short form has no host, so it works on `localhost` and over a tunnel, and in design files
+  (docs/canvas.md "Links in text", [river0825/unprose#14](https://github.com/river0825/unprose/issues/14)).
+- The item's panel lists the links in its text, and the layout check lists links whose target is not on the board
+  (`dead-link`).
+- On a touch screen, a tap on a card of a zoomed-out board (below 60%) selects the card, never a small link in it.
+
+### Changed
+- **A full address of the board you are on** (`?focus=` / `?frame=`) in a text moves the view instead of opening a new tab.
+- **Boxes, the layout check and the snapshot measure a link by its label**, not by the Markdown: a card with a long
+  address is no longer drawn too tall. Positions and sizes a person changed stay as they are.
+- On a phone with the panel open, the agent's *wants to show you* banner is one line, and what was gone to stays clear of it.
+
+### Fixed
+- In Safari a link to an item (`?focus=`) often opened the board with the item in the corner, off screen.
+
 ## [0.34.0] — 2026-12-23
 
 ### Fixed
@@ -1326,7 +1347,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.34.0...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.35.0...HEAD
+[0.35.0]: https://github.com/river0825/unprose/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/river0825/unprose/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/river0825/unprose/compare/v0.32.1...v0.33.0
 [0.32.1]: https://github.com/river0825/unprose/compare/v0.32.0...v0.32.1

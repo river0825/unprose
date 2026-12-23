@@ -2,6 +2,7 @@
 // when the person has dragged, drawn, relabelled or deleted it — the proposal, with
 // "Ask AI to review" (a chat request carrying the proposal) and "Undo".
 import { useState } from 'react'
+import { shownText } from '../../../src/boardLink'
 import type { Board, Item } from '../../../src/model'
 import { MODELS, detailOf, type DiscussModel } from '../inspector/detail'
 import { describePending, eventOf, itemOfNode, nodeIdOf, pendingOf, yamlIntent, type Pending } from '../inspector/pending'
@@ -23,7 +24,7 @@ interface Props {
 
 const nameOf = (board: Board, nodeId: string | undefined) => {
   const it = nodeId ? itemOfNode(board, nodeId) : undefined
-  return { it, name: it?.text?.split('\n')[0].trim() || nodeId || '?' }
+  return { it, name: shownText(it?.text ?? '').split('\n')[0].trim() || nodeId || '?' }
 }
 
 function Block({ board, nodeId, onSelect }: { board: Board; nodeId: string | undefined; onSelect: (id: string) => void }) {

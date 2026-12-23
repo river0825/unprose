@@ -5,6 +5,7 @@
 // Pure and builtin-free: the CLI, the server and the web share it.
 import { z } from 'zod'
 import { wrap } from '../textMetrics.js'
+import { shownText } from '../boardLink.js'
 import { annotationsSchema, slugify, traceSchema, type Trace } from './ids.js'
 import { unknownFields } from './unknownFields.js'
 
@@ -77,7 +78,7 @@ export function uiCalloutSize(text: string): { w: number; h: number } {
   const inner = UI_GUTTER.noteW - c.padLeft - c.padRight - c.border * 2
   // wrapped a little narrower than drawn: the page's font may run wider than the estimate, and a card that grows
   // past its stored height would reach the next one
-  const lines = Math.max(1, wrap(text.trim(), inner - 6, c.font).length)
+  const lines = Math.max(1, wrap(shownText(text).trim(), inner - 6, c.font).length)
   return { w: UI_GUTTER.noteW, h: Math.ceil(lines * c.lineHeight + c.padTop + c.padBottom + c.border * 2) }
 }
 /**

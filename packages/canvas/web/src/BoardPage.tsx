@@ -11,6 +11,7 @@ import {
   ConnectionMode,
   SelectionMode,
   useReactFlow,
+  useStore,
   useStoreApi,
   type Connection,
   type Edge,
@@ -49,6 +50,7 @@ import { api } from './api'
 import { sha1 } from './inspector/diff'
 import { MarkInput, type MarkInputState } from './components/MarkInput'
 import { itemLink } from './itemLink'
+import { shownText } from '../../src/boardLink'
 import { copyText } from './clipboard'
 import { sameWorkObject } from './diagrams/sameObject'
 import { highlightsOf } from '../../src/diagrams/dsHighlights'
@@ -77,6 +79,11 @@ import { applyReplay, replay, replayFrameOf, useReplay } from './flow/replay'
 import { buildReplay } from './diagrams/replay'
 import { reuse, sameEdge, sameNode } from './flow/reuse'
 import { useViewHistory } from './flow/useViewHistory'
+import { useLinkJumps } from './flow/useLinkJumps'
+import { BoardLinkContext } from './flow/Linkified'
+import { MISSING_MS, missingText } from './flow/linkJump'
+import { glide } from './flow/motion'
+import { LinkBack } from './components/LinkBack'
 import { PlayBar } from './components/PlayBar'
 import { applyPlay, clickTargetOf, play, playFrameOf, playScreenOf, usePlay } from './flow/uiPlay'
 import { buildPlay, reconcilePlay } from './diagrams/uiPlay'
@@ -137,6 +144,11 @@ export function BoardPage({ id }: { id: string }) {
   )
 }
 
+/** the row of the Back button above a phone's panel (link-back.css), with its margin (px) */
+const BACK_ROW = 52
+/** below this zoom a finger cannot aim at a link in a text; iOS gives it presses up to 12 px beside it */
+const LINK_ZOOM = 0.6
+
 function BoardInner({ id }: { id: string }) {
   const store = useBoard(id)
   const { board, commit, pulse } = store
@@ -150,11 +162,28 @@ function BoardInner({ id }: { id: string }) {
   const [tool, setTool] = useState<Tool>('select')
   const [panelOpen, setPanelOpen] = useState(() => window.innerWidth > 900)
   const [panelWidth, setPanelWidth] = usePanelWidth()
-  // how much of the board a phone's open panel covers, from the bottom (px); on a wider window the panel is beside it
+  // how much of the board a phone's open panel, or else its open run drawer, covers from the bottom (px); on a wider
+  // window the panel is beside it and the drawer leaves enough
   const slotRef = useRef<HTMLDivElement>(null)
   const openNow = useRef(panelOpen)
   openNow.current = panelOpen
-  const sheet = useCallback(() => (openNow.current && isPhone() ? (slotRef.current?.offsetHeight ?? 0) : 0), [])
+  const sheet = useCallback(() => {
+    if (!isPhone()) return 0
+    const over = openNow.current ? slotRef.current : wrapRef.current?.querySelector<HTMLElement>('.run-drawer.open')
+    return over?.offsetHeight ?? 0
+  }, [])
+  // what is shown keeps clear of all that lies over a phone's board: the panel or drawer, the Back button's row on it
+  // (link-back.css), and the agent's banner, one line high while the panel is open (goto.css)
+  const backShown = useRef(false)
+  const covered = useCallback(() => {
+    const low = sheet()
+    const banner = openNow.current && low ? wrapRef.current?.querySelector<HTMLElement>('.focus-banner') : null
+    return { low: low && backShown.current ? low + BACK_ROW : low, head: banner ? banner.offsetTop + banner.offsetHeight : 0 }
+  }, [sheet])
+  const aroundCovers = useCallback(() => {
+    const { low, head } = covered()
+    return low ? abovePanel(low, head) : undefined
+  }, [covered])
   // a tap on a legend's category asks the panel for its Selected tab
   const [showSelected, setShowSelected] = useState(0)
   // connect notifications (AccessCenter) sit in the canvas area: below the header, left of the open panel
@@ -429,6 +458,8 @@ function BoardInner({ id }: { id: string }) {
 
   // ---- rubber band (flow/bandSelect.ts): a band drawn inside a frame selects the items in it, not the frame; Shift adds
   const rf = useStoreApi()
+  // too small to press a link in a text: a finger means the card (inspector.css .far-out)
+  const farOut = useStore((s) => s.transform[2] < LINK_ZOOM)
   const band = useRef<{ before: string[]; additive: boolean } | null>(null)
   const pointerAt = useRef<{ x: number; y: number } | null>(null)
   const pressed = useRef<{ before: string[]; additive: boolean }>({ before: [], additive: false })
@@ -489,9 +520,9 @@ function BoardInner({ id }: { id: string }) {
     (ids: string[]) => {
       if (!ids.length) return
       views.mark()
-      flow.fitView({ nodes: ids.map((i) => ({ id: i })), padding: sheet() ? abovePanel(sheet()) : 0.4, duration: 300, maxZoom: 1.2 })
+      flow.fitView({ nodes: ids.map((i) => ({ id: i })), padding: aroundCovers() ?? 0.4, duration: glide(300), maxZoom: 1.2 })
     },
-    [flow, sheet, views],
+    [flow, aroundCovers, views],
   )
   // the panel opened on a phone: what is selected is moved out from under it, at the zoom it had
   const openPanel = useCallback(
@@ -534,12 +565,17 @@ function BoardInner({ id }: { id: string }) {
     (ids: string[]) => {
       if (!board) return ids
       const t = drawnTargets(board, ids)
-      if (t.hiddenIn.length) store.toast(hiddenToast(t.hiddenIn))
+      if (t.hiddenIn.length) store.toast(hiddenToast(t.hiddenIn), 'info', MISSING_MS)
       return t.ids
     },
     [board, store],
   )
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const flash = useCallback((ids: string[]) => {
+    setFlashIds(ids)
+    if (flashTimer.current) clearTimeout(flashTimer.current)
+    flashTimer.current = setTimeout(() => setFlashIds([]), 1600)
+  }, [])
   const reveal = useCallback(
     (asked: string[]) => {
       if (!board) return
@@ -547,11 +583,9 @@ function BoardInner({ id }: { id: string }) {
       // a wire is shown by its two ends; a block by itself
       const nodesOf = ids.flatMap((i) => (board.items[i]?.type === 'arrow' ? [board.items[i].from, board.items[i].to].filter((x): x is string => !!x) : [i]))
       locate(nodesOf)
-      setFlashIds(ids)
-      if (flashTimer.current) clearTimeout(flashTimer.current)
-      flashTimer.current = setTimeout(() => setFlashIds([]), 1600)
+      flash(ids)
     },
-    [board, locate, throughHidden],
+    [board, flash, locate, throughHidden],
   )
 
   // Option+click (or the menu's "Click → …") on a UI mock element a click leads from, outside Play: do that click — the view
@@ -588,9 +622,9 @@ function BoardInner({ id }: { id: string }) {
         return
       }
       select(known)
-      flow.fitView({ nodes: known.map((i) => ({ id: i })), padding: sheet() ? abovePanel(sheet()) : 0.2, duration: 350, maxZoom: 1.2 })
+      flow.fitView({ nodes: known.map((i) => ({ id: i })), padding: aroundCovers() ?? 0.2, duration: glide(350), maxZoom: 1.2 })
     },
-    [board, fitAll, flow, select, sheet, views, throughHidden],
+    [board, fitAll, flow, select, aroundCovers, views, throughHidden],
   )
   const goToRequest = useCallback(
     (r: FocusRequest) => {
@@ -847,17 +881,49 @@ function BoardInner({ id }: { id: string }) {
       const r = wrapRef.current?.getBoundingClientRect()
       if (!r) return
       const [a, b] = [flow.flowToScreenPosition({ x: c.x, y: c.y }), flow.flowToScreenPosition({ x: c.x + c.w, y: c.y + c.h })]
-      if (!o.center && a.x >= r.left && a.y >= r.top && b.x <= r.right && b.y <= r.bottom) return
+      if (!o.center && a.x >= r.left && a.y >= r.top + covered().head && b.x <= r.right && b.y <= r.bottom - covered().low) return
       views.mark()
-      flow.setCenter(c.x + c.w / 2, c.y + c.h / 2, { zoom: o.center ? Math.max(flow.getZoom(), 0.8) : flow.getZoom(), duration: 300 })
-      if (o.center) {
-        setFlashIds([cardId])
-        if (flashTimer.current) clearTimeout(flashTimer.current)
-        flashTimer.current = setTimeout(() => setFlashIds([]), 1600)
+      const zoom = o.center ? Math.max(flow.getZoom(), 0.8) : flow.getZoom()
+      flow.setCenter(c.x + c.w / 2, c.y + c.h / 2 + (covered().low - covered().head) / 2 / zoom, { zoom, duration: glide(300) })
+      if (o.center) flash([cardId])
+    },
+    [board, annotationsMode, todosMode, expandedNotes, select, flash, flow, covered, views, goTo],
+  )
+  // a link in a text (flow/useLinkJumps.ts): bring its target into view and select it, whatever it is
+  const showItem = useCallback(
+    (it: Item) => {
+      if (!board) return
+      // a story playing on would pull the view away at its next sentence
+      replay.update({ playing: false })
+      backShown.current = true // drawn a moment later
+      const root = it.type === 'comment' ? (threadRoot(board, it.id) ?? it) : it
+      const drawn = drawnTargets(board, [root.id])
+      if (drawn.hiddenIn.length) {
+        goTo([root.id])
+        flash(drawn.ids)
+      } else if (isAnnotation(root) || todoOf(root)) revealCard(root.id, { center: true })
+      else if (root.type === 'comment') {
+        // its thread opens for this viewer, whatever the Comments switch says
+        setExpandedNotes((prev) => new Set(prev).add(root.id))
+        cardWhenDrawn.current = root.id
+        select([root.id])
+        const at = laid?.items[root.id] ?? root
+        const zoom = Math.max(flow.getZoom(), 0.8)
+        flow.setCenter(at.x + at.w / 2, at.y + at.h / 2 + (covered().low - covered().head) / 2 / zoom, { zoom, duration: glide(300) })
+        flash([root.id])
+      } else if (root.type === 'arrow') {
+        locate([root.from, root.to].filter((x): x is string => !!x))
+        select([root.id])
+        flash([root.id])
+      } else {
+        goTo([root.id])
+        flash([root.id])
       }
     },
-    [board, annotationsMode, todosMode, expandedNotes, select, flow, views, goTo],
+    [board, laid, flow, covered, select, flash, locate, goTo, revealCard],
   )
+  const links = useLinkJumps({ board, selectedIds, select, show: showItem, flash, views, toast: store.toast })
+  backShown.current = !!links.back
   const [markInput, setMarkInput] = useState<MarkInputState | null>(null)
   const closeMarkInput = useCallback(() => setMarkInput(null), [])
 
@@ -1295,6 +1361,7 @@ function BoardInner({ id }: { id: string }) {
       if (e.altKey && !mod && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
         e.preventDefault()
         e.stopPropagation()
+        if (links.step(e.key === 'ArrowLeft' ? 'back' : 'forward')) return
         if (!(e.key === 'ArrowLeft' ? views.back() : views.forward())) store.toast(e.key === 'ArrowLeft' ? 'No earlier view' : 'No later view')
         return
       }
@@ -1308,7 +1375,7 @@ function BoardInner({ id }: { id: string }) {
         else if (e.key === 'ArrowDown') nudge(0, step)
         return
       }
-      if (e.key === 'Enter' && !mod && selectedIds.length === 1 && board?.items[selectedIds[0]]) {
+      if (e.key === 'Enter' && !mod && !e.repeat && !target?.closest?.('a.item-link, .link-back') && selectedIds.length === 1 && board?.items[selectedIds[0]]) {
         e.preventDefault()
         e.stopPropagation()
         startEdit(selectedIds[0])
@@ -1351,7 +1418,7 @@ function BoardInner({ id }: { id: string }) {
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [editingId, deleteSelection, addItem, flow, fitAll, nudge, selectedIds, store, duplicate, menu, helpOpen, markInput, board, openMenu, startEdit, copyAsImage, cycleWires, traceView.mode, setTraceView, cycleNotes, cycleAnnotations, cycleTodos, views, locate])
+  }, [editingId, deleteSelection, addItem, flow, fitAll, nudge, selectedIds, store, duplicate, menu, helpOpen, markInput, board, openMenu, startEdit, copyAsImage, cycleWires, traceView.mode, setTraceView, cycleNotes, cycleAnnotations, cycleTodos, views, links, locate])
 
   // React Flow hands these to every node and wire (and writes the tracked ones into its store, waking every
   // subscriber), so a new function on each render re-rendered the whole board: the same functions are given every
@@ -1409,7 +1476,11 @@ function BoardInner({ id }: { id: string }) {
     const frameKey = params.get('frame')
     const it = focus ? board.items[focus] : undefined
     const frame = frameKey ? board.items[`diagram.${frameKey}`] : undefined
-    setTimeout(() => {
+    const missing = it || frame ? undefined : focus || frameKey
+    const arrive = () => {
+      // Safari may not have measured the canvas yet: a view centred in no space puts the item in the corner, off screen
+      if (!rf.getState().width) return void (wrapRef.current && setTimeout(arrive, 30)) // gone: the person left the board
+      if (missing) store.toast(missingText(missing), 'error', MISSING_MS)
       if (frame && !it) {
         goTo([frame.id])
       } else if (it) {
@@ -1428,8 +1499,9 @@ function BoardInner({ id }: { id: string }) {
       } else {
         fitAll()
       }
-    }, 30)
-  }, [board, laid, derived.nodes.length, flow, fitAll, select, goTo])
+    }
+    setTimeout(arrive, 30)
+  }, [board, laid, derived.nodes.length, flow, rf, fitAll, select, goTo])
 
   // double-click on empty paper → sticky at the cursor, in edit mode
   const onWrapDoubleClick = useCallback(
@@ -1484,7 +1556,7 @@ function BoardInner({ id }: { id: string }) {
       />
       <div
         // Annotations: none hides the callout pins of UI mocks too (ui-mock.css), so Copy as image leaves them out as well
-        className={`canvas-wrap notes-${notesMode} annotations-${annotationsMode} todos-${todosMode}${replayView && replayModel?.steps.length ? ' replaying' : ''}`}
+        className={`canvas-wrap notes-${notesMode} annotations-${annotationsMode} todos-${todosMode}${replayView && replayModel?.steps.length ? ' replaying' : ''}${farOut ? ' far-out' : ''}`}
         ref={wrapRef}
         onDoubleClick={onWrapDoubleClick}
         // what a rubber band needs (flow/bandSelect.ts): the selection when the drag began, Shift, and where the pointer is
@@ -1497,6 +1569,7 @@ function BoardInner({ id }: { id: string }) {
         }}
       >
         <EditContext.Provider value={editApi}>
+        <BoardLinkContext.Provider value={links.api}>
         <WireBadgeContext.Provider value={toggleBadge}>
           <ReactFlow
             nodes={viewNodes}
@@ -1568,7 +1641,9 @@ function BoardInner({ id }: { id: string }) {
             <MiniMap pannable zoomable position="bottom-left" nodeColor={miniMapColor} />
           </ReactFlow>
         </WireBadgeContext.Provider>
+        </BoardLinkContext.Provider>
         </EditContext.Provider>
+        <LinkBack jumps={links} />
         {Object.keys(board.items).length === 0 && !draftComment && <EmptyBoardHint />}
         <RunOverlay board={board} />
         <FocusBanner
@@ -1603,6 +1678,7 @@ function BoardInner({ id }: { id: string }) {
         <PanelResizer width={panelWidth} onWidth={setPanelWidth} />
         {/* a panel that fails to draw (a malformed change in the history, river0825/unprose#10) never blanks the board */}
         <ErrorBoundary what="The side panel" resetKey={board.id}>
+          <BoardLinkContext.Provider value={links.api}>
           <SidePanel
             board={board}
             changes={store.changes}
@@ -1661,6 +1737,7 @@ function BoardInner({ id }: { id: string }) {
               }
             }}
           />
+          </BoardLinkContext.Provider>
         </ErrorBoundary>
       </div>
       {menu && menuItem && (
@@ -1711,7 +1788,7 @@ function BoardInner({ id }: { id: string }) {
       {markInput && (markInput.itemId === undefined || board.items[markInput.itemId]) ? (
         <MarkInput
           state={markInput}
-          title={`${markInput.kind === 'annotate' ? 'Annotate' : 'TODO on'} ${markInput.itemId ? `‘${(board.items[markInput.itemId].text ?? board.items[markInput.itemId].label ?? board.items[markInput.itemId].type).split('\n')[0].slice(0, 40)}’` : 'the board'}`}
+          title={`${markInput.kind === 'annotate' ? 'Annotate' : 'TODO on'} ${markInput.itemId ? `‘${shownText(board.items[markInput.itemId].text ?? board.items[markInput.itemId].label ?? board.items[markInput.itemId].type).split('\n')[0].slice(0, 40)}’` : 'the board'}`}
           hint={markInput.kind === 'annotate' && markInput.itemId ? annotateHint(annotateWhere(board, board.items[markInput.itemId])) : 'On the board only; it wakes no agent. Checked off with an answer, the answer goes to the board’s Answered by agent.'}
           onSubmit={(text, ask) => {
             if (markInput.kind === 'annotate' && markInput.itemId) void addAnnotation(markInput.itemId, text)

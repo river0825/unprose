@@ -5,6 +5,7 @@
 // pictogram takes a detour round it (planWires). The label follows edgeLabel.ts. Pure (bundled by the web with layoutCheck).
 import { highlightSeqBox, highlightsOf } from './diagrams/dsHighlights.js'
 import type { Board, Item } from './model.js'
+import { shownText } from './boardLink.js'
 import { measure } from './textMetrics.js'
 import { EDGE_LABEL, isLabelObstacle, labelControl, labelHits, placeEdgeLabel, type LabelBox, type PlacedLabel, type Pt } from './edgeLabel.js'
 
@@ -292,8 +293,8 @@ export function dsVerbAt(s: WireShape): Pt {
   return { x: s.p1.x + ux * t + nx * 13, y: s.p1.y + uy * t + ny * 13 }
 }
 
-/** The text a wire shows: a trace's label shows only while it is selected on the page (never in a snapshot). */
-export const wireText = (it: Item): string => (it.role === 'trace' ? '' : (it.label ?? it.text ?? '').trim())
+/** The text a wire shows (its links as their labels): a trace's label shows only while it is selected on the page (never in a snapshot). */
+export const wireText = (it: Item): string => (it.role === 'trace' ? '' : shownText(it.label ?? it.text ?? '').trim())
 
 /** Every box on the board a label may not cover (positions as given — pass the shown board). */
 export function labelObstacles(b: Pick<Board, 'items'>): Array<LabelBox & { id: string }> {

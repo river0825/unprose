@@ -6,6 +6,7 @@ import type { ItemNode } from '../boardToFlow'
 import { annotationOf, calloutOf, isAnnotationDraft, todoOf, type TodoMark } from '../../../../src/annotations'
 import { CommentBadge, ThreadBody, ThreadReplies } from '../CommentThread'
 import { EditableText } from '../EditableText'
+import { Linkified } from '../Linkified'
 import { useEdit } from '../EditContext'
 import { PlayStoryButton } from '../../components/ReplayBar'
 import { PlayMockButton } from '../../components/PlayBar'
@@ -401,7 +402,7 @@ function CalloutCard({ item, n, pulse, selected }: { item: Item; n: number; puls
     <Shell item={item} pulse={pulse} selected={selected} className={`callout-card ${own ? 'on-board' : ''}`} handles={false} style={{ minHeight: item.h }} onDouble={own ? undefined : () => undefined}>
       <div className="callout" onPointerEnter={() => hover(true)} onPointerLeave={() => hover(false)}>
         <CalloutPin n={n} />
-        {own ? <Text item={item} className="callout-text" placeholder="What is it for?" /> : <p className="callout-text">{item.text}</p>}
+        {own ? <Text item={item} className="callout-text" placeholder="What is it for?" /> : <p className="callout-text"><Linkified text={item.text ?? ''} /></p>}
       </div>
     </Shell>
   )
@@ -426,7 +427,7 @@ function DraftCard({ item, replies, pulse, selected }: { item: Item; replies: It
         <span className="ui-pin draft" role="img" aria-label="Draft annotation">
           <DraftGlyph />
         </span>
-        <p className="callout-text">{item.text}</p>
+        <p className="callout-text"><Linkified text={item.text ?? ''} /></p>
         <p className="draft-status">{status}</p>
       </div>
     </Shell>

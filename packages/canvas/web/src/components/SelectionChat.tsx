@@ -14,6 +14,7 @@ import { AgentStatus, SignLine } from './AgentStatus'
 import '../inspector.css'
 import { StudioHint } from './StudioControl'
 import { EditProposal, editOf, signedBy } from './EditProposal'
+import { shownText } from '../../../src/boardLink'
 import { MentionText, MentionTextarea, isAgentTalk, routeLabel } from './Mention'
 
 interface Props {
@@ -288,4 +289,4 @@ function NewChat({ boardId, asks, about, onSend }: { boardId: string; asks: stri
   )
 }
 
-const oneLine = (s: string | undefined) => (s ?? '').replace(/\s+/g, ' ').trim()
+const oneLine = (s: string | undefined) => shownText(s ?? '').replace(/\s+/g, ' ').trim()

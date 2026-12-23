@@ -11,6 +11,7 @@ import { calloutOf, isAnnotationCard, todoOf } from './annotations.js'
 import { hiddenCountOf, hiddenOf, itemCount } from './hidden.js'
 import { UI_CALLOUT } from './diagrams/uiMock.js'
 import type { Board, ColorToken, Item } from './model.js'
+import { shownText } from './boardLink.js'
 import { shownBoard } from './shown.js'
 import { dsGlyphMarkup, parseDsIcon } from './diagrams/dsIcons.js'
 import { fitText, measure, wrap } from './textMetrics.js'
@@ -549,7 +550,7 @@ function drawDsIcon(c: Ctx, it: Item): string {
   if (c.text && it.text) {
     const font = legend ? 11.5 : 13
     const lh = Math.round(font * 1.25 * 10) / 10
-    const lines = wrap(it.text, bx.w, font)
+    const lines = wrap(shownText(it.text), bx.w, font)
     parts.push(textBlock(lines, { x: bx.x + bx.w / 2, y: top, font, lh, fill: legend ? p.ink2 : p.ink, anchor: 'middle', maxLines: Math.max(1, Math.floor((bx.y + bx.h - top) / lh)) }))
   }
   return parts.join('')
@@ -740,7 +741,7 @@ function drawAnnotation(c: Ctx, it: Item): string {
   const parts = [rect(bx, `fill="${p.paper}" stroke="${p.rule2}" stroke-width="${cc.border}"`, 4), pin(c, bx.x + cc.padLeft / 2 + 1, bx.y + cc.padTop + cc.lineHeight / 2, num)]
   if (c.text) {
     const inner = bx.w - cc.padLeft - cc.padRight
-    const lines = wrap((it.text ?? '').trim(), inner, cc.font)
+    const lines = wrap(shownText(it.text ?? '').trim(), inner, cc.font)
     parts.push(textBlock(lines, { x: bx.x + cc.padLeft, y: bx.y + cc.padTop, font: cc.font, lh: cc.lineHeight, fill: p.ink, maxLines: Math.max(1, Math.floor((bx.h - cc.padTop - cc.padBottom) / cc.lineHeight)) }))
   }
   const t = it.target ? b.items[it.target] : undefined

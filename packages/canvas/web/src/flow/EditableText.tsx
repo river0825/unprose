@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Linkified } from './Linkified'
+import type { TextLink } from '../../../src/boardLink'
 
 interface Props {
   text: string
@@ -8,13 +9,15 @@ interface Props {
   onCancel: () => void
   className?: string
   placeholder?: string
+  /** the text split at its links, when it is already laid out in lines */
+  parts?: Array<string | TextLink>
 }
 
 /**
  * Inline text that turns into a textarea while editing.
  * Enter saves, Shift+Enter newline, ⌘/Ctrl+Enter saves and continues below, Escape cancels.
  */
-export function EditableText({ text, editing, onCommit, onCancel, className, placeholder }: Props) {
+export function EditableText({ text, editing, onCommit, onCancel, className, placeholder, parts }: Props) {
   const [draft, setDraft] = useState(text)
   const ref = useRef<HTMLTextAreaElement>(null)
 
@@ -31,7 +34,7 @@ export function EditableText({ text, editing, onCommit, onCancel, className, pla
   if (!editing) {
     return (
       <div className={`text ${className ?? ''}`}>
-        {text ? <Linkified text={text} /> : <span className="placeholder">{placeholder ?? ''}</span>}
+        {text ? <Linkified text={text} parts={parts} /> : <span className="placeholder">{placeholder ?? ''}</span>}
       </div>
     )
   }

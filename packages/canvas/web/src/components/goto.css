@@ -15,6 +15,13 @@
 .goto-hint { margin: 0; padding: 7px 14px; border-top: 1px solid var(--rule); font-size: 11.5px; color: var(--ink-3); }
 
 .focus-banner { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2600; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: min(720px, calc(100% - 32px)); padding: 8px 12px; background: var(--paper); color: var(--ink); border: 1px solid var(--rule-2); border-left: 3px solid var(--marker, var(--ink)); border-radius: 8px; box-shadow: var(--shadow-lift, 0 8px 24px rgba(0, 0, 0, 0.14)); font-size: 13.5px; }
+/* a phone's open panel leaves little of the board: one line, so what was gone to can be seen */
+@media (max-width: 720px) {
+  .app.panel-open .focus-banner { top: 6px; left: 8px; right: 8px; transform: none; flex-wrap: nowrap; gap: 4px; max-width: none; padding: 0 4px 0 10px; }
+  .app.panel-open .focus-banner .focus-text { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app.panel-open .focus-banner button { flex: none; min-height: 44px; }
+  .app.panel-open .focus-follow { display: none; }
+}
 .focus-text { flex: 1 1 260px; min-width: 0; }
 .focus-note { color: var(--ink-2); }
 .focus-follow { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }

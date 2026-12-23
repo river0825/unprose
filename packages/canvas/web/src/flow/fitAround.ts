@@ -35,5 +35,6 @@ export function fitPadding(content: Box, items: Box[], pane: { w: number; h: num
   return view(best).zoom < usual.zoom * LEAST ? FIT_PADDING : best
 }
 
-/** With a phone's panel over the lower part of the board (`sheet` px high), what is shown goes above it. */
-export const abovePanel = (sheet: number): Padding => ({ top: '16px', right: '16px', bottom: `${Math.round(sheet) + 16}px`, left: '16px' })
+/** With a phone's panel over the lower part of the board (`sheet` px high), what is shown goes above it, and below what
+ *  lies over the top (`head` px). */
+export const abovePanel = (sheet: number, head = 0): Padding => ({ top: `${Math.round(head) + 16}px`, right: '16px', bottom: `${Math.round(sheet) + 16}px`, left: '16px' })

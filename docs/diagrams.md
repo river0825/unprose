@@ -197,6 +197,8 @@ annotations:
     text: From here on the cart cannot change
 ```
 
+- **The text can link** to another place on the board: `[the payment](#<diagram key>/<element id>)`, `[the story](#<diagram key>)`
+  (docs/canvas.md "Links in text"). So can a sentence, a sticky or a label in the file.
 - **`on` names one item of the diagram** — the same ids traces use, or the item's text:
 
   | Kind | `on` |

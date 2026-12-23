@@ -4,13 +4,14 @@
 // › opens it.
 import type { ReactNode } from 'react'
 import type { Board, Item } from '../../../src/model'
+import { shownText } from '../../../src/boardLink'
 import { PanelLink } from '../inspector/panelNav'
 import { KIND_WORDS, linkKind, lineLabel, linksOf, type LinkRow } from '../inspector/links'
 import { REL_NAMES, relOf } from '../diagrams/traces'
 import { diagramOf } from '../diagrams/frame'
 
 const nameOf = (it: Item | undefined) => {
-  const t = it?.text?.split('\n')[0].trim()
+  const t = it?.text && shownText(it.text).split('\n')[0].trim()
   return t || (it ? it.type : 'missing item')
 }
 

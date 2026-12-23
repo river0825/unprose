@@ -2,8 +2,11 @@
 // Pure: the server hands in the board's items and the rendered ones, and gets back what to write.
 import { diagramFrameId, type DiagramSpec, type Item } from '../model.js'
 import { parseTraceRef, TRACE_LABEL, type Trace } from '../diagrams/ids.js'
+import { traceTarget } from '../boardLink.js'
 import { isUiScreen, uiGutterOf } from '../diagrams/uiMock.js'
 import { LANE_HEADER, PAD, arrow, fit, make } from './util.js'
+
+export { traceTarget }
 
 export interface FrameRequest extends DiagramSpec {
   /** Frame title; defaults to the key. */
@@ -69,35 +72,6 @@ export interface UnresolvedTrace {
   item: string
   trace: Trace
   reason: 'bad-ref' | 'not-found'
-}
-
-/** Kanban's legacy card id suffix: the id (or title) with runs of other characters turned into '-'. */
-const legacyCardSuffix = (element: string) => element.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')
-
-/**
- * The item a trace points at. By `data.element` first (the main sticky rather than a repeated
- * person/system occurrence); a domain story's declared work object (drawn once per sentence, each card
- * carrying its sentence's element) is its first card, as for a note or a group on it; for items drawn
- * before a template set `data.element`, by the id convention `<key>.<role>.<element>` (kanban:
- * `<key>.card.<sanitised id or title>`). A ref without an element (`'<key>'`) is the diagram's frame.
- */
-export function traceTarget(pool: Item[], ref: { key: string; element?: string }): Item | undefined {
-  if (!ref.element) return pool.find((i) => i.id === diagramFrameId(ref.key))
-  const inDiagram = pool.filter((i) => i.id.startsWith(`${ref.key}.`))
-  const byElement = inDiagram.filter((i) => i.data?.element === ref.element)
-  const pick = (hits: Item[]) => hits.find((i) => !i.data?.occurrence) ?? hits[0]
-  if (byElement.length) return pick(byElement)
-  const seq = (i: Item) => (typeof i.data?.seq === 'number' ? i.data.seq : Infinity)
-  const byWorkObject = inDiagram.filter((i) => i.data?.workObject === ref.element).sort((a, b) => seq(a) - seq(b))
-  if (byWorkObject.length) return byWorkObject[0]
-  const suffixes = new Set([ref.element, legacyCardSuffix(ref.element)].filter(Boolean))
-  // `<key>.<role>.<element>`: exactly one segment (the role) between the key and the element
-  const byId = inDiagram.filter((i) => {
-    const rest = i.id.slice(ref.key.length + 1)
-    const dot = rest.indexOf('.')
-    return dot > 0 && suffixes.has(rest.slice(dot + 1))
-  })
-  return pick(byId)
 }
 
 /**

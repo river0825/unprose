@@ -5,6 +5,7 @@ import { useMemo, useRef, useState, type KeyboardEvent, type TextareaHTMLAttribu
 import type { Item } from '../../../src/model'
 import { displayName, handleOf, LOCAL_AGENT, sameAgent } from '../../../src/routing'
 import { useBoardSettings } from './BoardAgents'
+import { Linkified } from '../flow/Linkified'
 import './agents.css'
 
 /** The "@query" being typed right before the caret, if any. */
@@ -112,7 +113,7 @@ export function MentionTextarea({ boardId, value, onValue, onKeyDown, ...rest }:
 
 /** A message's text with its @mention shown as a chip. */
 export function MentionText({ text, mention }: { text: string; mention?: string }) {
-  if (!mention) return <>{text}</>
+  if (!mention) return <Linkified text={text} />
   const labels = [displayName(mention), mention, handleOf(mention)].filter((v, i, all) => all.indexOf(v) === i)
   const re = new RegExp(`@(${labels.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}_-])`, 'giu')
   const out: Array<string | { chip: string }> = []
@@ -126,7 +127,7 @@ export function MentionText({ text, mention }: { text: string; mention?: string 
   if (last < text.length) out.push(text.slice(last))
   return (
     <>
-      {out.map((p, i) => (typeof p === 'string' ? p : <span key={i} className="mention-chip">{p.chip}</span>))}
+      {out.map((p, i) => (typeof p === 'string' ? <Linkified key={i} text={p} /> : <span key={i} className="mention-chip">{p.chip}</span>))}
     </>
   )
 }

@@ -5,6 +5,7 @@
 import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Author, Board, Item } from '../../../src/model'
 import { threadOf } from '../flow/boardToFlow'
+import { Linkified } from '../flow/Linkified'
 import { anchoredOn, relocate, quoteOf, type Anchor, type TextSource } from '../inspector/anchor'
 import { MODELS, discussOf, type DiscussModel } from '../inspector/detail'
 import type { DiscussArg } from '../inspector/diff'
@@ -282,7 +283,7 @@ export function Thread({ board, root, onReply }: { board: Board; root: Item; onR
             {who(m.createdBy)} · {timeAgo(m.updatedAt)}
             {m.id === root.id && ask && <span className="insp-tag">asked AI{ask.model ? ` · ${ask.model}` : ''}</span>}
           </div>
-          <div className="tv-msg-text">{m.text}</div>
+          <div className="tv-msg-text"><Linkified text={m.text ?? ''} /></div>
         </div>
       ))}
       <AgentStatus root={root} messages={messages} />

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { getViewportForBounds } from '@xyflow/react'
-import { FIT_PADDING, fitPadding, type Box } from '../web/src/flow/fitAround.js'
+import { abovePanel, FIT_PADDING, fitPadding, type Box } from '../web/src/flow/fitAround.js'
 
 const pane = { w: 1232, h: 756 }
 const cover = { x: 15, y: 591, w: 200, h: 150 }
@@ -36,4 +36,9 @@ test('room is made on the side that leaves the board larger', () => {
   const corner = (w: number, h: number) => fitPadding({ x: 0, y: 0, w, h }, [{ x: 0, y: h - 40, w: 200, h: 40 }], pane, cover, zoom) as { left: string; bottom: string }
   assert.equal(corner(2000, 1100).left, '80px') // wide: above the minimap
   assert.equal(corner(1400, 1000).left, '227px') // less wide: beside it
+})
+
+test('above a phone’s panel: 16 px clear of it, and of what lies over the top', () => {
+  assert.deepEqual(abovePanel(300.4), { top: '16px', right: '16px', bottom: '316px', left: '16px' })
+  assert.equal(abovePanel(300, 52).top, '68px')
 })

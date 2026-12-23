@@ -951,3 +951,23 @@ button.wire-pick { cursor: pointer; font: inherit; }
 /* the frame panel's Layout findings (src/layoutCheck.ts): the kind tag and the suggestion line */
 .dg-sev.layout { color: var(--ink-2); }
 .dg-fix { font-size: 11.5px; }
+/* In a text, a link to something on this board (it moves the view) has a thicker line on a wash; one to nothing is dashed.
+   Colour and spacing stay the text's: it is on stickies of every colour, and its width is measured (src/textMetrics.ts). */
+.item-link.on-board { text-decoration-thickness: 2px; background: var(--link-wash, var(--marker-soft)); border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.item-link.on-board:hover { text-decoration-thickness: 3px; }
+.item-link.missing { text-decoration-style: dashed; }
+/* zoomed out, a finger on a card means the card: iOS hands the press to a link nearby (BoardPage.tsx LINK_ZOOM) */
+@media (pointer: coarse) { .canvas-wrap.far-out .react-flow .item-link { pointer-events: none; } }
+.item-link:focus-visible { outline-color: currentColor; }
+.sticky { --link-wash: color-mix(in srgb, #fff 40%, transparent); }
+.todo-card.done { --link-wash: transparent; }
+
+/* The panel's list of them (flow/Linkified.tsx LinksInText) */
+.text-links ul { list-style: none; margin: 0; padding: 0; }
+.text-link-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; color: var(--marker); text-decoration: none; }
+.text-link-row:hover .text-link-label { text-decoration-thickness: 2px; }
+.text-link-label { text-decoration: underline; text-underline-offset: 2px; }
+.text-link-row > .text-link-label { flex: 0 1 auto; max-width: 70%; }
+.text-link-row > .muted { flex: 1 1 0; text-align: right; }
+.text-link-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 720px) { .text-link-row { min-height: 44px; } }

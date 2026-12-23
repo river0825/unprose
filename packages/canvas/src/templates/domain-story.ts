@@ -27,6 +27,7 @@
 // sentence without a work object is one arrow actor → receiver; its element id rides on that arrow, and
 // traces into it resolve to its actor.
 import { withHints, type Item } from '../model.js'
+import { shownText } from '../boardLink.js'
 import { DS_NOTE_COLORS, DS_NOTE_LABELS, highlightMarks, normalizeDomainStory, readSentence, type DomainStoryContent, type DsModel, type DsSentence } from '../diagrams/domainStory.js'
 import { highlightsOf } from '../diagrams/dsHighlights.js'
 import { measure, sizeToText } from '../textMetrics.js'
@@ -71,7 +72,7 @@ export interface DsGeometry {
 
 /** The free length an activity arrow needs: number circle + verb + air. */
 export function arrowRoom(verb: string | undefined, spacing: DsSpacing = 'normal'): number {
-  return SEQ_ROOM + Math.min(VERB_CAP, verb ? measure(verb, DS_VERB_FONT) : 0) + VERB_AIR[spacing]
+  return SEQ_ROOM + Math.min(VERB_CAP, verb ? measure(shownText(verb), DS_VERB_FONT) : 0) + VERB_AIR[spacing]
 }
 
 /** The grid for a story: its spacing's pitches, widened so the longest verb fits, then the file's explicit gaps. */

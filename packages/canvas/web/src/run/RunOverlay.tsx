@@ -2,7 +2,7 @@
 // on agent cards), plus a drawer with the runs and the live event feed. Nothing
 // here writes to the board — it is a projection of the runtime's event log.
 import { useStore, useViewport } from '@xyflow/react'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Board } from '../../../src/model'
 import { agentBadges, agentItems, currentStep, relTime, statusUrlOf, stepBadges, stepItems, type RunEvent, type StepBadgeKind } from './model'
 import { useRuntime } from './runtime'
@@ -19,6 +19,21 @@ export function RunOverlay({ board }: { board: Board | null }) {
 function Overlay({ board, statusUrl }: { board: Board; statusUrl: string }) {
   const feed = useRuntime(statusUrl)
   const [open, setOpen] = useState(true)
+  // how high the drawer is now, for what sits right above it (components/link-back.css)
+  const drawer = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = drawer.current
+    const wrap = el?.parentElement
+    if (!el || !wrap) return
+    const tell = () => wrap.style.setProperty('--run-h', `${el.offsetHeight}px`)
+    tell()
+    const sizes = new ResizeObserver(tell)
+    sizes.observe(el)
+    return () => {
+      sizes.disconnect()
+      wrap.style.removeProperty('--run-h')
+    }
+  }, [])
   const [tab, setTab] = useState<'runs' | 'events'>('runs')
   const [filterKey, setFilterKey] = useState<string | null>(null)
   const [detail, setDetail] = useState<RunEvent | null>(null)
@@ -74,7 +89,7 @@ function Overlay({ board, statusUrl }: { board: Board; statusUrl: string }) {
         })}
       </div>
 
-      <section className={`run-drawer ${open ? 'open' : ''}`} aria-label="Workflow runs">
+      <section ref={drawer} className={`run-drawer ${open ? 'open' : ''}`} aria-label="Workflow runs">
         <header className="run-head">
           <span className={`dot ${feed.connected ? 'on' : 'off'}`} aria-hidden="true" />
           <span className="run-title">

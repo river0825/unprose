@@ -3,6 +3,7 @@
 // as "Annotate…" and "Add TODO…" in the item's menu.
 import { useMemo, useState } from 'react'
 import type { Board, Item } from '../../../src/model'
+import { shownText } from '../../../src/boardLink'
 import { calloutOf, isAnnotationDraft } from '../../../src/annotations'
 import { annotateHint, annotateWhere, draftHolder, draftStatus } from '../flow/annotationsView'
 import { threadOf } from '../flow/boardToFlow'
@@ -48,7 +49,7 @@ export function ItemMarks({ board, item, actions }: { board: Board; item: Item; 
                 <span className={`ui-pin ${n === undefined ? 'draft' : ''}`} aria-hidden="true">
                   {n ?? <DraftGlyph />}
                 </span>
-                <span className="marks-li-text">{card.text}</span>
+                <span className="marks-li-text">{shownText(card.text ?? '')}</span>
               </button>
               {status ? <p className="marks-li-status muted">{status}</p> : null}
             </li>

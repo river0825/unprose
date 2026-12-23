@@ -5,10 +5,12 @@
 // with a card, domain-story lines (and lines folded by hand) that run through a pictogram or a card, domain-story group outlines that intersect, comments that cover an item or lie outside the diagram
 // frame their target is in. What a hidden frame holds is not drawn, so not checked. Each finding says what to do in
 // plain words. Shared by the server (`GET /api/boards/:id/layout`, MCP `canvas_check_layout`) and the web's frame panel.
+import { deadLinks, shownText } from './boardLink.js'
 import { isAnnotationDraft } from './annotations.js'
 import { hiddenOf, isHiddenFrame } from './hidden.js'
 import { diagramFrameId, diagramOf, type Board, type Item } from './model.js'
 import { shownBoard, shownDifferences } from './shown.js'
+import { threadRoot } from './routing.js'
 import { fitText, measure } from './textMetrics.js'
 import { EDGE_LABEL, labelControl, labelHits, labelLines, labelSize } from './edgeLabel.js'
 import { DS_SEQ, foldsOf, labelObstacles, planWires, runsThrough, seqBox, wireText } from './wireGeometry.js'
@@ -17,7 +19,7 @@ import { isUiScreen, uiGutterOf } from './diagrams/uiMock.js'
 const STICKY_W = 160
 const STICKY_H = 110
 
-export type LayoutKind = 'overlap' | 'clipped' | 'group' | 'label' | 'wire-through' | 'outside-parent' | 'off-lane' | 'oversized' | 'moved-by-layout' | 'comment-covers' | 'comment-outside'
+export type LayoutKind = 'overlap' | 'clipped' | 'group' | 'label' | 'wire-through' | 'outside-parent' | 'off-lane' | 'oversized' | 'moved-by-layout' | 'comment-covers' | 'comment-outside' | 'dead-link'
 
 export interface LayoutFinding {
   /** the item the finding is about */
@@ -56,7 +58,7 @@ export class LayoutError extends Error {
   }
 }
 
-const KINDS: LayoutKind[] = ['clipped', 'overlap', 'group', 'label', 'wire-through', 'off-lane', 'outside-parent', 'oversized', 'moved-by-layout', 'comment-covers', 'comment-outside']
+const KINDS: LayoutKind[] = ['clipped', 'overlap', 'group', 'label', 'wire-through', 'off-lane', 'outside-parent', 'oversized', 'moved-by-layout', 'comment-covers', 'comment-outside', 'dead-link']
 
 /** Overlaps smaller than this (in both directions) are hairline touches, not overlaps. */
 const OVERLAP_TOL = 6
@@ -90,7 +92,7 @@ const short = (s: string | undefined, n = 40) => {
   return t.length > n ? t.slice(0, n - 1) + '…' : t
 }
 const nameOf = (it: Item) => {
-  const t = short(it.text)
+  const t = short(shownText(it.text ?? ''))
   return t ? `${it.role ?? it.type} "${t}"` : `${it.role ?? it.type}`
 }
 const r = Math.round
@@ -115,7 +117,7 @@ function inside(board: Board, it: Item, root: string): boolean {
   return false
 }
 
-export function checkLayout(board: Board, opts: { frame?: string; limit?: number } = {}): LayoutReport {
+export function checkLayout(board: Board, opts: { frame?: string; limit?: number; origins?: string[] } = {}): LayoutReport {
   const { root, key } = scopeOf(board, opts.frame)
   const shown = shownBoard(board)
   const all = Object.values(shown.items).filter((it) => it.type !== 'arrow' && it.type !== 'comment')
@@ -378,7 +380,7 @@ export function checkLayout(board: Board, opts: { frame?: string; limit?: number
     const info = t ? diagramOf(board, board.items[t.id] ?? t) : diagramOf(board, board.items[c.id] ?? c)
     const screen = t ? uiScreenOf(t) : undefined
     const gutter = screen ? uiGutterOf(screen) : undefined
-    const label = `comment "${short(c.text, 32)}"${t ? ` on ${nameOf(t)}` : ''}`
+    const label = `comment "${short(shownText(c.text ?? ''), 32)}"${t ? ` on ${nameOf(t)}` : ''}`
     const into = gutter && screen && t ? `move it into the gutter right of ${nameOf(screen)} (x ${r(gutter.x)}, y ${r(Math.max(t.y, gutter.y))}) — notes and threads live beside a screen, never on it` : t ? `move it beside ${nameOf(t)} onto free paper, or add it without x/y so the canvas places it` : 'move it onto free paper'
     const push = (f: Omit<LayoutFinding, 'id' | 'frame' | 'severity'>) => found.push({ id: c.id, ...f, severity: 'info', ...(info?.key ? { frame: info.key } : {}) })
     const covered = coverable
@@ -400,7 +402,7 @@ export function checkLayout(board: Board, opts: { frame?: string; limit?: number
       .map((o) => ({ o, ox: Math.min(c.x + c.w, o.x + o.w) - Math.max(c.x, o.x), oy: Math.min(c.y + c.h, o.y + o.h) - Math.max(c.y, o.y) }))
       .filter((s) => s.ox > OVERLAP_TOL && s.oy > OVERLAP_TOL)
     if (stacked.length) {
-      const names = stacked.slice(0, 3).map((s) => `comment "${short(s.o.text, 24)}"`).join(', ')
+      const names = stacked.slice(0, 3).map((s) => `comment "${short(shownText(s.o.text ?? ''), 24)}"`).join(', ')
       const more = stacked.length > 3 ? ` and ${stacked.length - 3} more` : ''
       push({
         kind: 'comment-covers',
@@ -424,6 +426,23 @@ export function checkLayout(board: Board, opts: { frame?: string; limit?: number
       message: `${label} is outside its frame ${nameOf(f)}: ${sides.join(', ')}`,
       suggestion: gutter ? `${into}, or grow the frame to hold the gutter` : `move it inside the frame beside ${nameOf(t)} (x ${r(nx)}, y ${r(ny)}), or grow the frame`,
       others: [f.id, t.id],
+    })
+  }
+
+  // ---- links in text to a place this board does not have ----
+  // a frame's or lane's title and a UI mock's words are drawn as written: no links there
+  for (const it of Object.values(shown.items)) {
+    if (it.type === 'frame' || it.type === 'lane' || it.type === 'ui' || it.type === 'wireframe') continue
+    const about = it.type === 'comment' ? board.items[threadRoot(board, it).target ?? ''] : undefined
+    const within = [it.id, it.from, it.to, about?.id].some((id) => !!id && (inScope.has(id) || (!!root && !!board.items[id] && inside(board, board.items[id], root))))
+    if (root && !within) continue
+    const text = it.type === 'arrow' ? (it.label ?? it.text) : it.text
+    const dead = [...new Map(deadLinks(board, text ?? '', opts.origins).map((l) => [l.href, l])).values()]
+    if (!dead.length) continue
+    add(it, {
+      kind: 'dead-link',
+      message: `${nameOf(it)} links to ${dead.map((l) => `"${short(l.label, 32)}" (${l.href})`).join(', ')}, not on this board`,
+      suggestion: 'point it at an item id, a diagram key, or <diagram key>/<element id> (canvas_read_board lists them), or take the link out',
     })
   }
 

@@ -266,7 +266,8 @@ text likely cut off (the same text metrics), items outside their parent or off t
 their siblings or far larger than the template sticky (160×110), wire labels that do not fit beside their wire (cut
 with …, or only a dot — [Wires → Wire labels](#wires)), labels and domain-story number circles that sit on each
 other or on a pictogram, a line that runs through a pictogram or card (kind `wire-through`: a domain-story line no
-detour clears, or any line folded through one by hand), domain-story group outlines that intersect (kind `group`), items drawn elsewhere than
+detour clears, or any line folded through one by hand), domain-story group outlines that intersect (kind `group`), links in a text to a
+place this board does not have (kind `dead-link`, one finding per item, naming each — [Links in text](#links-in-text)), items drawn elsewhere than
 stored (a kanban card's x / y are not where it shows — its stored y only orders the column), and comments: one whose box covers an item
 (kind `comment-covers` — a frame or lane is the paper a comment sits on, a UI-mock screen is the product; the fix names the screen's
 gutter, docs/diagrams.md §6c; also a card lying on another card — a stale note stacked on live ones —, told once per pair on the
@@ -1485,6 +1486,35 @@ back, the title (tap to rename), *Answered by*, **⋯** and **Panel**. **⋯** h
 and *Docs*, and a blue dot while an agent is watching. A suggested responder, or one that is away, has a row of its own
 below. One tap selects an element. With the panel open, *Fit view* and links in the panel show things above it, and what is
 selected takes the whole panel, as does *Chat*: the board's context, file handovers and TODOs are on the other tabs.
+
+### Links in text
+
+A text can link to another place on the same board: a sticky, a card, a wire's label, an annotation, a comment.
+Pressing the link moves the view on the same page and selects the target, as Go to… does.
+
+| Write | Leads to |
+|---|---|
+| `[Payment](#order-paid)` | the item with that id |
+| `[the story](#library)` | the diagram frame with that key |
+| `[step 2](#library/s2)` | an element of a diagram, `<diagram key>/<element id>` — the form `traces` use, so it survives a redraw |
+| `[Payment](http://…/b/<this board>?focus=order-paid)` | the same, from *Copy link*; `?frame=<key>` too |
+
+- **Use the short form in design files and in what agents write:** it has no host, so it works on `localhost` and over
+  a tunnel alike. A full address counts as this board when it has the address the page is open on (`localhost` and
+  `127.0.0.1` are the same).
+- **Coming back:** a **Back to “…”** button at the bottom left stays until it is used. It, **⌥←** and the browser's own
+  Back are one step: the view and the selection as they were. A link followed from there adds another step.
+- **⌘ / Ctrl click** opens the target in a new tab. Links to other boards and other sites open a new tab, as before.
+- **A target that is not there** has a dashed underline; pressing it says so and moves nothing. The layout check lists
+  it (`dead-link`). A target inside a hidden frame goes to the collapsed frame, as every other way of going there does.
+- **Selected** lists the links of the item's text under *Links in the text*: for a text too small to press. On a touch screen a
+  board below 60% zoom leaves the links in its cards alone, web addresses too: a tap there selects the card.
+- What becomes a link: `http(s)://` and `mailto:` addresses, bare or as `[label](address)`, and `[label](#place)`. Never
+  `javascript:` or `data:`. A bare `#name` stays text, and so does `list[0](#1)`, where a word stands right before the
+  bracket.
+- **Boxes are measured by the label**, not by the Markdown: a long address does not make a card taller, and the
+  snapshot and the layout check read the label too.
+- *Not (yet):* links in a frame's title, the short form to another board, a design file's lint of its links.
 
 ## Updating
 

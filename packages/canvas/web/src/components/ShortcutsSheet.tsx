@@ -54,7 +54,7 @@ const GROUPS: Array<{ title: string; rows: Array<[string, string]> }> = [
       [`${MOD} Shift Z`, 'Redo'],
       ['1', 'Fit the whole board'],
       ['2', 'Bring the view to the selection (after a panel link moved it away)'],
-      ['⌥ ← / ⌥ →', 'Back to where the view was before a jump (a panel link, a locate, ⌘K, a focus) / forward again'],
+      ['⌥ ← / ⌥ →', 'Back to where the view was before a jump (a link in a text, a panel link, a locate, ⌘K, a focus) / forward again'],
       ['W', 'Lines inside diagrams: all → selected only → none (also in the settings in the bottom-right corner)'],
       ['Shift+W', 'Traces between diagrams: all → faded → bundled → selected only → none'],
       ['Shift+N', 'Comments: all → folded into markers → none (a proposal that was applied folds into a ✓ by itself; click it to read)'],

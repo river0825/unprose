@@ -7278,7 +7278,7 @@ var require_public_api = __commonJS({
       }
       return doc;
     }
-    function parse5(src, reviver, options) {
+    function parse6(src, reviver, options) {
       let _reviver = void 0;
       if (typeof reviver === "function") {
         _reviver = reviver;
@@ -7319,7 +7319,7 @@ var require_public_api = __commonJS({
         return value.toString(options);
       return new Document.Document(value, _replacer, options).toString(options);
     }
-    exports.parse = parse5;
+    exports.parse = parse6;
     exports.parseAllDocuments = parseAllDocuments;
     exports.parseDocument = parseDocument;
     exports.stringify = stringify2;
@@ -12162,9 +12162,9 @@ var require_utils = __commonJS({
           const hex3 = input2.slice(i + 1, i + 3);
           if (isHexPair(hex3)) {
             const normalizedHex = hex3.toUpperCase();
-            const decoded = String.fromCharCode(parseInt(normalizedHex, 16));
-            if (decodeUnreserved && isUnreserved(decoded)) {
-              output2 += decoded;
+            const decoded2 = String.fromCharCode(parseInt(normalizedHex, 16));
+            if (decodeUnreserved && isUnreserved(decoded2)) {
+              output2 += decoded2;
             } else {
               output2 += "%" + normalizedHex;
             }
@@ -12184,9 +12184,9 @@ var require_utils = __commonJS({
           const hex3 = input2.slice(i + 1, i + 3);
           if (isHexPair(hex3)) {
             const normalizedHex = hex3.toUpperCase();
-            const decoded = String.fromCharCode(parseInt(normalizedHex, 16));
-            if (decoded !== "." && isUnreserved(decoded)) {
-              output2 += decoded;
+            const decoded2 = String.fromCharCode(parseInt(normalizedHex, 16));
+            if (decoded2 !== "." && isUnreserved(decoded2)) {
+              output2 += decoded2;
             } else {
               output2 += "%" + normalizedHex;
             }
@@ -12311,9 +12311,9 @@ var require_utils = __commonJS({
           const hex3 = input2.slice(i + 1, i + 3);
           if (isHexPair(hex3)) {
             const normalizedHex = hex3.toUpperCase();
-            const decoded = String.fromCharCode(parseInt(normalizedHex, 16));
-            if (isUnreserved(decoded)) {
-              output2 += decoded;
+            const decoded2 = String.fromCharCode(parseInt(normalizedHex, 16));
+            if (isUnreserved(decoded2)) {
+              output2 += decoded2;
             } else {
               output2 += "%" + normalizedHex;
             }
@@ -12644,7 +12644,7 @@ var require_fast_uri = __commonJS({
         normalizeString(uri, options);
       } else if (typeof uri === "object") {
         uri = /** @type {T} */
-        parse5(serialize(uri, options), options);
+        parse6(serialize(uri, options), options);
       }
       return uri;
     }
@@ -12684,8 +12684,8 @@ var require_fast_uri = __commonJS({
     function resolveComponent(base, relative, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
-        base = parse5(serialize(base, options), options);
-        relative = parse5(serialize(relative, options), options);
+        base = parse6(serialize(base, options), options);
+        relative = parse6(serialize(relative, options), options);
       }
       options = options || {};
       if (!options.tolerant && relative.scheme) {
@@ -12984,7 +12984,7 @@ var require_fast_uri = __commonJS({
       }
       return { parsed, malformedAuthorityOrPort, malformedPercentEncoding, malformedSchemeSpecific, malformedHost, malformedScheme };
     }
-    function parse5(uri, opts) {
+    function parse6(uri, opts) {
       return parseWithStatus(uri, opts).parsed;
     }
     function normalizeString(uri, opts) {
@@ -13021,7 +13021,7 @@ var require_fast_uri = __commonJS({
       resolveComponent,
       equal,
       serialize,
-      parse: parse5
+      parse: parse6
     };
     module.exports = fastUri;
     module.exports.default = fastUri;
@@ -28135,7 +28135,7 @@ var init_BetaToolRunner = __esm({
           }
           let definition = change.tool;
           if ("run" in change.tool) {
-            const { run, parse: parse5, close, ...rest } = change.tool;
+            const { run, parse: parse6, close, ...rest } = change.tool;
             definition = rest;
           }
           content.push({ type: "tool_addition", tool: { type: "tool_definition", definition } });
@@ -36206,8 +36206,8 @@ function canvasCards(opts = {}) {
     }
     return (await req("GET", `/api/boards/${encodeURIComponent(ref2)}`)).board;
   }
-  async function upsertCards(boardRef, cards, column = "Backlog") {
-    const board = await resolveBoard2(boardRef);
+  async function upsertCards(boardRef2, cards, column = "Backlog") {
+    const board = await resolveBoard2(boardRef2);
     if (board.kind !== "kanban")
       throw new Error(`board "${board.title}" is a ${board.kind} board, not a kanban`);
     const result = { created: [], updated: [], board: board.id, url: `${base}/b/${board.id}` };
@@ -36555,7 +36555,7 @@ function userAgent(component) {
 var VERSION2;
 var init_version2 = __esm({
   "packages/canvas/dist/version.js"() {
-    VERSION2 = "0.34.0";
+    VERSION2 = "0.35.0";
   }
 });
 
@@ -38128,18 +38128,18 @@ var init_parse2 = __esm({
       return result.issues.length === 0;
     };
     _encode = (_Err) => {
-      const parse5 = _parse(_Err);
+      const parse6 = _parse(_Err);
       const fn = (schema, value, _ctx, _params) => {
         const ctx = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
-        return parse5(schema, value, ctx, finalizeParams(fn, _params));
+        return parse6(schema, value, ctx, finalizeParams(fn, _params));
       };
       return fn;
     };
     encode2 = /* @__PURE__ */ _encode($ZodRealError);
     _decode = (_Err) => {
-      const parse5 = _parse(_Err);
+      const parse6 = _parse(_Err);
       const fn = (schema, value, _ctx, _params) => {
-        return parse5(schema, value, _ctx, finalizeParams(fn, _params));
+        return parse6(schema, value, _ctx, finalizeParams(fn, _params));
       };
       return fn;
     };
@@ -58497,6 +58497,121 @@ var init_user_journey = __esm({
   }
 });
 
+// packages/canvas/dist/boardLink.js
+function linkParts(text3) {
+  const out = [];
+  let last = 0;
+  for (const m2 of text3.matchAll(LINK)) {
+    const at3 = m2.index ?? 0;
+    if (m2[2]?.startsWith("#") && /[A-Za-z0-9_\])]/.test(text3[at3 - 1] ?? ""))
+      continue;
+    if (at3 > last)
+      out.push(text3.slice(last, at3));
+    out.push(m2[2] ? { label: m2[1], href: m2[2] } : { label: m2[3], href: m2[3] });
+    last = at3 + m2[0].length;
+  }
+  if (last < text3.length)
+    out.push(text3.slice(last));
+  return out;
+}
+function shownText(text3) {
+  if (!text3.includes("]("))
+    return text3;
+  return linkParts(text3).map((p) => typeof p === "string" ? p : p.label).join("");
+}
+function sameCanvas(url2, origins) {
+  return origins.some((origin) => {
+    if (url2.origin === origin)
+      return true;
+    const here = parse5(origin);
+    return !!here && isLoopback(url2.hostname) && isLoopback(here.hostname) && url2.port === here.port;
+  });
+}
+function boardRef(href, board, origins = []) {
+  if (href.startsWith("#"))
+    return { ref: decoded(href.slice(1)) };
+  if (!/^https?:/i.test(href))
+    return void 0;
+  const url2 = parse5(href);
+  if (!url2 || !sameCanvas(url2, origins))
+    return void 0;
+  const m2 = /^\/b\/([^/]+)\/?$/.exec(url2.pathname);
+  if (!m2 || decoded(m2[1]) !== board.id)
+    return void 0;
+  const focus = url2.searchParams.get("focus");
+  if (focus)
+    return { focus };
+  const frame = url2.searchParams.get("frame");
+  return frame ? { frame } : void 0;
+}
+function boardRefTarget(board, at3) {
+  const item = (id) => Object.hasOwn(board.items, id) ? board.items[id] : void 0;
+  if ("focus" in at3)
+    return item(at3.focus);
+  if ("frame" in at3)
+    return item(diagramFrameId(at3.frame));
+  const own2 = item(at3.ref) ?? item(diagramFrameId(at3.ref));
+  if (own2)
+    return own2;
+  const slash = at3.ref.indexOf("/");
+  if (slash <= 0 || slash === at3.ref.length - 1)
+    return void 0;
+  const ref2 = { key: at3.ref.slice(0, slash), element: at3.ref.slice(slash + 1) };
+  const all = Object.values(board.items);
+  return traceTarget(all.filter((i) => i.type !== "arrow" && i.type !== "comment"), ref2) ?? traceTarget(all.filter((i) => i.type === "arrow"), ref2) ?? traceTarget(all.filter((i) => i.type === "comment"), ref2);
+}
+function deadLinks(board, text3, origins) {
+  return linkParts(text3).filter((p) => {
+    if (typeof p === "string")
+      return false;
+    const at3 = boardRef(p.href, board, origins);
+    return !!at3 && !boardRefTarget(board, at3);
+  });
+}
+function traceTarget(pool, ref2) {
+  if (!ref2.element)
+    return pool.find((i) => i.id === diagramFrameId(ref2.key));
+  const inDiagram = pool.filter((i) => i.id.startsWith(`${ref2.key}.`));
+  const byElement = inDiagram.filter((i) => i.data?.element === ref2.element);
+  const pick2 = (hits) => hits.find((i) => !i.data?.occurrence) ?? hits[0];
+  if (byElement.length)
+    return pick2(byElement);
+  const seq = (i) => typeof i.data?.seq === "number" ? i.data.seq : Infinity;
+  const byWorkObject = inDiagram.filter((i) => i.data?.workObject === ref2.element).sort((a, b2) => seq(a) - seq(b2));
+  if (byWorkObject.length)
+    return byWorkObject[0];
+  const suffixes = new Set([ref2.element, legacyCardSuffix(ref2.element)].filter(Boolean));
+  const byId = inDiagram.filter((i) => {
+    const rest = i.id.slice(ref2.key.length + 1);
+    const dot = rest.indexOf(".");
+    return dot > 0 && suffixes.has(rest.slice(dot + 1));
+  });
+  return pick2(byId);
+}
+var LINK, decoded, parse5, isLoopback, legacyCardSuffix;
+var init_boardLink = __esm({
+  "packages/canvas/dist/boardLink.js"() {
+    init_model();
+    LINK = /\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+|#[\p{L}\p{N}_][^\s()]*)\)|((?:https?:\/\/|mailto:)[^\s<>"'`\u0080-\uffff]+[^\s<>"'`.,;:!?)\]}\u0080-\uffff])/gu;
+    decoded = (s) => {
+      try {
+        return decodeURIComponent(s);
+      } catch {
+        return s;
+      }
+    };
+    parse5 = (s) => {
+      try {
+        return new URL(s);
+      } catch {
+        return void 0;
+      }
+    };
+    isLoopback = (host) => host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+    legacyCardSuffix = (element) => element.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+});
+
 // packages/canvas/dist/textMetrics.js
 function defaultFont(it) {
   if (it.type === "text")
@@ -58595,7 +58710,7 @@ function fitText(it) {
   const box = textBoxOf(it);
   const innerW = Math.max(1, it.w - box.padLeft - box.padRight);
   const text3 = it.text ?? "";
-  const lines = box.nowrap ? [text3.split("\n")[0] ?? ""] : wrap(text3, innerW, box.font, box.weight);
+  const lines = box.nowrap ? [text3.split("\n")[0] ?? ""] : wrap(shownText(text3), innerW, box.font, box.weight);
   const innerH = Math.max(0, it.h - box.padTop - box.padBottom);
   const glyph = (box.lineHeight - box.font) / 2 + 0.6 * box.font;
   const fits = innerH + 0.5 < glyph ? 0 : Math.floor((innerH + 0.5 - glyph) / box.lineHeight) + 1;
@@ -58606,7 +58721,7 @@ function fitText(it) {
 function sizeToText(it, text3, o) {
   const box = textBoxOf(it);
   const padX = box.padLeft + box.padRight;
-  const longest = Math.max(0, ...text3.replace(/\r\n/g, "\n").split("\n").map((l) => measure(l, box.font, box.weight)));
+  const longest = Math.max(0, ...shownText(text3).replace(/\r\n/g, "\n").split("\n").map((l) => measure(l, box.font, box.weight)));
   const w2 = Math.ceil(Math.min(o.maxW, Math.max(o.minW, longest + padX + 6)));
   const { needH } = fitText({ ...it, w: w2, h: 0, text: text3 });
   return { w: w2, h: Math.max(o.minH ?? 0, needH + 4) };
@@ -58614,6 +58729,7 @@ function sizeToText(it, text3, o) {
 var fontOf, WIDE;
 var init_textMetrics = __esm({
   "packages/canvas/dist/textMetrics.js"() {
+    init_boardLink();
     fontOf = (it) => it.fontSize ?? defaultFont(it);
     WIDE = /[ᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꀀ-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]|[\u{1f300}-\u{1faff}]/u;
   }
@@ -58682,7 +58798,7 @@ function uiGutterOf(screen) {
 function uiCalloutSize(text3) {
   const c2 = UI_CALLOUT;
   const inner = UI_GUTTER.noteW - c2.padLeft - c2.padRight - c2.border * 2;
-  const lines = Math.max(1, wrap(text3.trim(), inner - 6, c2.font).length);
+  const lines = Math.max(1, wrap(shownText(text3).trim(), inner - 6, c2.font).length);
   return { w: UI_GUTTER.noteW, h: Math.ceil(lines * c2.lineHeight + c2.padTop + c2.padBottom + c2.border * 2) };
 }
 function itemsOf(items, active) {
@@ -59187,6 +59303,7 @@ var init_uiMock = __esm({
   "packages/canvas/dist/diagrams/uiMock.js"() {
     init_zod();
     init_textMetrics();
+    init_boardLink();
     init_ids2();
     init_unknownFields();
     UI_LAYOUT = ["stack", "row", "grid"];
@@ -59917,7 +60034,7 @@ var init_workflow = __esm({
 
 // packages/canvas/dist/templates/kanban.js
 function cardHeight(card) {
-  const lines = Math.max(1, Math.ceil(card.title.length / 26));
+  const lines = Math.max(1, Math.ceil(shownText(card.title).length / 26));
   const meta3 = (card.labels?.length ?? 0) > 0 || card.size || card.assignee ? 24 : 0;
   return Math.max(96, 16 + lines * 18 + 16 + meta3);
 }
@@ -59966,6 +60083,7 @@ var CARD_SIZES, kanbanSchema, COLUMN_W, CARD_W2, CARD_GAP, COLUMN_PAD, COLUMN_HE
 var init_kanban = __esm({
   "packages/canvas/dist/templates/kanban.js"() {
     init_zod();
+    init_boardLink();
     init_util2();
     init_ids2();
     CARD_SIZES = ["XS", "S", "M", "L", "XL"];
@@ -60663,7 +60781,7 @@ var init_edgeLabel = __esm({
 
 // packages/canvas/dist/templates/domain-story.js
 function arrowRoom(verb, spacing = "normal") {
-  return SEQ_ROOM + Math.min(VERB_CAP, verb ? measure(verb, DS_VERB_FONT) : 0) + VERB_AIR[spacing];
+  return SEQ_ROOM + Math.min(VERB_CAP, verb ? measure(shownText(verb), DS_VERB_FONT) : 0) + VERB_AIR[spacing];
 }
 function dsGeometry(m2) {
   const spacing = m2.layout?.spacing ?? "normal";
@@ -61178,6 +61296,7 @@ var ICON_W, ICON_H, BASE, DS_SPACING, DS_VERB_FONT, SEQ_ROOM, VERB_AIR, VERB_CAP
 var init_domain_story = __esm({
   "packages/canvas/dist/templates/domain-story.js"() {
     init_model();
+    init_boardLink();
     init_domainStory();
     init_dsHighlights();
     init_textMetrics();
@@ -61409,6 +61528,7 @@ var init_frame = __esm({
   "packages/canvas/dist/templates/frame.js"() {
     init_model();
     init_ids2();
+    init_boardLink();
     init_uiMock();
     init_util2();
   }
@@ -62106,6 +62226,7 @@ var SIDES, n, THROUGH_PAD, CLEAR_PAD, DETOUR_GAP, CROSS_COST, len, samePt2, orie
 var init_wireGeometry = __esm({
   "packages/canvas/dist/wireGeometry.js"() {
     init_dsHighlights();
+    init_boardLink();
     init_textMetrics();
     init_edgeLabel();
     SIDES = /* @__PURE__ */ new Set(["top", "right", "bottom", "left"]);
@@ -62125,7 +62246,7 @@ var init_wireGeometry = __esm({
       { x: b2.x - g2, y: b2.y + b2.h + g2 }
     ];
     DS_SEQ = 22;
-    wireText = (it) => it.role === "trace" ? "" : (it.label ?? it.text ?? "").trim();
+    wireText = (it) => it.role === "trace" ? "" : shownText(it.label ?? it.text ?? "").trim();
     seqBox = (p) => ({ x: p.x - DS_SEQ / 2, y: p.y - DS_SEQ / 2, w: DS_SEQ, h: DS_SEQ });
   }
 });
@@ -62395,7 +62516,7 @@ function checkLayout(board, opts = {}) {
     const info = t ? diagramOf3(board, board.items[t.id] ?? t) : diagramOf3(board, board.items[c2.id] ?? c2);
     const screen = t ? uiScreenOf(t) : void 0;
     const gutter = screen ? uiGutterOf(screen) : void 0;
-    const label2 = `comment "${short(c2.text, 32)}"${t ? ` on ${nameOf2(t)}` : ""}`;
+    const label2 = `comment "${short(shownText(c2.text ?? ""), 32)}"${t ? ` on ${nameOf2(t)}` : ""}`;
     const into = gutter && screen && t ? `move it into the gutter right of ${nameOf2(screen)} (x ${r(gutter.x)}, y ${r(Math.max(t.y, gutter.y))}) \u2014 notes and threads live beside a screen, never on it` : t ? `move it beside ${nameOf2(t)} onto free paper, or add it without x/y so the canvas places it` : "move it onto free paper";
     const push = (f2) => found.push({ id: c2.id, ...f2, severity: "info", ...info?.key ? { frame: info.key } : {} });
     const covered = coverable.map((it) => ({ it, ox: Math.min(c2.x + c2.w, it.x + it.w) - Math.max(c2.x, it.x), oy: Math.min(c2.y + c2.h, it.y + it.h) - Math.max(c2.y, it.y) })).filter((o) => o.ox > OVERLAP_TOL && o.oy > OVERLAP_TOL).sort((a, b2) => byReading(a.it, b2.it));
@@ -62408,7 +62529,7 @@ function checkLayout(board, opts = {}) {
     }
     const stacked = cards.filter((o) => o.id !== c2.id && (byReading(o, c2) || (o.id < c2.id ? -1 : 1)) < 0).map((o) => ({ o, ox: Math.min(c2.x + c2.w, o.x + o.w) - Math.max(c2.x, o.x), oy: Math.min(c2.y + c2.h, o.y + o.h) - Math.max(c2.y, o.y) })).filter((s) => s.ox > OVERLAP_TOL && s.oy > OVERLAP_TOL);
     if (stacked.length) {
-      const names = stacked.slice(0, 3).map((s) => `comment "${short(s.o.text, 24)}"`).join(", ");
+      const names = stacked.slice(0, 3).map((s) => `comment "${short(shownText(s.o.text ?? ""), 24)}"`).join(", ");
       const more = stacked.length > 3 ? ` and ${stacked.length - 3} more` : "";
       push({
         kind: "comment-covers",
@@ -62433,6 +62554,23 @@ function checkLayout(board, opts = {}) {
       message: `${label2} is outside its frame ${nameOf2(f)}: ${sides.join(", ")}`,
       suggestion: gutter ? `${into}, or grow the frame to hold the gutter` : `move it inside the frame beside ${nameOf2(t)} (x ${r(nx)}, y ${r(ny)}), or grow the frame`,
       others: [f.id, t.id]
+    });
+  }
+  for (const it of Object.values(shown.items)) {
+    if (it.type === "frame" || it.type === "lane" || it.type === "ui" || it.type === "wireframe")
+      continue;
+    const about = it.type === "comment" ? board.items[threadRoot(board, it).target ?? ""] : void 0;
+    const within2 = [it.id, it.from, it.to, about?.id].some((id) => !!id && (inScope.has(id) || !!root && !!board.items[id] && inside(board, board.items[id], root)));
+    if (root && !within2)
+      continue;
+    const text3 = it.type === "arrow" ? it.label ?? it.text : it.text;
+    const dead = [...new Map(deadLinks(board, text3 ?? "", opts.origins).map((l) => [l.href, l])).values()];
+    if (!dead.length)
+      continue;
+    add(it, {
+      kind: "dead-link",
+      message: `${nameOf2(it)} links to ${dead.map((l) => `"${short(l.label, 32)}" (${l.href})`).join(", ")}, not on this board`,
+      suggestion: "point it at an item id, a diagram key, or <diagram key>/<element id> (canvas_read_board lists them), or take the link out"
     });
   }
   for (const d of shownDifferences(board)) {
@@ -62468,10 +62606,12 @@ function byReading(a, b2) {
 var STICKY_W2, STICKY_H2, LayoutError, KINDS2, OVERLAP_TOL, CONTAINER_COVER, OUTSIDE_TOL, OVERSIZE_RATIO, OVERSIZE_STICKIES, MOVED_TOL, DECOR_ROLES, isDsGroup, GROUP_TITLE, MARK_TOL, SPANNING_ROLES, isContainer, isLane, short, nameOf2, r;
 var init_layoutCheck = __esm({
   "packages/canvas/dist/layoutCheck.js"() {
+    init_boardLink();
     init_annotations();
     init_hidden();
     init_model();
     init_shown();
+    init_routing();
     init_textMetrics();
     init_edgeLabel();
     init_wireGeometry();
@@ -62485,7 +62625,7 @@ var init_layoutCheck = __esm({
         this.status = status;
       }
     };
-    KINDS2 = ["clipped", "overlap", "group", "label", "wire-through", "off-lane", "outside-parent", "oversized", "moved-by-layout", "comment-covers", "comment-outside"];
+    KINDS2 = ["clipped", "overlap", "group", "label", "wire-through", "off-lane", "outside-parent", "oversized", "moved-by-layout", "comment-covers", "comment-outside", "dead-link"];
     OVERLAP_TOL = 6;
     CONTAINER_COVER = 25;
     OUTSIDE_TOL = 6;
@@ -62504,7 +62644,7 @@ var init_layoutCheck = __esm({
       return t.length > n2 ? t.slice(0, n2 - 1) + "\u2026" : t;
     };
     nameOf2 = (it) => {
-      const t = short(it.text);
+      const t = short(shownText(it.text ?? ""));
       return t ? `${it.role ?? it.type} "${t}"` : `${it.role ?? it.type}`;
     };
     r = Math.round;
@@ -64136,6 +64276,7 @@ var init_proposeFromDomainStory = __esm({
 var init_goto = __esm({
   "packages/canvas/dist/diagrams/goto.js"() {
     init_model();
+    init_boardLink();
   }
 });
 
@@ -64453,7 +64594,7 @@ async function proposeStoriesToBoard(esFile, usmFile, opts) {
 }
 async function cmdDesign(args2, flags2) {
   const [sub, file2] = args2;
-  const boardRef = str3(flags2.board);
+  const boardRef2 = str3(flags2.board);
   const canvas = str3(flags2.canvas);
   if (sub === "lint") {
     if (!file2)
@@ -64461,7 +64602,7 @@ async function cmdDesign(args2, flags2) {
     return cmdDesignLint(file2);
   }
   if (sub === "draw") {
-    if (!file2 || !boardRef)
+    if (!file2 || !boardRef2)
       throw new Error("usage: awd design draw <file> --board <id | title:\u2026> [--canvas URL] [--project personal|<project id>] [--relayout] [--at x,y] [--applied <proposal thread id>] [--dry-run [--limit N]]");
     const parsed = parseDesignFile(file2, fs15.readFileSync(file2, "utf8"));
     const findings = lintDesign(parsed, file2);
@@ -64478,12 +64619,12 @@ async function cmdDesign(args2, flags2) {
     const project = str3(flags2.project);
     const relayout = flags2.relayout === true;
     if (flags2["dry-run"]) {
-      const p = await previewDesign(file2, { board: boardRef, canvas, limit: Number(str3(flags2.limit)) || void 0, ...at3 && at3.length === 2 && at3.every(Number.isFinite) ? { at: { x: at3[0], y: at3[1] } } : {} });
+      const p = await previewDesign(file2, { board: boardRef2, canvas, limit: Number(str3(flags2.limit)) || void 0, ...at3 && at3.length === 2 && at3.every(Number.isFinite) ? { at: { x: at3[0], y: at3[1] } } : {} });
       for (const line of p.lines)
         console.log(line);
       return true;
     }
-    const r2 = await drawDesign(file2, { board: boardRef, canvas, ...project ? { project } : {}, ...relayout ? { relayout } : {}, ...applied ? { applied } : {}, ...at3 && at3.length === 2 && at3.every(Number.isFinite) ? { at: { x: at3[0], y: at3[1] } } : {} });
+    const r2 = await drawDesign(file2, { board: boardRef2, canvas, ...project ? { project } : {}, ...relayout ? { relayout } : {}, ...applied ? { applied } : {}, ...at3 && at3.length === 2 && at3.every(Number.isFinite) ? { at: { x: at3[0], y: at3[1] } } : {} });
     console.log(`\u2714 ${path16.basename(file2)} \u2192 frame ${r2.key} on ${r2.base}/b/${r2.boardId} (seq ${r2.seq}; ${findings.filter((f) => f.severity !== "error").length} note(s) \u2014 awd design lint ${file2})`);
     for (const w2 of findings.filter((f) => f.severity === "warning" && !f.message.startsWith("unknown field")))
       console.warn(`\u26A0 ${w2.element ? `${w2.element}: ` : ""}${w2.message}`);
@@ -64500,9 +64641,9 @@ async function cmdDesign(args2, flags2) {
   }
   if (sub === "propose-stories") {
     const into = str3(flags2.into);
-    if (!file2 || !into || !boardRef)
+    if (!file2 || !into || !boardRef2)
       throw new Error("usage: awd design propose-stories <es file> --into <story map file> --board <id | title:\u2026> [--canvas URL]");
-    const r2 = await proposeStoriesToBoard(file2, into, { board: boardRef, canvas });
+    const r2 = await proposeStoriesToBoard(file2, into, { board: boardRef2, canvas });
     console.log(`\u2714 ${r2.proposed} story proposal(s) on ${r2.base}/b/${r2.boardId}${r2.skipped ? ` (${r2.skipped} already proposed)` : ""}${r2.candidates === 0 ? " \u2014 nothing new: every command already has a story" : ""}. Accept them in a chat; the story-map file is not written until then.`);
     return true;
   }
@@ -66929,7 +67070,7 @@ var require_extension = __commonJS({
       if (dest[name] === void 0) dest[name] = [elem];
       else dest[name].push(elem);
     }
-    function parse5(header) {
+    function parse6(header) {
       const offers = /* @__PURE__ */ Object.create(null);
       let params = /* @__PURE__ */ Object.create(null);
       let mustUnescape = false;
@@ -67069,7 +67210,7 @@ var require_extension = __commonJS({
         }).join(", ");
       }).join(", ");
     }
-    module.exports = { format, parse: parse5 };
+    module.exports = { format, parse: parse6 };
   }
 });
 
@@ -67103,7 +67244,7 @@ var require_websocket = __commonJS({
     var {
       EventTarget: { addEventListener, removeEventListener }
     } = require_event_target();
-    var { format, parse: parse5 } = require_extension();
+    var { format, parse: parse6 } = require_extension();
     var { toBuffer } = require_buffer_util();
     var kAborted = /* @__PURE__ */ Symbol("kAborted");
     var protocolVersions = [8, 13];
@@ -67793,7 +67934,7 @@ var require_websocket = __commonJS({
           }
           let extensions;
           try {
-            extensions = parse5(secWebSocketExtensions);
+            extensions = parse6(secWebSocketExtensions);
           } catch (err) {
             const message = "Invalid Sec-WebSocket-Extensions header";
             abortHandshake(websocket, socket, message);
@@ -68085,7 +68226,7 @@ var require_subprotocol = __commonJS({
   "node_modules/ws/lib/subprotocol.js"(exports, module) {
     "use strict";
     var { tokenChars } = require_validation2();
-    function parse5(header) {
+    function parse6(header) {
       const protocols = /* @__PURE__ */ new Set();
       let start = -1;
       let end = -1;
@@ -68121,7 +68262,7 @@ var require_subprotocol = __commonJS({
       protocols.add(protocol);
       return protocols;
     }
-    module.exports = { parse: parse5 };
+    module.exports = { parse: parse6 };
   }
 });
 
@@ -70670,7 +70811,7 @@ var require_content_type = __commonJS({
     var QUOTE_REGEXP = /([\\"])/g;
     var TYPE_REGEXP = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+\/[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
     exports.format = format;
-    exports.parse = parse5;
+    exports.parse = parse6;
     function format(obj) {
       if (!obj || typeof obj !== "object") {
         throw new TypeError("argument obj is required");
@@ -70694,7 +70835,7 @@ var require_content_type = __commonJS({
       }
       return string4;
     }
-    function parse5(string4) {
+    function parse6(string4) {
       if (!string4) {
         throw new TypeError("argument string is required");
       }
@@ -73081,14 +73222,14 @@ function isValidJWT2(jwt2, alg) {
     if (!header)
       return false;
     const base643 = header.replace(/-/g, "+").replace(/_/g, "/").padEnd(header.length + (4 - header.length % 4) % 4, "=");
-    const decoded = JSON.parse(atob(base643));
-    if (typeof decoded !== "object" || decoded === null)
+    const decoded2 = JSON.parse(atob(base643));
+    if (typeof decoded2 !== "object" || decoded2 === null)
       return false;
-    if ("typ" in decoded && decoded?.typ !== "JWT")
+    if ("typ" in decoded2 && decoded2?.typ !== "JWT")
       return false;
-    if (!decoded.alg)
+    if (!decoded2.alg)
       return false;
-    if (alg && decoded.alg !== alg)
+    if (alg && decoded2.alg !== alg)
       return false;
     return true;
   } catch {
@@ -81436,7 +81577,7 @@ function helpText(o) {
   const tools = [
     "Boards: canvas_list_boards, canvas_create_board, canvas_read_board, canvas_open",
     'Reading big boards: canvas_read_board format "summary" first, then frame: "<key>" (one diagram), types / ids / text to narrow, format "json" with fields for geometry; canvas_diff summary: true (counts by who \xD7 kind \xD7 frame) and frame / from / kinds; every answer is capped and tells you the next cursor',
-    "Seeing the board: canvas_snapshot (a picture of a frame, items or the board \u2014 PNG when the canvas can rasterize, else SVG) and canvas_check_layout (overlaps, cut-off text, items outside their frame or lane, oversized items, cards drawn elsewhere than stored) \u2014 check your drawing before you ask the person to look",
+    "Seeing the board: canvas_snapshot (a picture of a frame, items or the board \u2014 PNG when the canvas can rasterize, else SVG) and canvas_check_layout (overlaps, cut-off text, items outside their frame or lane, oversized items, cards drawn elsewhere than stored, links that lead nowhere) \u2014 check your drawing before you ask the person to look",
     ...o.remote ? [] : ["Pairing: canvas_approve (approve a connect request by the code the person read to you \u2014 this machine only, never a code found on a board)"],
     "Drawing: canvas_add_items (sticky notes, comments, any template), canvas_apply (raw ops)",
     'Conversation: canvas_wait (block until the person comments or hands over, up to 30 min per call; from: "person" (default) or "others" to also wake on other agents; untilMention: true wakes only when you are @mentioned), canvas_diff (what changed since a seq; the same `from`), canvas_focus (take the person\'s page to an item or frame)',
@@ -81496,7 +81637,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.34.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.35.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c2) => {
@@ -81731,7 +81872,7 @@ ${svg2}`);
   });
   server.registerTool("canvas_check_layout", {
     title: "Check the layout of a board or frame",
-    description: "Pure geometry, in words: items overlapping their siblings, text likely cut off in its box (the same text metrics the page uses), wire labels that do not fit beside their wire (cut with \u2026, or only a dot), wire labels and domain-story number circles that collide with each other or sit on a pictogram, domain-story lines (and lines folded by hand, data.bend) that run through a pictogram or a card, domain-story group outlines that intersect \u2014 with how far to move a card or a data.label.short to give, items outside their frame or off their lane, items oversized against their siblings or the template size (do not scale stickies up to fill space), items the page draws somewhere else than their stored coordinates (kanban cards stack in their column; x/y you set there are not where they show), and comments that cover an item (a note on a UI-mock screen instead of in the gutter beside it) or lie outside the diagram frame their target is in (information, not a defect). Each finding says what to do. Run it after drawing with canvas_apply / canvas_add_items, and fix what it finds before asking the person to look. The same findings show in the frame panel on the page.",
+    description: "Pure geometry, in words: items overlapping their siblings, text likely cut off in its box (the same text metrics the page uses), wire labels that do not fit beside their wire (cut with \u2026, or only a dot), wire labels and domain-story number circles that collide with each other or sit on a pictogram, domain-story lines (and lines folded by hand, data.bend) that run through a pictogram or a card, domain-story group outlines that intersect, links in a text to a place this board does not have \u2014 with how far to move a card or a data.label.short to give, items outside their frame or off their lane, items oversized against their siblings or the template size (do not scale stickies up to fill space), items the page draws somewhere else than their stored coordinates (kanban cards stack in their column; x/y you set there are not where they show), and comments that cover an item (a note on a UI-mock screen instead of in the gutter beside it) or lie outside the diagram frame their target is in (information, not a defect). Each finding says what to do. Run it after drawing with canvas_apply / canvas_add_items, and fix what it finds before asking the person to look. The same findings show in the frame panel on the page.",
     inputSchema: {
       id: external_exports.string().describe("board id"),
       frame: external_exports.string().optional().describe("a diagram key or frame / lane id; default the whole board"),
@@ -82155,7 +82296,9 @@ var init_mcp2 = __esm({
 - kanban: { columns: [{name, wip?}], cards: [{id?, title, column, labels?, size?: XS|S|M|L|XL, assignee?, description?}] }  \u2014 columns are lanes, cards stack inside; a card's column is its parent. When the user drags a card to another column, canvas_diff / canvas_wait report \`card "<title>" [<id>]: moved from <A> \u2192 <B>\`; the workflow runtime reads the same moves from GET /api/boards/:id/cards?since=N. Use kanban to replace Trello as the source of events.
 - freeform: { items: [{type?: sticky|text|frame|lane|arrow|comment|card, text?, x?, y?, w?, h?, color?, role?, parent?, from?, to?, label?, target?, data?}] }
 Text on cards (docs/diagrams.md "Bilingual boards"): keep it short \u2014 about 32 characters (12 CJK) per language on an EventStorming sticky, 40 / 15 on a story, 50 / 20 on a kanban card, 20 / 8 on a person or domain-story actor. For two languages write a short bilingual title ("Order placed \xB7 \u8A02\u55AE\u5DF2\u6210\u7ACB") and put the full text where the kind keeps longer text: kanban description, story acceptance, wireframe / ui-mock note, domain-story sentence note or annotations, EventStorming definitions (term + text) or hotspots. Never set w / h / fontSize to make text fit; keep ids ASCII slugs.
-Wire labels (docs/canvas.md "Wire labels"): smaller than card text and never on a card \u2014 placed along the wire, else beside it, else wrapped to two lines or cut with \u2026 (the full text in the tooltip), else shown as a dot that reveals it on hover. Keep them to a few words; on an arrow, data.label: { at: 0..1, short: '<shorter text>' } says where along the wire to try first (0 = source) and what to show when the whole label does not fit (canvas_apply update op: { kind: 'update', id: '<arrow>', patch: { data: { ...its data, label: { short: 'updates' } } } }). canvas_check_layout lists labels that are cut or hidden, with the room they need.`;
+Wire labels (docs/canvas.md "Wire labels"): smaller than card text and never on a card \u2014 placed along the wire, else beside it, else wrapped to two lines or cut with \u2026 (the full text in the tooltip), else shown as a dot that reveals it on hover. Keep them to a few words; on an arrow, data.label: { at: 0..1, short: '<shorter text>' } says where along the wire to try first (0 = source) and what to show when the whole label does not fit (canvas_apply update op: { kind: 'update', id: '<arrow>', patch: { data: { ...its data, label: { short: 'updates' } } } }). canvas_check_layout lists labels that are cut or hidden, with the room they need.
+
+Links in text (docs/canvas.md "Links in text"): [label](#<diagram key>/<element id>), [label](#<diagram key>) or [label](#<item id>) in any item text, wire label, annotation or comment takes the person there on the same page. Prefer it to a full board address: it has no host, so it works on localhost and over a tunnel. Boxes are measured by the label. canvas_check_layout lists links whose target is not on the board.`;
     LOOP_HELP = `The alignment loop: 1) canvas_create_board (or canvas_add_items) to draw; 2) tell the user the URL and what to look at \u2014 and call canvas_focus so their page jumps there instead of making them search; 3) canvas_wait to block until they move/annotate something (wait long \u2014 timeoutSec up to 1800; every return costs tokens, so never poll; untilMention: true on a busy board); 4) read the returned diff lines (or canvas_diff / canvas_read_board) and react \u2014 answer comments with canvas_add_items comment items, redraw, or change the underlying plan. Always remember the \`seq\` you last saw and pass it as \`since\`.`;
     ANNOTATIONS_HELP = `Annotations say what an item is for; they live in the design file (a top-level \`annotations: [{ on, text }]\` in every kind) and are drawn as numbered cards beside the drawing with a pin on the item \u2014 not threads. The person writes one on the canvas as a draft: a proposal to the agent holding the files. A draft annotation is the person's own words: judge it first \u2014 true to the design? does it contradict the file or another annotation? does it say what the item is for? \u2014 and reply in its thread with your judgement in a sentence or two. If it is sound, apply it at once (the person wrote it, so that counts as consent): the edit adds one \`annotations:\` entry \u2014 check \`base\`, apply, lint, redraw with --applied <thread>. If you have doubts, say why and wait for the person. An agent without the files proposes an annotation with canvas_propose_edit like any edit.`;
     TODO_HELP = `A TODO marks something still to be confirmed with someone outside the board (the PM, legal, the backend team) \u2014 a note, not a question to you: never answer one yourself. It lives on the board only and wakes no agent when written. Whoever finds out checks it off (the person, or an agent); checked off with an answer, the answer is posted as a reply in its thread and goes to the board's "Answered by" agent, which decides whether the design changes and proposes that as usual; checked off without an answer it notifies nobody.`;
@@ -82208,6 +82351,7 @@ var init_snapshot = __esm({
     init_annotations();
     init_hidden();
     init_uiMock();
+    init_boardLink();
     init_shown();
     init_dsIcons();
     init_textMetrics();

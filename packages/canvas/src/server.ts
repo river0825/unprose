@@ -1247,7 +1247,7 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
         return json(res, 200, boolParam(url, 'items') && items ? { ...r, items } : r)
       }
       if (sub === 'layout' && method === 'GET') {
-        const report = agentScale(() => checkLayout(board, { frame: url.searchParams.get('frame') || undefined, limit: numParam(url, 'limit') }))
+        const report = agentScale(() => checkLayout(board, { frame: url.searchParams.get('frame') || undefined, limit: numParam(url, 'limit'), origins: [publicOrigin(req), `http://localhost:${port()}`] }))
         return json(res, 200, { ...report, lines: layoutLines(report, board, numParam(url, 'limit') ?? 60) })
       }
       if (sub === 'snapshot' && method === 'GET') {

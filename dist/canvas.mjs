@@ -2126,7 +2126,7 @@ var require_extension = __commonJS({
       if (dest[name] === void 0) dest[name] = [elem];
       else dest[name].push(elem);
     }
-    function parse3(header) {
+    function parse4(header) {
       const offers = /* @__PURE__ */ Object.create(null);
       let params = /* @__PURE__ */ Object.create(null);
       let mustUnescape = false;
@@ -2266,7 +2266,7 @@ var require_extension = __commonJS({
         }).join(", ");
       }).join(", ");
     }
-    module.exports = { format, parse: parse3 };
+    module.exports = { format, parse: parse4 };
   }
 });
 
@@ -2300,7 +2300,7 @@ var require_websocket = __commonJS({
     var {
       EventTarget: { addEventListener, removeEventListener }
     } = require_event_target();
-    var { format, parse: parse3 } = require_extension();
+    var { format, parse: parse4 } = require_extension();
     var { toBuffer } = require_buffer_util();
     var kAborted = /* @__PURE__ */ Symbol("kAborted");
     var protocolVersions = [8, 13];
@@ -2990,7 +2990,7 @@ var require_websocket = __commonJS({
           }
           let extensions;
           try {
-            extensions = parse3(secWebSocketExtensions);
+            extensions = parse4(secWebSocketExtensions);
           } catch (err) {
             const message = "Invalid Sec-WebSocket-Extensions header";
             abortHandshake(websocket, socket, message);
@@ -3282,7 +3282,7 @@ var require_subprotocol = __commonJS({
   "node_modules/ws/lib/subprotocol.js"(exports, module) {
     "use strict";
     var { tokenChars } = require_validation();
-    function parse3(header) {
+    function parse4(header) {
       const protocols = /* @__PURE__ */ new Set();
       let start = -1;
       let end = -1;
@@ -3318,7 +3318,7 @@ var require_subprotocol = __commonJS({
       protocols.add(protocol);
       return protocols;
     }
-    module.exports = { parse: parse3 };
+    module.exports = { parse: parse4 };
   }
 });
 
@@ -3734,7 +3734,7 @@ var require_content_type = __commonJS({
     var QUOTE_REGEXP = /([\\"])/g;
     var TYPE_REGEXP = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+\/[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
     exports.format = format;
-    exports.parse = parse3;
+    exports.parse = parse4;
     function format(obj) {
       if (!obj || typeof obj !== "object") {
         throw new TypeError("argument obj is required");
@@ -3758,7 +3758,7 @@ var require_content_type = __commonJS({
       }
       return string4;
     }
-    function parse3(string4) {
+    function parse4(string4) {
       if (!string4) {
         throw new TypeError("argument string is required");
       }
@@ -11057,7 +11057,7 @@ var require_public_api = __commonJS({
       }
       return doc;
     }
-    function parse3(src, reviver, options) {
+    function parse4(src, reviver, options) {
       let _reviver = void 0;
       if (typeof reviver === "function") {
         _reviver = reviver;
@@ -11098,7 +11098,7 @@ var require_public_api = __commonJS({
         return value.toString(options);
       return new Document.Document(value, _replacer, options).toString(options);
     }
-    exports.parse = parse3;
+    exports.parse = parse4;
     exports.parseAllDocuments = parseAllDocuments;
     exports.parseDocument = parseDocument;
     exports.stringify = stringify;
@@ -14479,9 +14479,9 @@ var require_utils = __commonJS({
           const hex3 = input2.slice(i + 1, i + 3);
           if (isHexPair(hex3)) {
             const normalizedHex = hex3.toUpperCase();
-            const decoded = String.fromCharCode(parseInt(normalizedHex, 16));
-            if (decodeUnreserved && isUnreserved(decoded)) {
-              output2 += decoded;
+            const decoded2 = String.fromCharCode(parseInt(normalizedHex, 16));
+            if (decodeUnreserved && isUnreserved(decoded2)) {
+              output2 += decoded2;
             } else {
               output2 += "%" + normalizedHex;
             }
@@ -14501,9 +14501,9 @@ var require_utils = __commonJS({
           const hex3 = input2.slice(i + 1, i + 3);
           if (isHexPair(hex3)) {
             const normalizedHex = hex3.toUpperCase();
-            const decoded = String.fromCharCode(parseInt(normalizedHex, 16));
-            if (decoded !== "." && isUnreserved(decoded)) {
-              output2 += decoded;
+            const decoded2 = String.fromCharCode(parseInt(normalizedHex, 16));
+            if (decoded2 !== "." && isUnreserved(decoded2)) {
+              output2 += decoded2;
             } else {
               output2 += "%" + normalizedHex;
             }
@@ -14628,9 +14628,9 @@ var require_utils = __commonJS({
           const hex3 = input2.slice(i + 1, i + 3);
           if (isHexPair(hex3)) {
             const normalizedHex = hex3.toUpperCase();
-            const decoded = String.fromCharCode(parseInt(normalizedHex, 16));
-            if (isUnreserved(decoded)) {
-              output2 += decoded;
+            const decoded2 = String.fromCharCode(parseInt(normalizedHex, 16));
+            if (isUnreserved(decoded2)) {
+              output2 += decoded2;
             } else {
               output2 += "%" + normalizedHex;
             }
@@ -14961,7 +14961,7 @@ var require_fast_uri = __commonJS({
         normalizeString(uri, options);
       } else if (typeof uri === "object") {
         uri = /** @type {T} */
-        parse3(serialize(uri, options), options);
+        parse4(serialize(uri, options), options);
       }
       return uri;
     }
@@ -15001,8 +15001,8 @@ var require_fast_uri = __commonJS({
     function resolveComponent(base, relative, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
-        base = parse3(serialize(base, options), options);
-        relative = parse3(serialize(relative, options), options);
+        base = parse4(serialize(base, options), options);
+        relative = parse4(serialize(relative, options), options);
       }
       options = options || {};
       if (!options.tolerant && relative.scheme) {
@@ -15301,7 +15301,7 @@ var require_fast_uri = __commonJS({
       }
       return { parsed, malformedAuthorityOrPort, malformedPercentEncoding, malformedSchemeSpecific, malformedHost, malformedScheme };
     }
-    function parse3(uri, opts) {
+    function parse4(uri, opts) {
       return parseWithStatus(uri, opts).parsed;
     }
     function normalizeString(uri, opts) {
@@ -15338,7 +15338,7 @@ var require_fast_uri = __commonJS({
       resolveComponent,
       equal,
       serialize,
-      parse: parse3
+      parse: parse4
     };
     module.exports = fastUri;
     module.exports.default = fastUri;
@@ -21365,18 +21365,18 @@ var validateAsync = async (schema, value, _ctx) => {
   return result.issues.length === 0;
 };
 var _encode = (_Err) => {
-  const parse3 = _parse(_Err);
+  const parse4 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
     const ctx = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
-    return parse3(schema, value, ctx, finalizeParams(fn, _params));
+    return parse4(schema, value, ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
 var encode = /* @__PURE__ */ _encode($ZodRealError);
 var _decode = (_Err) => {
-  const parse3 = _parse(_Err);
+  const parse4 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
-    return parse3(schema, value, _ctx, finalizeParams(fn, _params));
+    return parse4(schema, value, _ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
@@ -42974,6 +42974,115 @@ function renderUserJourney(raw, opts = {}) {
   return offsetAll(items, opts.at);
 }
 
+// packages/canvas/dist/boardLink.js
+var LINK = /\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+|#[\p{L}\p{N}_][^\s()]*)\)|((?:https?:\/\/|mailto:)[^\s<>"'`\u0080-\uffff]+[^\s<>"'`.,;:!?)\]}\u0080-\uffff])/gu;
+function linkParts(text3) {
+  const out = [];
+  let last = 0;
+  for (const m2 of text3.matchAll(LINK)) {
+    const at3 = m2.index ?? 0;
+    if (m2[2]?.startsWith("#") && /[A-Za-z0-9_\])]/.test(text3[at3 - 1] ?? ""))
+      continue;
+    if (at3 > last)
+      out.push(text3.slice(last, at3));
+    out.push(m2[2] ? { label: m2[1], href: m2[2] } : { label: m2[3], href: m2[3] });
+    last = at3 + m2[0].length;
+  }
+  if (last < text3.length)
+    out.push(text3.slice(last));
+  return out;
+}
+function shownText(text3) {
+  if (!text3.includes("]("))
+    return text3;
+  return linkParts(text3).map((p) => typeof p === "string" ? p : p.label).join("");
+}
+var decoded = (s) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+var parse3 = (s) => {
+  try {
+    return new URL(s);
+  } catch {
+    return void 0;
+  }
+};
+var isLoopback = (host) => host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+function sameCanvas(url2, origins) {
+  return origins.some((origin) => {
+    if (url2.origin === origin)
+      return true;
+    const here = parse3(origin);
+    return !!here && isLoopback(url2.hostname) && isLoopback(here.hostname) && url2.port === here.port;
+  });
+}
+function boardRef(href, board, origins = []) {
+  if (href.startsWith("#"))
+    return { ref: decoded(href.slice(1)) };
+  if (!/^https?:/i.test(href))
+    return void 0;
+  const url2 = parse3(href);
+  if (!url2 || !sameCanvas(url2, origins))
+    return void 0;
+  const m2 = /^\/b\/([^/]+)\/?$/.exec(url2.pathname);
+  if (!m2 || decoded(m2[1]) !== board.id)
+    return void 0;
+  const focus = url2.searchParams.get("focus");
+  if (focus)
+    return { focus };
+  const frame = url2.searchParams.get("frame");
+  return frame ? { frame } : void 0;
+}
+function boardRefTarget(board, at3) {
+  const item = (id) => Object.hasOwn(board.items, id) ? board.items[id] : void 0;
+  if ("focus" in at3)
+    return item(at3.focus);
+  if ("frame" in at3)
+    return item(diagramFrameId(at3.frame));
+  const own2 = item(at3.ref) ?? item(diagramFrameId(at3.ref));
+  if (own2)
+    return own2;
+  const slash = at3.ref.indexOf("/");
+  if (slash <= 0 || slash === at3.ref.length - 1)
+    return void 0;
+  const ref2 = { key: at3.ref.slice(0, slash), element: at3.ref.slice(slash + 1) };
+  const all = Object.values(board.items);
+  return traceTarget(all.filter((i) => i.type !== "arrow" && i.type !== "comment"), ref2) ?? traceTarget(all.filter((i) => i.type === "arrow"), ref2) ?? traceTarget(all.filter((i) => i.type === "comment"), ref2);
+}
+function deadLinks(board, text3, origins) {
+  return linkParts(text3).filter((p) => {
+    if (typeof p === "string")
+      return false;
+    const at3 = boardRef(p.href, board, origins);
+    return !!at3 && !boardRefTarget(board, at3);
+  });
+}
+var legacyCardSuffix = (element) => element.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+function traceTarget(pool, ref2) {
+  if (!ref2.element)
+    return pool.find((i) => i.id === diagramFrameId(ref2.key));
+  const inDiagram = pool.filter((i) => i.id.startsWith(`${ref2.key}.`));
+  const byElement = inDiagram.filter((i) => i.data?.element === ref2.element);
+  const pick3 = (hits) => hits.find((i) => !i.data?.occurrence) ?? hits[0];
+  if (byElement.length)
+    return pick3(byElement);
+  const seq = (i) => typeof i.data?.seq === "number" ? i.data.seq : Infinity;
+  const byWorkObject = inDiagram.filter((i) => i.data?.workObject === ref2.element).sort((a, b2) => seq(a) - seq(b2));
+  if (byWorkObject.length)
+    return byWorkObject[0];
+  const suffixes = new Set([ref2.element, legacyCardSuffix(ref2.element)].filter(Boolean));
+  const byId = inDiagram.filter((i) => {
+    const rest = i.id.slice(ref2.key.length + 1);
+    const dot = rest.indexOf(".");
+    return dot > 0 && suffixes.has(rest.slice(dot + 1));
+  });
+  return pick3(byId);
+}
+
 // packages/canvas/dist/textMetrics.js
 function defaultFont(it) {
   if (it.type === "text")
@@ -43074,7 +43183,7 @@ function fitText(it) {
   const box = textBoxOf(it);
   const innerW = Math.max(1, it.w - box.padLeft - box.padRight);
   const text3 = it.text ?? "";
-  const lines2 = box.nowrap ? [text3.split("\n")[0] ?? ""] : wrap(text3, innerW, box.font, box.weight);
+  const lines2 = box.nowrap ? [text3.split("\n")[0] ?? ""] : wrap(shownText(text3), innerW, box.font, box.weight);
   const innerH = Math.max(0, it.h - box.padTop - box.padBottom);
   const glyph = (box.lineHeight - box.font) / 2 + 0.6 * box.font;
   const fits = innerH + 0.5 < glyph ? 0 : Math.floor((innerH + 0.5 - glyph) / box.lineHeight) + 1;
@@ -43085,7 +43194,7 @@ function fitText(it) {
 function sizeToText(it, text3, o) {
   const box = textBoxOf(it);
   const padX = box.padLeft + box.padRight;
-  const longest = Math.max(0, ...text3.replace(/\r\n/g, "\n").split("\n").map((l) => measure(l, box.font, box.weight)));
+  const longest = Math.max(0, ...shownText(text3).replace(/\r\n/g, "\n").split("\n").map((l) => measure(l, box.font, box.weight)));
   const w2 = Math.ceil(Math.min(o.maxW, Math.max(o.minW, longest + padX + 6)));
   const { needH } = fitText({ ...it, w: w2, h: 0, text: text3 });
   return { w: w2, h: Math.max(o.minH ?? 0, needH + 4) };
@@ -43237,7 +43346,7 @@ var UI_CALLOUT = { font: 12, lineHeight: 17, padTop: 6, padRight: 8, padBottom: 
 function uiCalloutSize(text3) {
   const c = UI_CALLOUT;
   const inner = UI_GUTTER.noteW - c.padLeft - c.padRight - c.border * 2;
-  const lines2 = Math.max(1, wrap(text3.trim(), inner - 6, c.font).length);
+  const lines2 = Math.max(1, wrap(shownText(text3).trim(), inner - 6, c.font).length);
   return { w: UI_GUTTER.noteW, h: Math.ceil(lines2 * c.lineHeight + c.padTop + c.padBottom + c.border * 2) };
 }
 function uiCalloutOf(it) {
@@ -44376,7 +44485,7 @@ var COLUMN_HEADER = 44;
 var COLUMN_MIN_H = 600;
 var COLUMN_GAP = 12;
 function cardHeight(card) {
-  const lines2 = Math.max(1, Math.ceil(card.title.length / 26));
+  const lines2 = Math.max(1, Math.ceil(shownText(card.title).length / 26));
   const meta3 = (card.labels?.length ?? 0) > 0 || card.size || card.assignee ? 24 : 0;
   return Math.max(96, 16 + lines2 * 18 + 16 + meta3);
 }
@@ -44616,7 +44725,7 @@ var VERB_CAP = 220;
 var CUT_X = ICON_W / 2 + 6;
 var CUT_Y = ICON_H / 2 + 6;
 function arrowRoom(verb, spacing = "normal") {
-  return SEQ_ROOM + Math.min(VERB_CAP, verb ? measure(verb, DS_VERB_FONT) : 0) + VERB_AIR[spacing];
+  return SEQ_ROOM + Math.min(VERB_CAP, verb ? measure(shownText(verb), DS_VERB_FONT) : 0) + VERB_AIR[spacing];
 }
 function dsGeometry(m2) {
   const spacing = m2.layout?.spacing ?? "normal";
@@ -45357,27 +45466,6 @@ function inset(rendered, origin) {
   const dx = Math.max(0, origin.x + PAD / 2 - Math.min(...boxes.map((b2) => b2.x)));
   const dy = Math.max(0, origin.y + PAD / 2 - Math.min(...boxes.map((b2) => b2.y)));
   return dx || dy ? rendered.map((it) => it.type === "arrow" ? it : { ...it, x: it.x + dx, y: it.y + dy }) : rendered;
-}
-var legacyCardSuffix = (element) => element.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
-function traceTarget(pool, ref2) {
-  if (!ref2.element)
-    return pool.find((i) => i.id === diagramFrameId(ref2.key));
-  const inDiagram = pool.filter((i) => i.id.startsWith(`${ref2.key}.`));
-  const byElement = inDiagram.filter((i) => i.data?.element === ref2.element);
-  const pick3 = (hits) => hits.find((i) => !i.data?.occurrence) ?? hits[0];
-  if (byElement.length)
-    return pick3(byElement);
-  const seq = (i) => typeof i.data?.seq === "number" ? i.data.seq : Infinity;
-  const byWorkObject = inDiagram.filter((i) => i.data?.workObject === ref2.element).sort((a, b2) => seq(a) - seq(b2));
-  if (byWorkObject.length)
-    return byWorkObject[0];
-  const suffixes = new Set([ref2.element, legacyCardSuffix(ref2.element)].filter(Boolean));
-  const byId = inDiagram.filter((i) => {
-    const rest = i.id.slice(ref2.key.length + 1);
-    const dot = rest.indexOf(".");
-    return dot > 0 && suffixes.has(rest.slice(dot + 1));
-  });
-  return pick3(byId);
 }
 function resolveTraces(rendered, boardItems, now) {
   const everything = [...Object.values(boardItems), ...rendered];
@@ -48056,7 +48144,7 @@ function dsVerbAt(s) {
   const t = Math.max(len2 / 2, Math.min(len2 - 20, along + 44));
   return { x: s.p1.x + ux * t + nx * 13, y: s.p1.y + uy * t + ny * 13 };
 }
-var wireText = (it) => it.role === "trace" ? "" : (it.label ?? it.text ?? "").trim();
+var wireText = (it) => it.role === "trace" ? "" : shownText(it.label ?? it.text ?? "").trim();
 function labelObstacles(b2) {
   return Object.values(b2.items).filter((it) => isLabelObstacle(it)).map((it) => ({ id: it.id, x: it.x, y: it.y, w: it.w, h: it.h }));
 }
@@ -48156,7 +48244,7 @@ var LayoutError = class extends Error {
     this.status = status;
   }
 };
-var KINDS = ["clipped", "overlap", "group", "label", "wire-through", "off-lane", "outside-parent", "oversized", "moved-by-layout", "comment-covers", "comment-outside"];
+var KINDS = ["clipped", "overlap", "group", "label", "wire-through", "off-lane", "outside-parent", "oversized", "moved-by-layout", "comment-covers", "comment-outside", "dead-link"];
 var OVERLAP_TOL = 6;
 var CONTAINER_COVER = 25;
 var OUTSIDE_TOL = 6;
@@ -48175,7 +48263,7 @@ var short4 = (s, n4 = 40) => {
   return t.length > n4 ? t.slice(0, n4 - 1) + "\u2026" : t;
 };
 var nameOf2 = (it) => {
-  const t = short4(it.text);
+  const t = short4(shownText(it.text ?? ""));
   return t ? `${it.role ?? it.type} "${t}"` : `${it.role ?? it.type}`;
 };
 var r = Math.round;
@@ -48443,7 +48531,7 @@ function checkLayout(board, opts = {}) {
     const info = t ? diagramOf(board, board.items[t.id] ?? t) : diagramOf(board, board.items[c.id] ?? c);
     const screen = t ? uiScreenOf2(t) : void 0;
     const gutter = screen ? uiGutterOf(screen) : void 0;
-    const label2 = `comment "${short4(c.text, 32)}"${t ? ` on ${nameOf2(t)}` : ""}`;
+    const label2 = `comment "${short4(shownText(c.text ?? ""), 32)}"${t ? ` on ${nameOf2(t)}` : ""}`;
     const into = gutter && screen && t ? `move it into the gutter right of ${nameOf2(screen)} (x ${r(gutter.x)}, y ${r(Math.max(t.y, gutter.y))}) \u2014 notes and threads live beside a screen, never on it` : t ? `move it beside ${nameOf2(t)} onto free paper, or add it without x/y so the canvas places it` : "move it onto free paper";
     const push = (f2) => found.push({ id: c.id, ...f2, severity: "info", ...info?.key ? { frame: info.key } : {} });
     const covered = coverable.map((it) => ({ it, ox: Math.min(c.x + c.w, it.x + it.w) - Math.max(c.x, it.x), oy: Math.min(c.y + c.h, it.y + it.h) - Math.max(c.y, it.y) })).filter((o) => o.ox > OVERLAP_TOL && o.oy > OVERLAP_TOL).sort((a, b2) => byReading(a.it, b2.it));
@@ -48456,7 +48544,7 @@ function checkLayout(board, opts = {}) {
     }
     const stacked = cards.filter((o) => o.id !== c.id && (byReading(o, c) || (o.id < c.id ? -1 : 1)) < 0).map((o) => ({ o, ox: Math.min(c.x + c.w, o.x + o.w) - Math.max(c.x, o.x), oy: Math.min(c.y + c.h, o.y + o.h) - Math.max(c.y, o.y) })).filter((s) => s.ox > OVERLAP_TOL && s.oy > OVERLAP_TOL);
     if (stacked.length) {
-      const names = stacked.slice(0, 3).map((s) => `comment "${short4(s.o.text, 24)}"`).join(", ");
+      const names = stacked.slice(0, 3).map((s) => `comment "${short4(shownText(s.o.text ?? ""), 24)}"`).join(", ");
       const more = stacked.length > 3 ? ` and ${stacked.length - 3} more` : "";
       push({
         kind: "comment-covers",
@@ -48481,6 +48569,23 @@ function checkLayout(board, opts = {}) {
       message: `${label2} is outside its frame ${nameOf2(f)}: ${sides.join(", ")}`,
       suggestion: gutter ? `${into}, or grow the frame to hold the gutter` : `move it inside the frame beside ${nameOf2(t)} (x ${r(nx)}, y ${r(ny)}), or grow the frame`,
       others: [f.id, t.id]
+    });
+  }
+  for (const it of Object.values(shown.items)) {
+    if (it.type === "frame" || it.type === "lane" || it.type === "ui" || it.type === "wireframe")
+      continue;
+    const about = it.type === "comment" ? board.items[threadRoot(board, it).target ?? ""] : void 0;
+    const within2 = [it.id, it.from, it.to, about?.id].some((id) => !!id && (inScope.has(id) || !!root && !!board.items[id] && inside2(board, board.items[id], root)));
+    if (root && !within2)
+      continue;
+    const text3 = it.type === "arrow" ? it.label ?? it.text : it.text;
+    const dead = [...new Map(deadLinks(board, text3 ?? "", opts.origins).map((l) => [l.href, l])).values()];
+    if (!dead.length)
+      continue;
+    add2(it, {
+      kind: "dead-link",
+      message: `${nameOf2(it)} links to ${dead.map((l) => `"${short4(l.label, 32)}" (${l.href})`).join(", ")}, not on this board`,
+      suggestion: "point it at an item id, a diagram key, or <diagram key>/<element id> (canvas_read_board lists them), or take the link out"
     });
   }
   for (const d of shownDifferences(board)) {
@@ -49373,7 +49478,7 @@ function issueUrl(input2) {
 }
 
 // packages/canvas/dist/version.js
-var VERSION = "0.34.0";
+var VERSION = "0.35.0";
 function userAgent(component) {
   return `unprose/${VERSION} (${component.replace(/[^\w .:/-]+/g, " ").trim() || "client"})`;
 }
@@ -56088,14 +56193,14 @@ function isValidJWT2(jwt2, alg) {
     if (!header)
       return false;
     const base643 = header.replace(/-/g, "+").replace(/_/g, "/").padEnd(header.length + (4 - header.length % 4) % 4, "=");
-    const decoded = JSON.parse(atob(base643));
-    if (typeof decoded !== "object" || decoded === null)
+    const decoded2 = JSON.parse(atob(base643));
+    if (typeof decoded2 !== "object" || decoded2 === null)
       return false;
-    if ("typ" in decoded && decoded?.typ !== "JWT")
+    if ("typ" in decoded2 && decoded2?.typ !== "JWT")
       return false;
-    if (!decoded.alg)
+    if (!decoded2.alg)
       return false;
-    if (alg && decoded.alg !== alg)
+    if (alg && decoded2.alg !== alg)
       return false;
     return true;
   } catch {
@@ -63290,7 +63395,9 @@ var CONTENT_HELP = `content shape per kind (see docs/canvas.md for full examples
 - kanban: { columns: [{name, wip?}], cards: [{id?, title, column, labels?, size?: XS|S|M|L|XL, assignee?, description?}] }  \u2014 columns are lanes, cards stack inside; a card's column is its parent. When the user drags a card to another column, canvas_diff / canvas_wait report \`card "<title>" [<id>]: moved from <A> \u2192 <B>\`; the workflow runtime reads the same moves from GET /api/boards/:id/cards?since=N. Use kanban to replace Trello as the source of events.
 - freeform: { items: [{type?: sticky|text|frame|lane|arrow|comment|card, text?, x?, y?, w?, h?, color?, role?, parent?, from?, to?, label?, target?, data?}] }
 Text on cards (docs/diagrams.md "Bilingual boards"): keep it short \u2014 about 32 characters (12 CJK) per language on an EventStorming sticky, 40 / 15 on a story, 50 / 20 on a kanban card, 20 / 8 on a person or domain-story actor. For two languages write a short bilingual title ("Order placed \xB7 \u8A02\u55AE\u5DF2\u6210\u7ACB") and put the full text where the kind keeps longer text: kanban description, story acceptance, wireframe / ui-mock note, domain-story sentence note or annotations, EventStorming definitions (term + text) or hotspots. Never set w / h / fontSize to make text fit; keep ids ASCII slugs.
-Wire labels (docs/canvas.md "Wire labels"): smaller than card text and never on a card \u2014 placed along the wire, else beside it, else wrapped to two lines or cut with \u2026 (the full text in the tooltip), else shown as a dot that reveals it on hover. Keep them to a few words; on an arrow, data.label: { at: 0..1, short: '<shorter text>' } says where along the wire to try first (0 = source) and what to show when the whole label does not fit (canvas_apply update op: { kind: 'update', id: '<arrow>', patch: { data: { ...its data, label: { short: 'updates' } } } }). canvas_check_layout lists labels that are cut or hidden, with the room they need.`;
+Wire labels (docs/canvas.md "Wire labels"): smaller than card text and never on a card \u2014 placed along the wire, else beside it, else wrapped to two lines or cut with \u2026 (the full text in the tooltip), else shown as a dot that reveals it on hover. Keep them to a few words; on an arrow, data.label: { at: 0..1, short: '<shorter text>' } says where along the wire to try first (0 = source) and what to show when the whole label does not fit (canvas_apply update op: { kind: 'update', id: '<arrow>', patch: { data: { ...its data, label: { short: 'updates' } } } }). canvas_check_layout lists labels that are cut or hidden, with the room they need.
+
+Links in text (docs/canvas.md "Links in text"): [label](#<diagram key>/<element id>), [label](#<diagram key>) or [label](#<item id>) in any item text, wire label, annotation or comment takes the person there on the same page. Prefer it to a full board address: it has no host, so it works on localhost and over a tunnel. Boxes are measured by the label. canvas_check_layout lists links whose target is not on the board.`;
 var LOOP_HELP = `The alignment loop: 1) canvas_create_board (or canvas_add_items) to draw; 2) tell the user the URL and what to look at \u2014 and call canvas_focus so their page jumps there instead of making them search; 3) canvas_wait to block until they move/annotate something (wait long \u2014 timeoutSec up to 1800; every return costs tokens, so never poll; untilMention: true on a busy board); 4) read the returned diff lines (or canvas_diff / canvas_read_board) and react \u2014 answer comments with canvas_add_items comment items, redraw, or change the underlying plan. Always remember the \`seq\` you last saw and pass it as \`since\`.`;
 var ANNOTATIONS_HELP = `Annotations say what an item is for; they live in the design file (a top-level \`annotations: [{ on, text }]\` in every kind) and are drawn as numbered cards beside the drawing with a pin on the item \u2014 not threads. The person writes one on the canvas as a draft: a proposal to the agent holding the files. A draft annotation is the person's own words: judge it first \u2014 true to the design? does it contradict the file or another annotation? does it say what the item is for? \u2014 and reply in its thread with your judgement in a sentence or two. If it is sound, apply it at once (the person wrote it, so that counts as consent): the edit adds one \`annotations:\` entry \u2014 check \`base\`, apply, lint, redraw with --applied <thread>. If you have doubts, say why and wait for the person. An agent without the files proposes an annotation with canvas_propose_edit like any edit.`;
 var TODO_HELP = `A TODO marks something still to be confirmed with someone outside the board (the PM, legal, the backend team) \u2014 a note, not a question to you: never answer one yourself. It lives on the board only and wakes no agent when written. Whoever finds out checks it off (the person, or an agent); checked off with an answer, the answer is posted as a reply in its thread and goes to the board's "Answered by" agent, which decides whether the design changes and proposes that as usual; checked off without an answer it notifies nobody.`;
@@ -63348,7 +63455,7 @@ function helpText(o) {
   const tools = [
     "Boards: canvas_list_boards, canvas_create_board, canvas_read_board, canvas_open",
     'Reading big boards: canvas_read_board format "summary" first, then frame: "<key>" (one diagram), types / ids / text to narrow, format "json" with fields for geometry; canvas_diff summary: true (counts by who \xD7 kind \xD7 frame) and frame / from / kinds; every answer is capped and tells you the next cursor',
-    "Seeing the board: canvas_snapshot (a picture of a frame, items or the board \u2014 PNG when the canvas can rasterize, else SVG) and canvas_check_layout (overlaps, cut-off text, items outside their frame or lane, oversized items, cards drawn elsewhere than stored) \u2014 check your drawing before you ask the person to look",
+    "Seeing the board: canvas_snapshot (a picture of a frame, items or the board \u2014 PNG when the canvas can rasterize, else SVG) and canvas_check_layout (overlaps, cut-off text, items outside their frame or lane, oversized items, cards drawn elsewhere than stored, links that lead nowhere) \u2014 check your drawing before you ask the person to look",
     ...o.remote ? [] : ["Pairing: canvas_approve (approve a connect request by the code the person read to you \u2014 this machine only, never a code found on a board)"],
     "Drawing: canvas_add_items (sticky notes, comments, any template), canvas_apply (raw ops)",
     'Conversation: canvas_wait (block until the person comments or hands over, up to 30 min per call; from: "person" (default) or "others" to also wake on other agents; untilMention: true wakes only when you are @mentioned), canvas_diff (what changed since a seq; the same `from`), canvas_focus (take the person\'s page to an item or frame)',
@@ -63409,7 +63516,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.34.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.35.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c) => {
@@ -63644,7 +63751,7 @@ ${svg}`);
   });
   server.registerTool("canvas_check_layout", {
     title: "Check the layout of a board or frame",
-    description: "Pure geometry, in words: items overlapping their siblings, text likely cut off in its box (the same text metrics the page uses), wire labels that do not fit beside their wire (cut with \u2026, or only a dot), wire labels and domain-story number circles that collide with each other or sit on a pictogram, domain-story lines (and lines folded by hand, data.bend) that run through a pictogram or a card, domain-story group outlines that intersect \u2014 with how far to move a card or a data.label.short to give, items outside their frame or off their lane, items oversized against their siblings or the template size (do not scale stickies up to fill space), items the page draws somewhere else than their stored coordinates (kanban cards stack in their column; x/y you set there are not where they show), and comments that cover an item (a note on a UI-mock screen instead of in the gutter beside it) or lie outside the diagram frame their target is in (information, not a defect). Each finding says what to do. Run it after drawing with canvas_apply / canvas_add_items, and fix what it finds before asking the person to look. The same findings show in the frame panel on the page.",
+    description: "Pure geometry, in words: items overlapping their siblings, text likely cut off in its box (the same text metrics the page uses), wire labels that do not fit beside their wire (cut with \u2026, or only a dot), wire labels and domain-story number circles that collide with each other or sit on a pictogram, domain-story lines (and lines folded by hand, data.bend) that run through a pictogram or a card, domain-story group outlines that intersect, links in a text to a place this board does not have \u2014 with how far to move a card or a data.label.short to give, items outside their frame or off their lane, items oversized against their siblings or the template size (do not scale stickies up to fill space), items the page draws somewhere else than their stored coordinates (kanban cards stack in their column; x/y you set there are not where they show), and comments that cover an item (a note on a UI-mock screen instead of in the gutter beside it) or lie outside the diagram frame their target is in (information, not a defect). Each finding says what to do. Run it after drawing with canvas_apply / canvas_add_items, and fix what it finds before asking the person to look. The same findings show in the frame panel on the page.",
     inputSchema: {
       id: external_exports.string().describe("board id"),
       frame: external_exports.string().optional().describe("a diagram key or frame / lane id; default the whole board"),
@@ -64791,7 +64898,7 @@ function drawDsIcon(c, it) {
   if (c.text && it.text) {
     const font = legend2 ? 11.5 : 13;
     const lh = Math.round(font * 1.25 * 10) / 10;
-    const lines2 = wrap(it.text, bx.w, font);
+    const lines2 = wrap(shownText(it.text), bx.w, font);
     parts2.push(textBlock(lines2, { x: bx.x + bx.w / 2, y: top, font, lh, fill: legend2 ? p.ink2 : p.ink, anchor: "middle", maxLines: Math.max(1, Math.floor((bx.y + bx.h - top) / lh)) }));
   }
   return parts2.join("");
@@ -64990,7 +65097,7 @@ function drawAnnotation(c, it) {
   const parts2 = [rect(bx, `fill="${p.paper}" stroke="${p.rule2}" stroke-width="${cc.border}"`, 4), pin(c, bx.x + cc.padLeft / 2 + 1, bx.y + cc.padTop + cc.lineHeight / 2, num3)];
   if (c.text) {
     const inner = bx.w - cc.padLeft - cc.padRight;
-    const lines2 = wrap((it.text ?? "").trim(), inner, cc.font);
+    const lines2 = wrap(shownText(it.text ?? "").trim(), inner, cc.font);
     parts2.push(textBlock(lines2, { x: bx.x + cc.padLeft, y: bx.y + cc.padTop, font: cc.font, lh: cc.lineHeight, fill: p.ink, maxLines: Math.max(1, Math.floor((bx.h - cc.padTop - cc.padBottom) / cc.lineHeight)) }));
   }
   const t = it.target ? b2.items[it.target] : void 0;
@@ -66657,7 +66764,7 @@ function startServer(opts = {}) {
         return json4(res, 200, boolParam(url2, "items") && items ? { ...r2, items } : r2);
       }
       if (sub === "layout" && method === "GET") {
-        const report = agentScale(() => checkLayout(board, { frame: url2.searchParams.get("frame") || void 0, limit: numParam(url2, "limit") }));
+        const report = agentScale(() => checkLayout(board, { frame: url2.searchParams.get("frame") || void 0, limit: numParam(url2, "limit"), origins: [publicOrigin(req), `http://localhost:${port()}`] }));
         return json4(res, 200, { ...report, lines: layoutLines(report, board, numParam(url2, "limit") ?? 60) });
       }
       if (sub === "snapshot" && method === "GET") {

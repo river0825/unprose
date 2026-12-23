@@ -4,6 +4,7 @@
 // as an event source"). Ids are deterministic so re-rendering updates in place.
 import { z } from 'zod'
 import type { Board, Item } from '../model.js'
+import { shownText } from '../boardLink.js'
 import { make, offsetAll, stableId, type RenderOpts } from './util.js'
 import { annotationsSchema, idAllocator, slugify, traceSchema, type Trace } from '../diagrams/ids.js'
 
@@ -44,7 +45,7 @@ export const COLUMN_GAP = 12
 
 /** Card height from its content: title lines + a row for labels / size / assignee. */
 export function cardHeight(card: { title: string; labels?: string[]; size?: string; assignee?: string }): number {
-  const lines = Math.max(1, Math.ceil(card.title.length / 26))
+  const lines = Math.max(1, Math.ceil(shownText(card.title).length / 26))
   const meta = (card.labels?.length ?? 0) > 0 || card.size || card.assignee ? 24 : 0
   return Math.max(96, 16 + lines * 18 + 16 + meta)
 }

@@ -5,6 +5,7 @@
 // shape of flow/notesView.ts. The draft itself (it needs the yaml parser) is built in flow/annotationDraft.ts.
 import { diagramOf, diagramSpecOf, type Board, type Item } from '../../../src/model'
 import { annotationOf, annotationRefOf, calloutOf, isAnnotationDraft, todoOf } from '../../../src/annotations'
+import { shownText } from '../../../src/boardLink'
 import { displayName, holderOfFile, holderOfItem } from '../../../src/routing'
 import { uiCalloutSize } from '../../../src/diagrams/uiMock'
 import { autoPlaceComments } from '../../../src/place'
@@ -78,18 +79,18 @@ export function marksByTarget(board: Board, view: { annotations: AnnotationsMode
     if (!t || t.type === 'comment' || t.type === 'arrow') continue
     const n = calloutOf(it)
     if (n !== undefined) {
-      if (view.annotations !== 'none') on(t.id).pins.push({ card: it.id, n, text: it.text ?? '' })
+      if (view.annotations !== 'none') on(t.id).pins.push({ card: it.id, n, text: shownText(it.text ?? '') })
       continue
     }
     if (isAnnotationDraft(it)) {
       if (view.annotations === 'none') continue
       // applied or declined: the card drawn from the file takes its place (the Chats tab still lists the thread)
       byRoot ??= threads(board)
-      if (!isSettled(byRoot.get(it.id) ?? [it])) on(t.id).pins.push({ card: it.id, text: it.text ?? '', draft: true })
+      if (!isSettled(byRoot.get(it.id) ?? [it])) on(t.id).pins.push({ card: it.id, text: shownText(it.text ?? ''), draft: true })
       continue
     }
     const todo = todoOf(it)
-    if (todo && (view.todos === 'all' || (view.todos === 'open' && todo.state === 'open'))) on(t.id).todos.push({ card: it.id, text: it.text ?? '', done: todo.state === 'done', ...(todo.ask ? { ask: todo.ask } : {}) })
+    if (todo && (view.todos === 'all' || (view.todos === 'open' && todo.state === 'open'))) on(t.id).todos.push({ card: it.id, text: shownText(it.text ?? ''), done: todo.state === 'done', ...(todo.ask ? { ask: todo.ask } : {}) })
   }
   for (const m of out.values()) {
     m.pins.sort(byNumber)

@@ -1,6 +1,7 @@
 // Catch-all listeners as badges, and which wires a viewer chose to see (docs/canvas.md → "Wires").
 // Pure (no React), so the rules can be tested on their own.
 import type { Edge } from '@xyflow/react'
+import { shownText } from '../../../src/boardLink'
 import type { Board, Item } from '../../../src/model'
 
 /**
@@ -69,7 +70,7 @@ export interface WireBadge {
   open: boolean
 }
 
-const nameOf = (it: Item | undefined) => String(it?.data?.nodeId ?? it?.text?.split('\n')[0] ?? it?.id ?? '?')
+const nameOf = (it: Item | undefined) => String(it?.data?.nodeId ?? (it?.text === undefined ? undefined : shownText(it.text).split('\n')[0]) ?? it?.id ?? '?')
 const WHY: Record<CatchAllReason, string> = {
   wildcard: 'a wildcard listener',
   resume: 'resumes a waiting human step',

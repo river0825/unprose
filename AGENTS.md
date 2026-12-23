@@ -99,7 +99,8 @@ The MCP server also carries the diagram-file tools (`design_lint`, `design_draw`
    watching is studio's job (docs/canvas.md "Watching cheaply"); raise your client's tool timeout (Codex
    `tool_timeout_sec`, Claude Code `MCP_TOOL_TIMEOUT`) — if it times out first, call again with the same `since`.
    When you ask the person to look at something, call `canvas_focus` (item ids or a frame key, plus a note) so
-   their page takes them there, and include the returned link.
+   their page takes them there, and include the returned link. In a text on the board, link to another place on it with
+   `[label](#<diagram key>/<element id>)` (docs/canvas.md "Links in text").
 4. On agreement: edit the file, lint, redraw.
 
 Details: `docs/diagrams.md` (diagram files, EventStorming per the book), `docs/studio.md` (the comment →

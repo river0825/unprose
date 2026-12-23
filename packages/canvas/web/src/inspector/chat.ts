@@ -2,6 +2,7 @@
 // threads are "about" the selected items, and what to call an item in a chip.
 import type { Board, Item } from '../../../src/model'
 import { calloutOf } from '../../../src/annotations'
+import { shownText } from '../../../src/boardLink'
 import { threads } from '../flow/boardToFlow'
 import { detailOf, discussOf } from './detail'
 
@@ -77,7 +78,7 @@ export function itemName(board: Board, it: Item, max = 28): string {
   const d = detailOf(it)
   const agent = it.role === 'agent' && typeof it.data?.agent === 'string' ? `@${it.data.agent}` : undefined
   const node = typeof it.data?.nodeId === 'string' ? it.data.nodeId : undefined
-  let text = agent ?? node ?? it.label ?? it.text?.split('\n')[0]?.trim()
+  let text = agent ?? node ?? shownText(it.label ?? it.text?.split('\n')[0]?.trim() ?? '')
   if (!text && it.type === 'arrow') {
     const from = it.from ? board.items[it.from] : undefined
     const to = it.to ? board.items[it.to] : undefined

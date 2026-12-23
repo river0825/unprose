@@ -1,0 +1,29 @@
+/* The way back after a link in a text moved the view (components/LinkBack.tsx): above the minimap; on a phone, which has
+   no minimap, above the row of the Lines settings and clear of the zoom buttons. */
+.link-back { position: absolute; left: 15px; bottom: 173px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 260px; padding: 0 14px 0 10px; border: 1px solid var(--rule-2); border-radius: var(--radius); background: var(--chrome); color: var(--ink); box-shadow: var(--shadow-lift); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.link-back:hover { background: var(--chrome-2); }
+.link-back svg { flex: none; }
+.link-back > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* a workflow board's run drawer lies over the bottom of the canvas (run/run.css); RunOverlay tells its height */
+.canvas-wrap:has(.run-drawer.open) .link-back { bottom: max(173px, calc(var(--run-h, 44%) + 12px)); }
+
+/* Toasts sit at the top in the middle, where these bars are and would cover them: "not on this board" would say nothing. */
+.toasts { width: max-content; }
+.canvas-wrap:has(> :is(.focus-banner, .replay-bar)) .toasts { top: auto; bottom: 229px; left: 12px; transform: none; }
+
+@media (max-width: 720px) {
+  .link-back { left: 12px; bottom: 67px; max-width: calc(100% - 84px); }
+  .canvas-wrap:has(> :is(.focus-banner, .replay-bar)) .toasts { bottom: 119px; max-width: calc(100% - 84px); }
+  .app:not(.panel-open) .canvas-wrap:has(.run-drawer:not(.open)) .link-back { bottom: 127px; }
+  .app:not(.panel-open) .canvas-wrap:has(.run-drawer.open) .link-back { bottom: calc(var(--run-h, 44%) + 12px); }
+  /* the panel is a sheet over the lower half: in the row of Lines and Fit, short, so what was jumped to can be read */
+  .app.panel-open .canvas-wrap .link-back.link-back { bottom: calc(var(--sheet-h, 55dvh) + 8px); }
+  .app.panel-open .link-back-where,
+  .canvas-wrap:has(.run-drawer.open) .link-back-where { display: none; }
+  .app.panel-open .canvas-wrap:has(> .replay-bar) .link-back { display: none; }
+  .app.panel-open .canvas-wrap:has(> .replay-bar) .toasts { bottom: calc(var(--sheet-h, 55dvh) + 60px); }
+  /* no room below the banner: the toast lies over it while it is read */
+  .app.panel-open .canvas-wrap:has(> .focus-banner) .toasts { top: 12px; bottom: auto; z-index: 2700; }
+  .app:not(.panel-open) .canvas-wrap:has(.run-drawer.open):has(> :is(.focus-banner, .replay-bar)) .toasts { bottom: calc(var(--run-h, 44%) + 64px); }
+}

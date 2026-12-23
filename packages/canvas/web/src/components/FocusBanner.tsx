@@ -2,6 +2,7 @@
 // to those items; Follow agent (remembered per viewer) makes it jump without asking.
 import { useEffect } from 'react'
 import type { Board } from '../../../src/model'
+import { shownText } from '../../../src/boardLink'
 import type { FocusRequest } from '../store'
 import './goto.css'
 
@@ -23,7 +24,7 @@ export const writeFollow = (on: boolean) => {
 
 const nameOf = (board: Board, id: string) => {
   const it = board.items[id]
-  const t = it?.text?.split('\n')[0].trim()
+  const t = it?.text && shownText(it.text).split('\n')[0].trim()
   return t ? (t.length > 40 ? `${t.slice(0, 39)}…` : t) : it ? it.type : id
 }
 

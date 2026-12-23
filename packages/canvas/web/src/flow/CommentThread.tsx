@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { isUnread, seenBy, type Item } from '../../../src/model'
 import { EditableText } from './EditableText'
+import { shownText } from '../../../src/boardLink'
 import { useEdit } from './EditContext'
 
 const authorName = (it: Item) => (it.createdBy === 'agent' ? 'Agent' : 'You')
@@ -56,7 +57,7 @@ export function CommentBadge({ messages, pulse, done }: { messages: Item[]; puls
   const root = messages[0]
   const last = messages[messages.length - 1]
   const { unread, waiting, status } = threadState(messages)
-  const preview = (last.text ?? '').replace(/\s+/g, ' ').slice(0, 120)
+  const preview = shownText(last.text ?? '').replace(/\s+/g, ' ').slice(0, 120)
   const count = messages.length > 1 ? `${messages.length} messages, ` : ''
   const open = (e: { stopPropagation: () => void }) => {
     if (edit.attachTarget) return

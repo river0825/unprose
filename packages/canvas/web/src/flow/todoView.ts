@@ -5,6 +5,7 @@
 import type { Board, Item, Op } from '../../../src/model'
 import { todoAnswerText, todoOf, type TodoMark } from '../../../src/annotations'
 import { agentOf, displayName } from '../../../src/routing'
+import { shownText } from '../../../src/boardLink'
 import { wrap } from '../../../src/textMetrics'
 
 /** `open`: the open TODOs (the default); `all`: the done ones too, muted; `none`: no TODO on the board (the panel still lists them). */
@@ -44,8 +45,8 @@ export interface TodoRow {
 }
 
 /** A short name for an item: its first line, else its type. */
-const nameOf = (it: Item, max = 32) => {
-  const t = (it.label ?? it.text ?? '').split('\n')[0].trim() || it.role?.replace(/-/g, ' ') || it.type
+export const nameOf = (it: Item, max = 32) => {
+  const t = shownText(it.label ?? it.text ?? '').split('\n')[0].trim() || it.role?.replace(/-/g, ' ') || it.type
   return t.length > max ? `${t.slice(0, max - 1)}…` : t
 }
 
@@ -75,7 +76,7 @@ export function todoList(board: Board): { open: TodoRow[]; done: TodoRow[] } {
     const by = todoBy(it)
     const row: TodoRow = {
       id: it.id,
-      text: it.text ?? '',
+      text: shownText(it.text ?? ''),
       done: t.state === 'done',
       ...(t.ask ? { ask: t.ask } : {}),
       ...(t.answer ? { answer: t.answer } : {}),
@@ -103,7 +104,7 @@ export function openTodoCount(board: Board): number {
  * wide) and the ask / by line under it — so the next card placed below it does not sit on it.
  */
 export function todoSize(text: string): { w: number; h: number } {
-  const lines = Math.max(1, wrap(text.trim(), 168, 12.5).length)
+  const lines = Math.max(1, wrap(shownText(text).trim(), 168, 12.5).length)
   return { w: 220, h: Math.ceil(lines * 17 + 33) }
 }
 

@@ -18,7 +18,8 @@ import { UiMockPanel } from './UiMockPanel'
 import { isUiElement } from '../diagrams/uiProposal'
 import type { EditRequest } from '../inspector/diff'
 import { diagramData, diagramOf } from '../diagrams/frame'
-import { Linkified } from '../flow/Linkified'
+import { Linkified, LinksInText } from '../flow/Linkified'
+import { shownText } from '../../../src/boardLink'
 import { useDraft } from '../drafts'
 import { PanelNavContext, type PanelNav } from '../inspector/panelNav'
 import { BoardContextPanel } from './BoardAgents'
@@ -97,7 +98,7 @@ const who = (a: Author) => (a === 'agent' ? 'Agent' : 'You')
 function describeOp(op: Op | BriefOp, board: Board, change: Change | BriefChange): string {
   const name = (id: string) => {
     const it = board.items[id] ?? change.before?.[id]
-    const t = it?.text?.trim()
+    const t = shownText(it?.text ?? '').trim()
     return t ? `'${t.length > 40 ? `${t.slice(0, 40)}…` : t}'` : `${it?.type ?? 'item'} ${id.slice(0, 8)}`
   }
   if (op.kind === 'add') return `added ${op.item.type}${op.item.role ? ` (${op.item.role})` : ''} ${name(op.item.id)}`
@@ -448,6 +449,7 @@ function ItemDetail({
           Copy link
         </button>
       </div>
+      <LinksInText text={(item.type === 'arrow' ? (item.label ?? item.text) : item.text) ?? ''} />
       {diagramPanel}
       {wirePanel ?? <Links board={board} item={item} onSelect={onSelect} />}
       <dl className="kv">
