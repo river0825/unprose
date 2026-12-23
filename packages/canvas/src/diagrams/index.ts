@@ -30,6 +30,7 @@ export {
   DS_ACTOR_KINDS,
   DS_OBJECT_KINDS,
   DS_GRANULARITY,
+  highlightMarks,
   type DomainStoryContent,
   type DsModel,
   type DsActor,
@@ -38,6 +39,7 @@ export {
   type DsFinding,
   type DsRule,
 } from './domainStory.js'
+export { DS_HIGHLIGHT_COLORS, highlightLetter, highlightsOf, type DsHighlightColor, type DsHighlightMark } from './dsHighlights.js'
 export {
   uiMockSchema,
   uiNodeSchema,

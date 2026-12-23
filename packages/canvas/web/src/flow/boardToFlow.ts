@@ -136,7 +136,7 @@ export function threadOf(board: Board, id: string): Item[] {
  * children positioned relative to their parent, and parents to appear first.
  */
 /** `data.ds` values drawn as Domain Storytelling pictograms. */
-const DS_ICONS = new Set(['actor', 'object', 'legend-actor', 'legend-object', 'legend-activity'])
+const DS_ICONS = new Set(['actor', 'object', 'legend-actor', 'legend-object', 'legend-activity', 'legend-highlight'])
 
 /** How catch-all wires are shown (flow/catchAll.ts): as badges (the default) or drawn; `expanded` holds the wires of badges clicked open. */
 export interface CatchAllView { show: boolean; expanded: Set<string> }

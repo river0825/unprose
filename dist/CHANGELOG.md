@@ -6,6 +6,16 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.32.0] — 2026-12-23
+
+### Added
+- **Domain story: highlights mark elements by category** without an outline, for members that are spread over the story:
+  `highlights: [{ text: Done by hand, color: orange, members: [request, archive] }]`. Every member gets the category's
+  colour and a letter, the legend names the categories, and an element can be in several. The marks follow an element the
+  person moved and go when the file drops them; stories without `highlights` are drawn as before (docs/diagrams.md §6b,
+  [river0825/unprose#12](https://github.com/river0825/unprose/issues/12)).
+- `awd design export-egon` colours a highlighted element in its first category's colour.
+
 ## [0.31.8] — 2026-12-23
 
 ### Changed
@@ -1255,7 +1265,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.31.8...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.32.0...HEAD
+[0.32.0]: https://github.com/river0825/unprose/compare/v0.31.8...v0.32.0
 [0.31.8]: https://github.com/river0825/unprose/compare/v0.31.7...v0.31.8
 [0.31.7]: https://github.com/river0825/unprose/compare/v0.31.6...v0.31.7
 [0.31.6]: https://github.com/river0825/unprose/compare/v0.31.5...v0.31.6

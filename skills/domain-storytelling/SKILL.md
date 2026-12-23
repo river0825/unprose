@@ -67,6 +67,8 @@ is sent)" has no plot: every activity must push the story forward (p. 37).
   on that sentence; a stretch sometimes skipped → an optional **group** (p. 28); the rule itself → EventStorming
   policy or the story map's acceptance.
 - **Groups** — outlines for repeated or optional parts, locations, organisations, sub-domains (p. 28).
+- **Colour** — marks elements of one kind that are spread over the story, "as an alternative to groups", with a legend
+  (p. 30). Belongs together and sits together → a group; same kind, scattered → colour (`highlights` in the file).
 - **Icons** — a set "adapted to the domain" (a container icon in logistics); not too many ("water down the language"),
   different for actors and work objects (pp. 21, 35). Draw the domain's own ([references/icons.md](references/icons.md)).
 - **No conditionals.** "There are no symbols for conditionals, variations, or alternatives. They were intentionally
@@ -122,7 +124,7 @@ You advise; whoever holds the file changes it after the person agrees.
 ## With Unprose
 
 `design/<name>.domain-story.yaml` (docs/diagrams.md §6b): `scope`, `actors`, `workObjects`, numbered `sentences`
-(`actor`, `verb`, `object`, `to`, `toLabel`, `note`, `drawAgain`), `groups`, `annotations` (`kind: pain | assumption | decision` draws a note in that kind's colour — use it for pain points, things you assumed and decisions still open, instead of a "Pain:" prefix), `icons` of your own. A note is named after
+(`actor`, `verb`, `object`, `to`, `toLabel`, `note`, `drawAgain`), `groups`, `highlights` (`{ text, color, members }`: a colour and a letter on each member, named in the legend, no outline — use it when groups would interleave), `annotations` (`kind: pain | assumption | decision` draws a note in that kind's colour — use it for pain points, things you assumed and decisions still open, instead of a "Pain:" prefix), `icons` of your own. A note is named after
 what it is on; give a second note on the same element an `id`, so adding a note never moves another on the board.
 **Draw icons for the domain's things.** The built-in work-object icons (document, thing, digital, folder, call, email,
 conversation, info) are generic, and a work object without a `kind` is a document; when most of a story's things

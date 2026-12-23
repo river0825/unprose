@@ -36561,7 +36561,7 @@ function userAgent(component) {
 var VERSION2;
 var init_version2 = __esm({
   "packages/canvas/dist/version.js"() {
-    VERSION2 = "0.31.8";
+    VERSION2 = "0.32.0";
   }
 });
 
@@ -60006,6 +60006,31 @@ var init_kanban = __esm({
   }
 });
 
+// packages/canvas/dist/diagrams/dsHighlights.js
+function highlightLetter(i) {
+  return (i >= 26 ? highlightLetter(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + i % 26);
+}
+function highlightsOf(data) {
+  const list3 = data?.highlights;
+  if (!Array.isArray(list3))
+    return [];
+  return list3.filter((h) => !!h && typeof h.text === "string" && typeof h.mark === "string" && DS_HIGHLIGHT_COLORS.includes(h.color));
+}
+function highlightSeqBox(hs, left) {
+  const count = highlightTabs(hs).length;
+  return count ? { x: highlightSeqTabAt(0, count, left).x, y: 5, w: (HL_SEQ_TAB + 1) * count - 1, h: HL_SEQ_TAB } : void 0;
+}
+var DS_HIGHLIGHT_COLORS, HL_SEQ_TAB, MAX_TABS, highlightTabs, highlightSeqTabAt;
+var init_dsHighlights = __esm({
+  "packages/canvas/dist/diagrams/dsHighlights.js"() {
+    DS_HIGHLIGHT_COLORS = ["orange", "blue", "yellow", "pale-yellow", "lilac", "green", "pink", "red", "purple"];
+    HL_SEQ_TAB = 14;
+    MAX_TABS = 6;
+    highlightTabs = (hs) => hs.length > MAX_TABS ? [...hs.slice(0, MAX_TABS - 1), { mark: `+${hs.length - MAX_TABS + 1}` }] : hs;
+    highlightSeqTabAt = (i, count, left) => ({ x: left ? -5 - HL_SEQ_TAB - (HL_SEQ_TAB + 1) * (count - 1 - i) : 5 + (HL_SEQ_TAB + 1) * i, y: 5 });
+  }
+});
+
 // packages/canvas/dist/diagrams/dsIcons.js
 function parseDsIcon(svg2) {
   if (typeof svg2 !== "string" || !svg2.trim() || svg2.length > DS_ICON_MAX_CHARS)
@@ -60230,7 +60255,23 @@ function normalizeDomainStory(raw) {
     const on = elementRef(a.on, id, "on");
     return on ? [{ id, on, text: a.text, ...a.kind && a.kind !== "note" ? { kind: a.kind } : {} }] : [];
   });
-  return { scope: c2.scope ?? {}, actors, workObjects, sentences, groups, annotations, ...c2.icons ? { icons: c2.icons } : {}, ...c2.layout ? { layout: c2.layout } : {}, unresolved, ...taken.length ? { taken } : {}, dsModel: true };
+  const highlights = c2.highlights.map((h, i) => {
+    const id = alloc(h.id, h.text, "highlight");
+    const members2 = h.members.flatMap((ref2) => {
+      const hit2 = elementOf(ref2);
+      if (hit2)
+        return [hit2];
+      const said = sentences.filter((s) => !s.object && s.objectText && (s.objectText === ref2 || slugify2(s.objectText) === slugify2(ref2)));
+      if (!said.length)
+        unresolved.push({ element: id, field: "highlight", ref: ref2 });
+      return said.map((s) => s.id);
+    });
+    return { id, text: h.text, color: h.color, mark: highlightLetter(i), members: [...new Set(members2)] };
+  });
+  return { scope: c2.scope ?? {}, actors, workObjects, sentences, groups, annotations, highlights, ...c2.icons ? { icons: c2.icons } : {}, ...c2.layout ? { layout: c2.layout } : {}, unresolved, ...taken.length ? { taken } : {}, dsModel: true };
+}
+function highlightMarks(m2, ...elements) {
+  return m2.highlights.filter((h) => elements.some((e) => e !== void 0 && h.members.includes(e))).map(({ id, text: text3, color, mark }) => ({ id, text: text3, color, mark }));
 }
 function readSentence(m2, s) {
   const name = (id) => m2.actors.find((a) => a.id === id)?.text ?? id;
@@ -60249,7 +60290,9 @@ function displayWidth(text3) {
 function checkDomainStory(content) {
   const m2 = "dsModel" in content ? content : normalizeDomainStory(content);
   const out = [];
-  for (const u3 of m2.unresolved)
+  for (const u3 of m2.unresolved.filter((x2) => x2.field === "highlight"))
+    out.push({ rule: "unresolved-reference", severity: "warning", element: u3.element, message: `highlight "${m2.highlights.find((h) => h.id === u3.element)?.text ?? u3.element}": member "${u3.ref}" matches no actor, work object or sentence, so nothing is marked for it \u2014 use an id or the exact text`, page: "docs/diagrams.md \xA76b" });
+  for (const u3 of m2.unresolved.filter((x2) => x2.field !== "highlight"))
     out.push({ rule: "unresolved-reference", severity: "warning", element: u3.element, message: `${u3.field} "${u3.ref}" matches no ${u3.field === "actor" || u3.field === "to" ? "actor (drawn as a person)" : "element"}`, page: QUICK_START2 });
   for (const t of m2.taken ?? [])
     out.push({ rule: "id-taken", severity: "warning", element: t.element, message: `${t.what} has the id "${t.wanted}", which ${t.owner} already has \u2014 a story's actors, work objects, sentences, groups and notes share one set of ids, so it is drawn as "${t.element}" and a trace, note or group naming "${t.wanted}" reaches ${t.owner} \u2014 give one of them another id`, page: "docs/diagrams.md \xA72" });
@@ -60308,6 +60351,23 @@ function checkDomainStory(content) {
         page: QUICK_START2
       });
     }
+  for (const s of m2.sentences) {
+    const on = m2.highlights.filter((h) => h.members.includes(s.id));
+    if (on.length && !s.objectText && s.to.every((t) => t === s.actor))
+      out.push({ rule: "highlight-not-drawn", severity: "warning", element: s.id, message: `highlight "${on[0].text}": sentence "${s.id}" has no work object and no receiver, so it is not drawn and nothing is marked \u2014 give it a work object`, page: "docs/diagrams.md \xA76b" });
+  }
+  for (const [id, name2, ...also] of [...m2.actors.map((a) => [a.id, a.text]), ...m2.workObjects.map((o) => [o.id, o.text]), ...m2.sentences.map((s) => [s.id, s.id, s.object])]) {
+    const k2 = highlightMarks(m2, id, ...also).length;
+    if (k2 > 3)
+      out.push({ rule: "highlight-many", severity: "info", element: id, message: `"${name2}" is in ${k2} highlights: more than 3 on one element is hard to read`, page: "docs/diagrams.md \xA76b" });
+  }
+  m2.highlights.forEach((h, i) => {
+    if (!h.members.length && !m2.unresolved.some((u3) => u3.element === h.id))
+      out.push({ rule: "highlight-empty", severity: "warning", element: h.id, message: `highlight "${h.text}" has no members, so it marks nothing and is left out of the legend \u2014 name its actors, work objects or sentences under \`members\``, page: "docs/diagrams.md \xA76b" });
+    const same2 = m2.highlights.slice(0, i).find((o) => o.color === h.color);
+    if (same2)
+      out.push({ rule: "highlight-color-shared", severity: "info", element: h.id, message: `highlights "${same2.text}" and "${h.text}" are both ${h.color}: only their letters (${same2.mark}, ${h.mark}) tell them apart \u2014 give one another colour`, page: "docs/diagrams.md \xA76b" });
+  });
   for (const n2 of m2.annotations) {
     const w2 = displayWidth(n2.text);
     if (w2 > NOTE_RECOMMENDED)
@@ -60338,6 +60398,7 @@ var init_domainStory = __esm({
   "packages/canvas/dist/diagrams/domainStory.js"() {
     init_zod();
     init_ids2();
+    init_dsHighlights();
     init_dsIcons();
     init_domainStoryReview();
     DS_ACTOR_KINDS = ["person", "group", "system"];
@@ -60395,6 +60456,17 @@ var init_domainStory = __esm({
       })).min(1),
       /** `color`: a pale wash behind the group, to tell groups apart (DS_GROUP_COLORS) */
       groups: external_exports.array(external_exports.object({ id: external_exports.string().optional(), text: external_exports.string().min(1), members: external_exports.array(external_exports.string()).default([]), color: external_exports.enum(DS_GROUP_COLORS).optional() })).default([]),
+      /**
+       * Elements marked by category, wherever they are in the story: every member gets the category's colour and letter, nothing
+       * is drawn around the set, and the legend names the categories. Not a group: it says nothing about belonging together.
+       */
+      highlights: external_exports.array(external_exports.object({
+        id: external_exports.string().optional(),
+        text: external_exports.string().min(1),
+        color: external_exports.enum(DS_HIGHLIGHT_COLORS, { error: (issue2) => `${issue2.input === void 0 ? "a highlight needs a colour" : `${JSON.stringify(issue2.input)} is not a highlight colour`} \u2014 use one of ${DS_HIGHLIGHT_COLORS.join(", ")}` }),
+        /** actors, work objects or sentences (id or text) */
+        members: external_exports.array(external_exports.string()).default([])
+      })).default([]),
       /** `kind`: note (default) | pain | assumption | decision — a coloured note (DS_NOTE_KINDS) */
       annotations: external_exports.array(external_exports.object({ id: external_exports.string().optional(), on: external_exports.string(), text: external_exports.string().min(1), kind: external_exports.enum(DS_NOTE_KINDS).optional() })).default([]),
       /** Icons of the story's own: a name (used as an actor's or work object's `kind`) → a 24 × 24 line-drawing SVG (dsIcons.ts). */
@@ -60905,6 +60977,10 @@ function renderDomainStory(raw, opts = {}) {
   const items = [];
   const nearOf = /* @__PURE__ */ new Map();
   const ownIcon = (kind) => m2.icons?.[kind] ? { icon: m2.icons[kind] } : {};
+  const marked = (...elements) => {
+    const marks = highlightMarks(m2, ...elements);
+    return marks.length ? { highlights: marks } : {};
+  };
   const actorItem = /* @__PURE__ */ new Map();
   const actorTraces = /* @__PURE__ */ new Map();
   for (const s of sentences) {
@@ -60923,7 +60999,7 @@ function renderDomainStory(raw, opts = {}) {
     const b2 = best.actor.get(key);
     const traces2 = actorTraces.get(key);
     const again = copy > 1 ? best.again.get(key) : void 0;
-    const it = make({ id: actorId(key), type: "card", ...b2, text: a.text, role: "actor", order: i, data: { element: a.id, kind: a.kind, ...ownIcon(a.kind), ds: "actor", ...copy > 1 ? { occurrence: true } : {}, ...again ? { drawAgain: again } : {}, ...traces2 ? { traces: traces2 } : {} } }, now);
+    const it = make({ id: actorId(key), type: "card", ...b2, text: a.text, role: "actor", order: i, data: { element: a.id, kind: a.kind, ...ownIcon(a.kind), ds: "actor", ...copy > 1 ? { occurrence: true } : {}, ...again ? { drawAgain: again } : {}, ...marked(a.id), ...traces2 ? { traces: traces2 } : {} } }, now);
     const partner = best.near.get(key);
     if (partner)
       nearOf.set(it.id, actorId(partner));
@@ -60939,7 +61015,7 @@ function renderDomainStory(raw, opts = {}) {
     const box = best.object.get(s.id);
     const self = s.to.includes(s.actor);
     if (box && s.objectText) {
-      const o = make({ id: itemId("object", s.id), type: "card", ...box, text: s.objectText, role: "work-object", order: s.seq, data: { element: s.id, seq: s.seq, sentence: read, kind: s.objectKind, ...ownIcon(s.objectKind), ds: "object", ...s.object ? { workObject: s.object } : {}, ...s.traces.length ? { traces: s.traces } : {}, ...s.note ? { note: s.note } : {}, ...self ? { self: true } : {} } }, now);
+      const o = make({ id: itemId("object", s.id), type: "card", ...box, text: s.objectText, role: "work-object", order: s.seq, data: { element: s.id, seq: s.seq, sentence: read, kind: s.objectKind, ...ownIcon(s.objectKind), ds: "object", ...s.object ? { workObject: s.object } : {}, ...s.traces.length ? { traces: s.traces } : {}, ...s.note ? { note: s.note } : {}, ...self ? { self: true } : {}, ...marked(s.id, s.object) } }, now);
       objectItem.set(s.id, o);
       nearOf.set(o.id, from.id);
       items.push(o);
@@ -60951,7 +61027,7 @@ function renderDomainStory(raw, opts = {}) {
     } else {
       for (const [k2, r2] of receiversOf(s).entries()) {
         const to = actorItem.get(c2.to[k2]);
-        items.push(arrow(scope, from.id, to.id, now, s.verb, "activity", { key: `${s.id}${k2 ? `:${r2}` : ""}`, data: { ...base, element: s.id, ...facing(from, to) } }));
+        items.push(arrow(scope, from.id, to.id, now, s.verb, "activity", { key: `${s.id}${k2 ? `:${r2}` : ""}`, data: { ...base, element: s.id, ...marked(s.id), ...facing(from, to) } }));
       }
     }
   }
@@ -61032,6 +61108,11 @@ function renderDomainStory(raw, opts = {}) {
   kinds.forEach((k2, i) => {
     legend2.push(make({ id: itemId("legend", `note-${k2}`), type: "text", x: PAD + i * 170, y: legendY + 140, w: 150, h: 30, text: DS_NOTE_LABELS[k2], role: "annotation", color: DS_NOTE_COLORS[k2], data: { ds: "annotation", noteKind: k2, legend: true } }, now));
   });
+  const onBoard = new Set(shifted.flatMap((i) => highlightsOf(i.data).map((h) => h.id)));
+  const top = legendY + (kinds.length ? 186 : 140);
+  m2.highlights.filter((h) => onBoard.has(h.id)).forEach(({ id, text: text3, color, mark }, i) => {
+    legend2.push(make({ id: itemId("legend", `highlight-${id}`), type: "card", x: PAD + i % 3 * 264, y: top + Math.floor(i / 3) * 42, w: 248, h: 34, text: text3, role: "legend", data: { ds: "legend-highlight", highlights: [{ id, text: text3, color, mark }] } }, now));
+  });
   return offsetAll([...shifted, ...legend2], opts.at).map((i) => nearOf.has(i.id) ? withHints(i, { near: nearOf.get(i.id) }) : i);
 }
 function groupOutlines(groups) {
@@ -61104,6 +61185,7 @@ var init_domain_story = __esm({
   "packages/canvas/dist/templates/domain-story.js"() {
     init_model();
     init_domainStory();
+    init_dsHighlights();
     init_textMetrics();
     init_edgeLabel();
     init_util2();
@@ -62010,6 +62092,9 @@ function planWires(b2, ids) {
       }
     }
     circles.push(seqBox(at3));
+    const tabs = highlightSeqBox(highlightsOf(it.data), q2.x < shape.p1.x);
+    if (tabs)
+      circles.push({ ...tabs, x: at3.x + tabs.x, y: at3.y + tabs.y });
     out.get(it.id).seq = at3;
   }
   const placed = [];
@@ -62026,6 +62111,7 @@ function planWires(b2, ids) {
 var SIDES, n, THROUGH_PAD, CLEAR_PAD, DETOUR_GAP, CROSS_COST, len, samePt2, orient, overlapsBox, cornersOf, DS_SEQ, wireText, seqBox;
 var init_wireGeometry = __esm({
   "packages/canvas/dist/wireGeometry.js"() {
+    init_dsHighlights();
     init_textMetrics();
     init_edgeLabel();
     SIDES = /* @__PURE__ */ new Set(["top", "right", "bottom", "left"]);
@@ -63895,6 +63981,7 @@ function toEgon(content, opts = {}) {
   const id = (p) => `${p}_${1e3 + ++n2}`;
   const objs = [];
   const shapeOf = /* @__PURE__ */ new Map();
+  const inkOf = (...elements) => GROUP_INK[highlightMarks(m2, ...elements)[0]?.color ?? ""] ?? "black";
   const COL4 = 250;
   const at3 = (col, row) => ({ x: 100 + col * COL4, y: 100 + row * 200 });
   const center = (o) => ({ x: (o.x ?? 0) + 38, y: (o.y ?? 0) + 38 });
@@ -63914,7 +64001,7 @@ function toEgon(content, opts = {}) {
   }
   firstSeen.forEach((key, i) => {
     const a = m2.actors.find((x2) => x2.id === parseCopyKey(key).id);
-    const o = { id: id("shape"), type: `${ACTOR}${capIcon(a.kind)}`, name: a.text, ...at3(i, 0), pickedColor: "black" };
+    const o = { id: id("shape"), type: `${ACTOR}${capIcon(a.kind)}`, name: a.text, ...at3(i, 0), pickedColor: inkOf(a.id) };
     shapeOf.set(key, o);
     objs.push(o);
   });
@@ -63934,7 +64021,7 @@ function toEgon(content, opts = {}) {
     const actor = shapeOf.get(drawingOf(s.id, s.actor));
     if (s.objectText) {
       icons.workObjects.add(capIcon(s.objectKind));
-      const wo = { id: id("shape"), type: `${OBJECT}${capIcon(s.objectKind)}`, name: s.objectText, ...at3(col, 1 + stack), pickedColor: "black" };
+      const wo = { id: id("shape"), type: `${OBJECT}${capIcon(s.objectKind)}`, name: s.objectText, ...at3(col, 1 + stack), pickedColor: inkOf(s.id, s.object) };
       objs.push(wo);
       shapeOf.set(s.id, wo);
       objs.push({ id: id("connection"), type: "domainStory:activity", name: s.verb, number: s.seq, source: actor.id, target: wo.id, waypoints: [center(actor), center(wo)], pickedColor: "black" });
@@ -63945,7 +64032,7 @@ function toEgon(content, opts = {}) {
     } else {
       for (const r2 of s.to.length ? s.to : []) {
         const to = shapeOf.get(drawingOf(s.id, r2));
-        objs.push({ id: id("connection"), type: "domainStory:activity", name: s.verb, number: s.seq, source: actor.id, target: to.id, waypoints: [center(actor), center(to)], pickedColor: "black" });
+        objs.push({ id: id("connection"), type: "domainStory:activity", name: s.verb, number: s.seq, source: actor.id, target: to.id, waypoints: [center(actor), center(to)], pickedColor: inkOf(s.id) });
       }
     }
   }
@@ -64066,6 +64153,7 @@ var init_diagrams = __esm({
     init_userStoryMap();
     init_guidance();
     init_domainStory();
+    init_dsHighlights();
     init_uiMock();
     init_grammar();
     init_proposeStories();
@@ -64740,6 +64828,7 @@ var init_outline = __esm({
   "packages/canvas/dist/outline.js"() {
     init_annotations();
     init_domainStory();
+    init_dsHighlights();
     init_hidden();
     init_model();
     init_routing();
@@ -81412,7 +81501,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.31.8" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.32.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c2) => {
@@ -82067,7 +82156,7 @@ var init_mcp2 = __esm({
 - wireframe: { screens: [{name, w?, elements: [{role: box|button|input|heading|paragraph|image|nav|list|table|label, text?, x: 0..11, y: row, w: 1..12, h?: rows, note?}]}] }
 - ui-mock (docs/diagrams.md \xA76c \u2014 real-looking screens, one board item per element; no HTML): { device?: desktop|laptop|tablet|phone, theme?: light|dark, tokens?: { accent?: '#hex', radius?, font?: sans|serif|mono|rounded }, screens: [{ id?, name, device?, theme?, w?, h?, pad?, gap?, note?, traces?, body: [<node>] }], flows?: [{ from: '<screen>' | '<screen>/<element>', to: '<screen>', label? }] }; <node> = { type, id?, text?, children?, \u2026props } \u2014 layout: stack | row (children take span: 1..12, w, or share the rest; justify: start|center|end|between; align) | grid (cols); drawn containers: card (text = title; variant flat|elevated) | section (pad 24, bg: surface|muted|accent) | navbar (text = brand, items = links, active, children at the right); elements: heading (level 1..4) | text (variant muted|small|code) | link | button (variant primary|secondary|ghost|danger|link, icon, size sm|md|lg) | input | textarea | select | search (label/text, placeholder, value, hint) | checkbox | radio | toggle (checked) | badge (tone neutral|info|success|warning|danger) | avatar | icon | divider | image (ratio '16:9', h) | table (columns, rows; a cell '[Done]' is a status badge) | list (items: [text | {text, meta, icon, badge}]) | stat (value, delta) | alert (tone) | progress (value 0..100) | tabs | breadcrumb (items, active) | pagination | spacer | empty | chart (variant bar|line, rows: [[numbers]]) | sidebar (items with icon/badge, active). Every node may carry note, goto: <screen id>, traces. Element ids are unique per screen and referenced as '<screen>/<element>'. Prefer \`awd design draw design/<name>.ui.yaml\`; changes on the board come back as proposals with a diff to apply, until you edit the file and redraw: words edited (data.pending.kind 'text'; a table cell or list item adds sub: ['rows', r, c] | ['items', i]), an element deleted (kind 'remove' \u2014 it stays on the board, struck), an element added (kind 'add' with node { type, id, text } \u2014 write it with that id, at the end of parent.element or right after after.element). Lint findings are on the elements as data.ui.findings.
 - workflow: { name?, nodes: [{id, kind: trigger|script|ai|gate|human|outcome, label?, config?}], edges: [{from, to, label?, condition?}] }  (the output of \`awd graph --json\`)
-- domain-story (Domain Storytelling, domainstorytelling.org; docs/diagrams.md \xA76b \u2014 pictographic sentences read left \u2192 right by number). ${DOMAIN_STORY_METHOD} ${LAYOUT_NEVER_THE_STORY} Shape: { scope?: { granularity?: 'coarse-grained'|'medium-grained'|'fine-grained', time?: 'as-is'|'to-be', purity?: 'pure'|'digitalized' }, actors: (string|{id?, text, kind?: 'person'|'group'|'system', repeat?: boolean})[], workObjects?: (string|{id?, text, kind?: 'document'|'thing'|'digital'|'email'|'call'|'conversation'|'info'|'folder'})[], sentences: [{id?, seq?, actor, verb, object?, to?: <actor>|<actor>[], toLabel?, drawAgain?: <actor>|<actor>[], note?, traces?}], groups?: [{id?, text, members: <element>[], color?: 'orange'|'blue'|'yellow'|'pale-yellow'|'lilac'|'green'|'pink'|'red'|'purple' (a pale wash to tell groups apart)}], annotations?: [{id?, on: <element>, text}], icons?: { <name>: '<svg viewBox="0 0 24 24">\u2026</svg>' }, layout?: { spacing?: 'compact'|'normal'|'roomy', gapX?: px, gapY?: px, actors?: 'once'|'repeat' } }  \u2014 every actor appears once (the default; a long story whose sentences keep coming back to an early actor may set \`layout: { actors: repeat }\`, or \`repeat: true\` on that actor, so the board draws it again where the story continues instead of an arrow back across the picture; \`drawAgain: <actor>\` on a sentence draws that actor again for that sentence, next to it, whatever the layout picks \u2014 for a long line across a board the person arranged), every activity gets its own work object (the same thing keeps its name each time it comes back). State the scope; give each kind of work object an icon that says what it is \u2014 the built-in kinds are generic and a work object without a \`kind\` is a document, so draw your own for the domain's things under \`icons\` (an outline on 24 \xD7 24 of path / circle / ellipse / rect / line / polyline / polygon, used as a \`kind\`; one per kind of thing, the main work object first, three to seven in a story). Prefer \`awd design draw design/<name>.domain-story.yaml\`; \`awd design import-egon\` / \`export-egon\` move stories to and from Egon.io.
+- domain-story (Domain Storytelling, domainstorytelling.org; docs/diagrams.md \xA76b \u2014 pictographic sentences read left \u2192 right by number). ${DOMAIN_STORY_METHOD} ${LAYOUT_NEVER_THE_STORY} Shape: { scope?: { granularity?: 'coarse-grained'|'medium-grained'|'fine-grained', time?: 'as-is'|'to-be', purity?: 'pure'|'digitalized' }, actors: (string|{id?, text, kind?: 'person'|'group'|'system', repeat?: boolean})[], workObjects?: (string|{id?, text, kind?: 'document'|'thing'|'digital'|'email'|'call'|'conversation'|'info'|'folder'})[], sentences: [{id?, seq?, actor, verb, object?, to?: <actor>|<actor>[], toLabel?, drawAgain?: <actor>|<actor>[], note?, traces?}], groups?: [{id?, text, members: <element>[], color?: 'orange'|'blue'|'yellow'|'pale-yellow'|'lilac'|'green'|'pink'|'red'|'purple' (a pale wash to tell groups apart)}], highlights?: [{id?, text, color: 'orange'|'blue'|'yellow'|'pale-yellow'|'lilac'|'green'|'pink'|'red'|'purple', members: <element>[]}] (elements marked by category wherever they are \u2014 a colour and a letter on each, named in the legend, nothing drawn around them: use it when the members are spread over the story, a group when they belong together), annotations?: [{id?, on: <element>, text}], icons?: { <name>: '<svg viewBox="0 0 24 24">\u2026</svg>' }, layout?: { spacing?: 'compact'|'normal'|'roomy', gapX?: px, gapY?: px, actors?: 'once'|'repeat' } }  \u2014 every actor appears once (the default; a long story whose sentences keep coming back to an early actor may set \`layout: { actors: repeat }\`, or \`repeat: true\` on that actor, so the board draws it again where the story continues instead of an arrow back across the picture; \`drawAgain: <actor>\` on a sentence draws that actor again for that sentence, next to it, whatever the layout picks \u2014 for a long line across a board the person arranged), every activity gets its own work object (the same thing keeps its name each time it comes back). State the scope; give each kind of work object an icon that says what it is \u2014 the built-in kinds are generic and a work object without a \`kind\` is a document, so draw your own for the domain's things under \`icons\` (an outline on 24 \xD7 24 of path / circle / ellipse / rect / line / polyline / polygon, used as a \`kind\`; one per kind of thing, the main work object first, three to seven in a story). Prefer \`awd design draw design/<name>.domain-story.yaml\`; \`awd design import-egon\` / \`export-egon\` move stories to and from Egon.io.
 - kanban: { columns: [{name, wip?}], cards: [{id?, title, column, labels?, size?: XS|S|M|L|XL, assignee?, description?}] }  \u2014 columns are lanes, cards stack inside; a card's column is its parent. When the user drags a card to another column, canvas_diff / canvas_wait report \`card "<title>" [<id>]: moved from <A> \u2192 <B>\`; the workflow runtime reads the same moves from GET /api/boards/:id/cards?since=N. Use kanban to replace Trello as the source of events.
 - freeform: { items: [{type?: sticky|text|frame|lane|arrow|comment|card, text?, x?, y?, w?, h?, color?, role?, parent?, from?, to?, label?, target?, data?}] }
 Text on cards (docs/diagrams.md "Bilingual boards"): keep it short \u2014 about 32 characters (12 CJK) per language on an EventStorming sticky, 40 / 15 on a story, 50 / 20 on a kanban card, 20 / 8 on a person or domain-story actor. For two languages write a short bilingual title ("Order placed \xB7 \u8A02\u55AE\u5DF2\u6210\u7ACB") and put the full text where the kind keeps longer text: kanban description, story acceptance, wireframe / ui-mock note, domain-story sentence note or annotations, EventStorming definitions (term + text) or hotspots. Never set w / h / fontSize to make text fit; keep ids ASCII slugs.
@@ -82120,6 +82209,7 @@ var init_read = __esm({
 var DS_GLYPHS;
 var init_snapshot = __esm({
   "packages/canvas/dist/snapshot.js"() {
+    init_dsHighlights();
     init_annotations();
     init_hidden();
     init_uiMock();

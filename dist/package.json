@@ -1,6 +1,6 @@
 {
   "name": "unprose-runtime",
-  "version": "0.31.8",
+  "version": "0.32.0",
   "private": true,
   "type": "module"
 }

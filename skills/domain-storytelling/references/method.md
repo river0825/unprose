@@ -31,7 +31,7 @@ opening pages and section titles — read the book for those.
 | Actors once | "Every actor appears only once in the Domain Story. But for every activity, we draw a separate work object (even if the same work object already exists in a previous sentence)" | 26 |
 | State | "As the story evolves, a work object may change its status or representation" — seats as a seat icon, then as a speech bubble | 26–27 |
 | Groups | an outline for parts that belong together: repeated activities, optional activities, locations, organisational boundaries, sub-domains | 28 |
-| Colour | to emphasise, to show differences (versions of a process), as an alternative to groups; add a legend | 30 |
+| Colour | to emphasise, to show differences (versions of a process), as an alternative to groups; add a legend (in the file: `highlights`) | 30 |
 | No conditionals | "There are no symbols for conditionals, variations, or alternatives. They were intentionally left out." Model the important alternatives, "each one as individual Domain Story, told from beginning to end" | 30–31 |
 | Grammar | "Every sentence starts with an actor who initiates an activity"; subject – predicate – object; five shapes: A works on w; A works on w to edit v; A hands w to B (a preposition labels the second arrow); several recipients; A and B collaborate on w | 31–33 |
 | Out loud | "the expressiveness of a Domain Story is more important than the correctness of the grammar"; "you should be able to read the sentence out loud"; model out loud (Evans) | 33 |

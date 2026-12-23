@@ -27,7 +27,8 @@
 // sentence without a work object is one arrow actor → receiver; its element id rides on that arrow, and
 // traces into it resolve to its actor.
 import { withHints, type Item } from '../model.js'
-import { DS_NOTE_COLORS, DS_NOTE_LABELS, normalizeDomainStory, readSentence, type DomainStoryContent, type DsModel, type DsSentence } from '../diagrams/domainStory.js'
+import { DS_NOTE_COLORS, DS_NOTE_LABELS, highlightMarks, normalizeDomainStory, readSentence, type DomainStoryContent, type DsModel, type DsSentence } from '../diagrams/domainStory.js'
+import { highlightsOf } from '../diagrams/dsHighlights.js'
 import { measure, sizeToText } from '../textMetrics.js'
 import { EDGE_LABEL } from '../edgeLabel.js'
 import { PAD, arrow, make, offsetAll, type RenderOpts } from './util.js'
@@ -467,6 +468,11 @@ export function renderDomainStory(raw: DomainStoryContent, opts: RenderOpts = {}
   const nearOf = new Map<string, string>()
   // an icon the file brings travels on the item, so the page and the snapshot draw it without the file
   const ownIcon = (kind: string) => (m.icons?.[kind] ? { icon: m.icons[kind] } : {})
+  // the categories of a drawing: every drawing of an actor, every drawing of a work object, one sentence's work object
+  const marked = (...elements: Array<string | undefined>) => {
+    const marks = highlightMarks(m, ...elements)
+    return marks.length ? { highlights: marks } : {}
+  }
   const actorItem = new Map<string, Item>()
   // Traces of sentences without a work object ride on their actor (an arrow cannot be a trace's end).
   const actorTraces = new Map<string, DsSentence['traces']>()
@@ -488,7 +494,7 @@ export function renderDomainStory(raw: DomainStoryContent, opts: RenderOpts = {}
     const traces = actorTraces.get(key)
     const again = copy > 1 ? best.again.get(key) : undefined
     // marked as an occurrence (as EventStorming marks a person drawn again); `drawAgain`: the sentence that asked for it
-    const it = make({ id: actorId(key), type: 'card', ...b, text: a.text, role: 'actor', order: i, data: { element: a.id, kind: a.kind, ...ownIcon(a.kind), ds: 'actor', ...(copy > 1 ? { occurrence: true } : {}), ...(again ? { drawAgain: again } : {}), ...(traces ? { traces } : {}) } }, now)
+    const it = make({ id: actorId(key), type: 'card', ...b, text: a.text, role: 'actor', order: i, data: { element: a.id, kind: a.kind, ...ownIcon(a.kind), ds: 'actor', ...(copy > 1 ? { occurrence: true } : {}), ...(again ? { drawAgain: again } : {}), ...marked(a.id), ...(traces ? { traces } : {}) } }, now)
     const partner = best.near.get(key)
     if (partner) nearOf.set(it.id, actorId(partner))
     actorItem.set(key, it)
@@ -504,7 +510,7 @@ export function renderDomainStory(raw: DomainStoryContent, opts: RenderOpts = {}
     const box = best.object.get(s.id)
     const self = s.to.includes(s.actor)
     if (box && s.objectText) {
-      const o = make({ id: itemId('object', s.id), type: 'card', ...box, text: s.objectText, role: 'work-object', order: s.seq, data: { element: s.id, seq: s.seq, sentence: read, kind: s.objectKind, ...ownIcon(s.objectKind), ds: 'object', ...(s.object ? { workObject: s.object } : {}), ...(s.traces.length ? { traces: s.traces } : {}), ...(s.note ? { note: s.note } : {}), ...(self ? { self: true } : {}) } }, now)
+      const o = make({ id: itemId('object', s.id), type: 'card', ...box, text: s.objectText, role: 'work-object', order: s.seq, data: { element: s.id, seq: s.seq, sentence: read, kind: s.objectKind, ...ownIcon(s.objectKind), ds: 'object', ...(s.object ? { workObject: s.object } : {}), ...(s.traces.length ? { traces: s.traces } : {}), ...(s.note ? { note: s.note } : {}), ...(self ? { self: true } : {}), ...marked(s.id, s.object) } }, now)
       objectItem.set(s.id, o)
       nearOf.set(o.id, from.id)
       items.push(o)
@@ -519,7 +525,7 @@ export function renderDomainStory(raw: DomainStoryContent, opts: RenderOpts = {}
       // acting on itself without a work object has nothing to point at (the lint says so)
       for (const [k, r] of receiversOf(s).entries()) {
         const to = actorItem.get(c.to[k])!
-        items.push(arrow(scope, from.id, to.id, now, s.verb, 'activity', { key: `${s.id}${k ? `:${r}` : ''}`, data: { ...base, element: s.id, ...facing(from, to) } }))
+        items.push(arrow(scope, from.id, to.id, now, s.verb, 'activity', { key: `${s.id}${k ? `:${r}` : ''}`, data: { ...base, element: s.id, ...marked(s.id), ...facing(from, to) } }))
       }
     }
   }
@@ -620,6 +626,13 @@ export function renderDomainStory(raw: DomainStoryContent, opts: RenderOpts = {}
   const kinds = [...new Set(m.annotations.flatMap((n) => (n.kind ? [n.kind] : [])))].sort()
   kinds.forEach((k, i) => {
     legend.push(make({ id: itemId('legend', `note-${k}`), type: 'text', x: PAD + i * 170, y: legendY + 140, w: 150, h: 30, text: DS_NOTE_LABELS[k], role: 'annotation', color: DS_NOTE_COLORS[k], data: { ds: 'annotation', noteKind: k, legend: true } }, now))
+  })
+
+  // the categories that mark something, each with its letter and colour, under the rest of the legend
+  const onBoard = new Set(shifted.flatMap((i) => highlightsOf(i.data).map((h) => h.id)))
+  const top = legendY + (kinds.length ? 186 : 140)
+  m.highlights.filter((h) => onBoard.has(h.id)).forEach(({ id, text, color, mark }, i) => {
+    legend.push(make({ id: itemId('legend', `highlight-${id}`), type: 'card', x: PAD + (i % 3) * 264, y: top + Math.floor(i / 3) * 42, w: 248, h: 34, text, role: 'legend', data: { ds: 'legend-highlight', highlights: [{ id, text, color, mark }] } }, now))
   })
 
   return offsetAll([...shifted, ...legend], opts.at).map((i) => (nearOf.has(i.id) ? withHints(i, { near: nearOf.get(i.id) }) : i))

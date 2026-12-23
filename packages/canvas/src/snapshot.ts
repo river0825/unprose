@@ -6,6 +6,7 @@
 // arrowheads and labels, folded comment badges, annotation cards with their numbered pins, TODOs as check boxes; a
 // hidden frame collapsed, without what it holds (src/hidden.ts).
 // A rasterizer (resvg) can turn it into a PNG; that is the driving side's job.
+import { HL_PLATE, HL_SEQ_TAB, HL_TAB, highlightSeqTabAt, highlightTabAt, highlightTabs, highlightsOf, type DsHighlightMark, type HlTab } from './diagrams/dsHighlights.js'
 import { calloutOf, isAnnotationCard, todoOf } from './annotations.js'
 import { hiddenCountOf, hiddenOf, itemCount } from './hidden.js'
 import { UI_CALLOUT } from './diagrams/uiMock.js'
@@ -116,7 +117,7 @@ const DS_GLYPHS: Record<string, string> = {
 }
 DS_GLYPHS.message = DS_GLYPHS.email
 DS_GLYPHS.information = DS_GLYPHS.info
-const DS_ICONS = new Set(['actor', 'object', 'legend-actor', 'legend-object', 'legend-activity'])
+const DS_ICONS = new Set(['actor', 'object', 'legend-actor', 'legend-object', 'legend-activity', 'legend-highlight'])
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -459,12 +460,77 @@ function drawWireframe(c: Ctx, it: Item): string {
   }
 }
 
+/** `t` of colour a, the rest b — the page's color-mix(in srgb, …), as a solid colour. */
+function mix(a: string, b: string, t: number): string {
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+  const [x, y] = [rgb(a), rgb(b)]
+  return '#' + x.map((v, i) => Math.round(v * t + y[i] * (1 - t)).toString(16).padStart(2, '0')).join('')
+}
+// a highlight's plate, outline and letter (web/src/flow/highlights.css has the same shares)
+const hlWash = (p: Palette, h: HlTab) => mix(p.c[h.color!], p.paper, p === DARK ? 0.3 : 0.55)
+const hlEdge = (p: Palette, h: HlTab) => (h.color ? mix(p.c[h.color], p.ink, p === DARK ? 0.85 : 0.5) : p.ink3)
+
+function hlTab(c: Ctx, h: HlTab, x: number, y: number, s: number): string {
+  const { p } = c
+  const small = s === HL_SEQ_TAB
+  const paint = `fill="${h.color ? p.c[h.color] : p.paper}" stroke="${hlEdge(p, h)}"`
+  const shape = small ? `<rect x="${n(x + 0.5)}" y="${n(y + 0.5)}" width="${s - 1}" height="${s - 1}" rx="2.5" ${paint}/>` : `<path d="M${n(x + 15.5)} ${n(y + 0.5)}H${n(x + 4)}a3.5 3.5 0 0 0-3.5 3.5v8a3.5 3.5 0 0 0 3.5 3.5h11.5z" ${paint}/>`
+  if (!c.text) return shape
+  const font = !h.color ? 9.5 : h.mark.length > 1 ? 9 : small ? 10 : 11
+  const ink = !h.color ? p.ink : p === DARK && h.color === 'purple' ? '#ffffff' : p.stickyInk
+  return `${shape}<text x="${n(x + s / 2)}" y="${n(y + s / 2 + font * 0.35)}" font-size="${font}" font-weight="600" text-anchor="middle" fill="${ink}">${esc(h.mark)}</text>`
+}
+
+/** Behind a pictogram: the plate in its categories' colours (hard bands, top to bottom) and their letters on its left. */
+function hlPlate(c: Ctx, hs: DsHighlightMark[], x: number, y: number): string {
+  const { w, h, r } = HL_PLATE
+  const band = h / hs.length
+  const parts = [`<rect x="${n(x)}" y="${n(y)}" width="${w}" height="${h}" rx="${r}" fill="${hlWash(c.p, hs[0])}"/>`]
+  hs.slice(1).forEach((m, k) => {
+    const at = y + (k + 1) * band
+    const last = k === hs.length - 2
+    // the last band carries the bottom corners; with many bands it can be lower than the corner, so it only fills between them
+    if (last && band >= r) parts.push(`<path d="M${n(x)} ${n(at)}h${w}V${n(y + h - r)}a${r} ${r} 0 0 1-${r} ${r}H${n(x + r)}a${r} ${r} 0 0 1-${r}-${r}z" fill="${hlWash(c.p, m)}"/>`)
+    else {
+      const inset = Math.max(0, at + band - (y + h - r))
+      const cut = inset > 0 ? r - Math.sqrt(Math.max(0, r * r - Math.min(r, inset) ** 2)) : 0
+      parts.push(`<rect x="${n(x + cut)}" y="${n(at)}" width="${n(w - 2 * cut)}" height="${n(band)}" fill="${hlWash(c.p, m)}"/>`)
+    }
+  })
+  parts.push(`<rect x="${n(x + 0.5)}" y="${n(y + 0.5)}" width="${w - 1}" height="${h - 1}" rx="${r - 0.5}" fill="none" stroke="${hs.length > 1 ? c.p.ink3 : hlEdge(c.p, hs[0])}"/>`)
+  const tabs = highlightTabs(hs)
+  tabs.forEach((t, i) => {
+    const at = highlightTabAt(i, tabs.length)
+    parts.push(hlTab(c, t, x + at.x, y + at.y, HL_TAB))
+  })
+  return parts.join('')
+}
+
+/** The number circle's fill: paper, or its categories' colours in hard bands. */
+function hlCircle(p: Palette, hs: DsHighlightMark[], cx: number, cy: number): string {
+  const r = 11
+  if (hs.length === 1) return `<circle cx="${n(cx)}" cy="${n(cy)}" r="${r}" fill="${hlWash(p, hs[0])}"/>`
+  return hs.map((h, i) => {
+    const [a, b] = [i, i + 1].map((k) => -r + (2 * r * k) / hs.length)
+    const [ha, hb] = [a, b].map((v) => Math.sqrt(Math.max(0, r * r - v * v)))
+    return `<path d="M${n(cx - ha)} ${n(cy + a)}A${r} ${r} 0 0 0 ${n(cx - hb)} ${n(cy + b)}H${n(cx + hb)}A${r} ${r} 0 0 0 ${n(cx + ha)} ${n(cy + a)}z" fill="${hlWash(p, h)}"/>`
+  }).join('')
+}
+
 function drawDsIcon(c: Ctx, it: Item): string {
   const { p } = c
   const bx = boxOf(it)
+  const hs = highlightsOf(it.data)
+  if (it.data?.ds === 'legend-highlight') {
+    if (!hs.length) return ''
+    const swatch = `<path d="M${n(bx.x + 16.5)} ${n(bx.y + 0.5)}h23.5a3.5 3.5 0 0 1 3.5 3.5v10a3.5 3.5 0 0 1-3.5 3.5h-23.5z" fill="${hlWash(p, hs[0])}" stroke="${hlEdge(p, hs[0])}"/>`
+    const lines = wrap(it.text ?? '', bx.w - 52, 12)
+    const shown = lines.length > 2 ? [lines[0], oneLine(lines.slice(1).join(' '), bx.w - 52, 12)] : lines // a name that is cut says so, as on the board
+    return hlTab(c, hs[0], bx.x, bx.y + 1, HL_TAB) + swatch + (c.text && it.text ? textBlock(shown, { x: bx.x + 52, y: bx.y + 2, font: 12, lh: 15, fill: p.ink, maxLines: 2 }) : '')
+  }
   const ds = String(it.data?.ds ?? '')
   const legend = ds.startsWith('legend-')
-  const parts: string[] = []
+  const parts: string[] = hs.length ? [hlPlate(c, hs, bx.x + bx.w / 2 - HL_PLATE.w / 2, bx.y)] : []
   let top = bx.y + 2
   if (ds === 'legend-activity') {
     const x = bx.x + bx.w / 2 - 60
@@ -751,7 +817,15 @@ function drawArrow(c: Ctx, it: Item): string {
   if (ds && it.role === 'activity' && c.text && typeof it.data?.seq === 'number' && planned.seq) {
     // the sequence number sits a little along the line, clear of the actor and of the other numbers
     const at = planned.seq
-    parts.push(`<circle cx="${n(at.x)}" cy="${n(at.y)}" r="11" fill="${p.paper}" stroke="${p.ink}" stroke-width="1.6"/><text x="${n(at.x)}" y="${n(at.y + 4.2)}" font-size="12" font-weight="600" text-anchor="middle" fill="${p.ink}">${it.data.seq}</text>`)
+    const hs = highlightsOf(it.data)
+    if (hs.length) parts.push(hlCircle(p, hs, at.x, at.y))
+    parts.push(`<circle cx="${n(at.x)}" cy="${n(at.y)}" r="11" fill="${hs.length ? 'none' : p.paper}" stroke="${p.ink}" stroke-width="1.6"/><text x="${n(at.x)}" y="${n(at.y + 4.2)}" font-size="12" font-weight="600" text-anchor="middle" fill="${p.ink}">${it.data.seq}</text>`)
+    const tabs = highlightTabs(hs)
+    const left = (shape.points[1] ?? shape.p2).x < shape.p1.x
+    tabs.forEach((t, i) => {
+      const o = highlightSeqTabAt(i, tabs.length, left)
+      parts.push(hlTab(c, t, at.x + o.x, at.y + o.y, HL_SEQ_TAB))
+    })
   }
   // the label: smaller than card text, on a light backing, never on a card (edgeLabel.ts); a dot when it fits nowhere
   const label = c.text ? planned.label : undefined

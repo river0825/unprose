@@ -3,6 +3,7 @@
 // the sides it leaves and enters by, a domain-story activity as a straight line cut at each pictogram, a wire the
 // person folded (data.bend) as straight runs through its fold points. A domain-story line that would run through a
 // pictogram takes a detour round it (planWires). The label follows edgeLabel.ts. Pure (bundled by the web with layoutCheck).
+import { highlightSeqBox, highlightsOf } from './diagrams/dsHighlights.js'
 import type { Board, Item } from './model.js'
 import { measure } from './textMetrics.js'
 import { EDGE_LABEL, isLabelObstacle, labelControl, labelHits, placeEdgeLabel, type LabelBox, type PlacedLabel, type Pt } from './edgeLabel.js'
@@ -399,6 +400,9 @@ export function planWires(b: Pick<Board, 'items'>, ids?: Iterable<string>): Map<
       }
     }
     circles.push(seqBox(at))
+    // the letters of a highlighted sentence hang on its circle: verbs keep off them too
+    const tabs = highlightSeqBox(highlightsOf(it.data), q.x < shape.p1.x)
+    if (tabs) circles.push({ ...tabs, x: at.x + tabs.x, y: at.y + tabs.y })
     out.get(it.id)!.seq = at
   }
   // verbs: off the pictograms, every circle, the group titles and the verbs placed before

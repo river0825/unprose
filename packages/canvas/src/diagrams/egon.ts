@@ -9,7 +9,7 @@
 // `domainStory:textAnnotation` { text } and `domainStory:connection` { source, target } (annotation → element).
 // An activity starting at an actor carries the sentence number; one starting at a work object passes it on.
 import { idAllocator } from './ids.js'
-import { normalizeDomainStory, type DomainStoryContent } from './domainStory.js'
+import { highlightMarks, normalizeDomainStory, type DomainStoryContent } from './domainStory.js'
 import { dsGlyphMarkup, parseDsIcon } from './dsIcons.js'
 import { drawsCopies, dsCasting, parseCopyKey } from '../templates/domain-story.js'
 
@@ -124,7 +124,7 @@ const GLYPH: Record<string, string> = {
   System: '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8v-2H8z"/>',
   Document: '<path d="M6 2h8l4 4v16H6z"/>',
 }
-/** A group's colour as Egon.io draws it (its outline and name): the strong shade of the board's token; grey and white stay black. */
+/** A group's or highlight's colour as Egon.io draws it (a group's outline and name, a pictogram, an arrow): the strong shade of the board's token; grey and white stay black. */
 const GROUP_INK: Record<string, string> = { orange: '#d9922e', blue: '#4f8fd8', yellow: '#d6ba22', 'pale-yellow': '#c9bd76', lilac: '#a07bd9', purple: '#9d4edd', green: '#66b664', pink: '#d67aa2', red: '#d85a5a' }
 const svg = (icon: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${GLYPH[icon] ?? '<rect x="4" y="4" width="16" height="16" rx="3"/>'}</svg>`
 
@@ -135,6 +135,8 @@ export function toEgon(content: DomainStoryContent, opts: { title?: string; desc
   const id = (p: 'shape' | 'connection') => `${p}_${1000 + ++n}`
   const objs: Obj[] = []
   const shapeOf = new Map<string, Obj>()
+  // Egon.io colours one element in one colour and has no legend: a highlighted one gets its first category's (§6b "Highlights")
+  const inkOf = (...elements: Array<string | undefined>) => GROUP_INK[highlightMarks(m, ...elements)[0]?.color ?? ''] ?? 'black'
   const COL = 250
   const at = (col: number, row: number) => ({ x: 100 + col * COL, y: 100 + row * 200 })
   const center = (o: Obj) => ({ x: (o.x ?? 0) + 38, y: (o.y ?? 0) + 38 })
@@ -151,7 +153,7 @@ export function toEgon(content: DomainStoryContent, opts: { title?: string; desc
   }
   firstSeen.forEach((key, i) => {
     const a = m.actors.find((x) => x.id === parseCopyKey(key).id)!
-    const o: Obj = { id: id('shape'), type: `${ACTOR}${capIcon(a.kind)}`, name: a.text, ...at(i, 0), pickedColor: 'black' }
+    const o: Obj = { id: id('shape'), type: `${ACTOR}${capIcon(a.kind)}`, name: a.text, ...at(i, 0), pickedColor: inkOf(a.id) }
     shapeOf.set(key, o)
     objs.push(o)
   })
@@ -170,7 +172,7 @@ export function toEgon(content: DomainStoryContent, opts: { title?: string; desc
     const actor = shapeOf.get(drawingOf(s.id, s.actor))!
     if (s.objectText) {
       icons.workObjects.add(capIcon(s.objectKind))
-      const wo: Obj = { id: id('shape'), type: `${OBJECT}${capIcon(s.objectKind)}`, name: s.objectText, ...at(col, 1 + stack), pickedColor: 'black' }
+      const wo: Obj = { id: id('shape'), type: `${OBJECT}${capIcon(s.objectKind)}`, name: s.objectText, ...at(col, 1 + stack), pickedColor: inkOf(s.id, s.object) }
       objs.push(wo)
       shapeOf.set(s.id, wo)
       objs.push({ id: id('connection'), type: 'domainStory:activity', name: s.verb, number: s.seq, source: actor.id, target: wo.id, waypoints: [center(actor), center(wo)], pickedColor: 'black' })
@@ -181,7 +183,7 @@ export function toEgon(content: DomainStoryContent, opts: { title?: string; desc
     } else {
       for (const r of s.to.length ? s.to : []) {
         const to = shapeOf.get(drawingOf(s.id, r))!
-        objs.push({ id: id('connection'), type: 'domainStory:activity', name: s.verb, number: s.seq, source: actor.id, target: to.id, waypoints: [center(actor), center(to)], pickedColor: 'black' })
+        objs.push({ id: id('connection'), type: 'domainStory:activity', name: s.verb, number: s.seq, source: actor.id, target: to.id, waypoints: [center(actor), center(to)], pickedColor: inkOf(s.id) })
       }
     }
   }

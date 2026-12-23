@@ -6,6 +6,8 @@ import { useEdit } from './EditContext'
 import { useWireFocus } from './wireFocus'
 import { bend, bestLoop, bestTurn, bestTurnY, isHorizontal, type Side } from './route'
 import { EDGE_LABEL, labelControl, labelLines, placeEdgeLabel, pointAlong } from '../../../src/edgeLabel'
+import { highlightsOf, sayHighlights } from '../../../src/diagrams/dsHighlights'
+import { HighlightSeqTabs, highlightFill } from './Highlights'
 import { floatingEnd, floatingEndTo, foldedPath, foldsOf } from '../../../src/wireGeometry'
 import type { DsWirePlan } from './boardToFlow'
 import { foldsKey, nearestRun, removeFold, roundFolds, runMiddles, snapFold, withFold } from './folds'
@@ -42,6 +44,7 @@ export function ItemEdge(props: EdgeProps) {
   // It floats: aimed from centre to centre and cut at each pictogram's box, so arrows leaving one actor
   // spread around it (as in Egon.io) instead of bunching at one side's handle.
   const ds = Boolean(own?.data?.ds)
+  const marks = ds ? highlightsOf(own?.data) : []
   const seq = ds && typeof own?.data?.seq === 'number' ? (own.data.seq as number) : undefined
   const srcNode = useInternalNode(source)
   const tgtNode = useInternalNode(target)
@@ -232,8 +235,9 @@ export function ItemEdge(props: EdgeProps) {
       <BaseEdge id={id} path={path} markerEnd={markerEnd} interactionWidth={16} style={style} className={focus ? `wire-focus-${focus}` : undefined} />
       {seq !== undefined && (
         <EdgeLabelRenderer>
-          <div className={`ds-seq nodrag nopan${rc}`} aria-label={`activity ${seq}`} style={{ transform: `translate(-50%, -50%) translate(${seqAt.x}px, ${seqAt.y}px)` }}>
+          <div className={`ds-seq nodrag nopan${marks.length ? ' has-hl' : ''}${rc}`} role={marks.length ? 'img' : undefined} aria-label={`activity ${seq}${marks.length ? `, ${sayHighlights(marks).replace(/^H/, 'h')}` : ''}`} style={{ transform: `translate(-50%, -50%) translate(${seqAt.x}px, ${seqAt.y}px)`, ...(marks.length ? highlightFill(marks) : {}) }}>
             {seq}
+            <HighlightSeqTabs marks={marks} left={first.x < sourceX} />
           </div>
         </EdgeLabelRenderer>
       )}

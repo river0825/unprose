@@ -4,6 +4,7 @@
 // paginates, caps it and leaves out what hidden frames hold.
 import { annotationOf, calloutOf, isAnnotationCard, isAnnotationDraft } from './annotations.js'
 import { circled } from './diagrams/domainStory.js'
+import { highlightsOf } from './diagrams/dsHighlights.js'
 import { hiddenFramesLine, hiddenTotal, isHiddenFrame, itemCount, type HiddenView } from './hidden.js'
 import { diagramSpecOf, type Board, type Item } from './model.js'
 import { displayName, framelessLines, holdersOf, isSettledThread, proposalHolderOf, settingsLines, threadOf } from './routing.js'
@@ -309,6 +310,8 @@ export function outline(board: Board, opts: OutlineOptions = {}): string {
     if (again?.length) f.push(`drawn ${again.length + 1} times: also ${[...again].sort((a, b) => (a.id < b.id ? -1 : 1)).map((a) => `#${a.id}${typeof a.data?.drawAgain === 'string' ? ` (drawAgain in ${a.data.drawAgain})` : ''}`).join(' ')}`)
     const notes = cardsOn.get(i.id)
     if (notes?.length) f.push(`annotation ${notes.map(num).join('')}`)
+    const marks = highlightsOf(i.data)
+    if (marks.length) f.push(`highlight ${marks.map((h) => `${h.mark} "${short(h.text, 40)}"`).join(', ')}`)
     if (i.data?.pivotal) f.push('pivotal')
     const pend = pendingTag(i)
     if (pend) f.push(pend)

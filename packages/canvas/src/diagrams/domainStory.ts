@@ -22,6 +22,7 @@
 // reported as info.
 import { z } from 'zod'
 import { idAllocator, slugify, traceSchema, type Trace } from './ids.js'
+import { DS_HIGHLIGHT_COLORS, highlightLetter, type DsHighlightMark } from './dsHighlights.js'
 import { DS_ICON_MAX_CHARS } from './dsIcons.js'
 import { reviewDomainStory, type DsReviewRule } from './domainStoryReview.js'
 
@@ -100,6 +101,21 @@ export const domainStorySchema = z.object({
     .min(1),
   /** `color`: a pale wash behind the group, to tell groups apart (DS_GROUP_COLORS) */
   groups: z.array(z.object({ id: z.string().optional(), text: z.string().min(1), members: z.array(z.string()).default([]), color: z.enum(DS_GROUP_COLORS).optional() })).default([]),
+  /**
+   * Elements marked by category, wherever they are in the story: every member gets the category's colour and letter, nothing
+   * is drawn around the set, and the legend names the categories. Not a group: it says nothing about belonging together.
+   */
+  highlights: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        text: z.string().min(1),
+        color: z.enum(DS_HIGHLIGHT_COLORS, { error: (issue) => `${issue.input === undefined ? 'a highlight needs a colour' : `${JSON.stringify(issue.input)} is not a highlight colour`} — use one of ${DS_HIGHLIGHT_COLORS.join(', ')}` }),
+        /** actors, work objects or sentences (id or text) */
+        members: z.array(z.string()).default([]),
+      }),
+    )
+    .default([]),
   /** `kind`: note (default) | pain | assumption | decision — a coloured note (DS_NOTE_KINDS) */
   annotations: z.array(z.object({ id: z.string().optional(), on: z.string(), text: z.string().min(1), kind: z.enum(DS_NOTE_KINDS).optional() })).default([]),
   /** Icons of the story's own: a name (used as an actor's or work object's `kind`) → a 24 × 24 line-drawing SVG (dsIcons.ts). */
@@ -152,6 +168,8 @@ export interface DsModel {
   sentences: DsSentence[]
   groups: Array<{ id: string; text: string; members: string[]; color?: (typeof DS_GROUP_COLORS)[number] }>
   annotations: Array<{ id: string; on: string; text: string; kind?: Exclude<DsNoteKind, 'note'> }>
+  /** Categories, in the file's order; `members` are element ids (an undeclared work object: the sentences that use it). */
+  highlights: Array<DsHighlightMark & { members: string[] }>
   /** The story's own icons by kind name (absent: only the built-in ones). */
   icons?: Record<string, string>
   /** Drawing spacing from the file's `layout` (absent: the default, `normal`). */
@@ -167,12 +185,12 @@ export interface DsModel {
 /** Parse + resolve references to ids. Unknown actors are added as persons so the story still draws. */
 export function normalizeDomainStory(raw: DomainStoryContent): DsModel {
   const c = domainStorySchema.parse(raw)
-  // actors, work objects, sentences, groups and notes share one set of ids: an explicit id that is already taken is
+  // actors, work objects, sentences, groups, notes and highlights share one set of ids: an explicit id that is already taken is
   // drawn with -2, and a trace, note or group naming it finds the first owner — the lint says so (id-taken)
   const allocate = idAllocator()
   const owners = new Map<string, string>()
   const taken: NonNullable<DsModel['taken']> = []
-  const alloc = (explicit: string | undefined, text: string, fallback: 'actor' | 'object' | 'sentence' | 'group' | 'note', label = text): string => {
+  const alloc = (explicit: string | undefined, text: string, fallback: 'actor' | 'object' | 'sentence' | 'group' | 'note' | 'highlight', label = text): string => {
     const id = allocate(explicit, text, fallback)
     const what = `${fallback === 'object' ? 'work object' : fallback} "${label}"`
     const wanted = explicit?.trim()
@@ -241,7 +259,25 @@ export function normalizeDomainStory(raw: DomainStoryContent): DsModel {
     const on = elementRef(a.on, id, 'on')
     return on ? [{ id, on, text: a.text, ...(a.kind && a.kind !== 'note' ? { kind: a.kind } : {}) }] : []
   })
-  return { scope: c.scope ?? {}, actors, workObjects, sentences, groups, annotations, ...(c.icons ? { icons: c.icons } : {}), ...(c.layout ? { layout: c.layout } : {}), unresolved, ...(taken.length ? { taken } : {}), dsModel: true }
+  // last, so a highlight never changes another element's id
+  const highlights = c.highlights.map((h, i) => {
+    const id = alloc(h.id, h.text, 'highlight')
+    const members = h.members.flatMap((ref) => {
+      const hit = elementOf(ref)
+      if (hit) return [hit]
+      // a work object only named in its sentences ("object: quote", not declared): every sentence with it
+      const said = sentences.filter((s) => !s.object && s.objectText && (s.objectText === ref || slugify(s.objectText) === slugify(ref)))
+      if (!said.length) unresolved.push({ element: id, field: 'highlight', ref })
+      return said.map((s) => s.id)
+    })
+    return { id, text: h.text, color: h.color, mark: highlightLetter(i), members: [...new Set(members)] }
+  })
+  return { scope: c.scope ?? {}, actors, workObjects, sentences, groups, annotations, highlights, ...(c.icons ? { icons: c.icons } : {}), ...(c.layout ? { layout: c.layout } : {}), unresolved, ...(taken.length ? { taken } : {}), dsModel: true }
+}
+
+/** The categories a drawing belongs to: an actor by its id, a sentence's work object by the sentence or the declared object. */
+export function highlightMarks(m: Pick<DsModel, 'highlights'>, ...elements: Array<string | undefined>): DsHighlightMark[] {
+  return m.highlights.filter((h) => elements.some((e) => e !== undefined && h.members.includes(e))).map(({ id, text, color, mark }) => ({ id, text, color, mark }))
 }
 
 /** "② Customer sends application form to Clerk" — a sentence read out, as the method intends. */
@@ -264,7 +300,7 @@ const NOTE_KIND_WORDS: Array<[RegExp, Exclude<DsNoteKind, 'note'>]> = [
 ]
 const QUICK_START = 'domainstorytelling.org/quick-start-guide'
 
-export type DsRule = 'unresolved-reference' | 'id-taken' | 'sentence-without-object' | 'sequence-gap' | 'sequence-shared' | 'work-object-unused' | 'actor-unused' | 'actor-kind-custom' | 'self-receiver' | 'groups-overlap' | 'note-long' | 'draw-again-not-in-sentence' | 'draw-again-first-appearance' | 'note-kind-in-text' | 'group-outlines-overlap' | 'repeat-no-effect' | 'line-through'
+export type DsRule = 'unresolved-reference' | 'id-taken' | 'sentence-without-object' | 'sequence-gap' | 'sequence-shared' | 'work-object-unused' | 'actor-unused' | 'actor-kind-custom' | 'self-receiver' | 'groups-overlap' | 'note-long' | 'draw-again-not-in-sentence' | 'draw-again-first-appearance' | 'note-kind-in-text' | 'group-outlines-overlap' | 'repeat-no-effect' | 'line-through' | 'highlight-empty' | 'highlight-not-drawn' | 'highlight-many' | 'highlight-color-shared'
 
 /** A note longer than this (in display width: a CJK character counts as two) crowds the story (§6b "No collisions"). */
 export const NOTE_RECOMMENDED = 120
@@ -287,7 +323,8 @@ export interface DsFinding {
 export function checkDomainStory(content: DomainStoryContent | DsModel): DsFinding[] {
   const m = 'dsModel' in content ? content : normalizeDomainStory(content)
   const out: DsFinding[] = []
-  for (const u of m.unresolved) out.push({ rule: 'unresolved-reference', severity: 'warning', element: u.element, message: `${u.field} "${u.ref}" matches no ${u.field === 'actor' || u.field === 'to' ? 'actor (drawn as a person)' : 'element'}`, page: QUICK_START })
+  for (const u of m.unresolved.filter((x) => x.field === 'highlight')) out.push({ rule: 'unresolved-reference', severity: 'warning', element: u.element, message: `highlight "${m.highlights.find((h) => h.id === u.element)?.text ?? u.element}": member "${u.ref}" matches no actor, work object or sentence, so nothing is marked for it — use an id or the exact text`, page: 'docs/diagrams.md §6b' })
+  for (const u of m.unresolved.filter((x) => x.field !== 'highlight')) out.push({ rule: 'unresolved-reference', severity: 'warning', element: u.element, message: `${u.field} "${u.ref}" matches no ${u.field === 'actor' || u.field === 'to' ? 'actor (drawn as a person)' : 'element'}`, page: QUICK_START })
   for (const t of m.taken ?? [])
     out.push({ rule: 'id-taken', severity: 'warning', element: t.element, message: `${t.what} has the id "${t.wanted}", which ${t.owner} already has — a story's actors, work objects, sentences, groups and notes share one set of ids, so it is drawn as "${t.element}" and a trace, note or group naming "${t.wanted}" reaches ${t.owner} — give one of them another id`, page: 'docs/diagrams.md §2' })
   const actorName = (id: string) => m.actors.find((a) => a.id === id)?.text ?? id
@@ -342,6 +379,21 @@ export function checkDomainStory(content: DomainStoryContent | DsModel): DsFindi
         page: QUICK_START,
       })
     }
+  // a marked sentence that is not drawn (no work object, no one else it goes to); more categories than one can read
+  for (const s of m.sentences) {
+    const on = m.highlights.filter((h) => h.members.includes(s.id))
+    if (on.length && !s.objectText && s.to.every((t) => t === s.actor)) out.push({ rule: 'highlight-not-drawn', severity: 'warning', element: s.id, message: `highlight "${on[0].text}": sentence "${s.id}" has no work object and no receiver, so it is not drawn and nothing is marked — give it a work object`, page: 'docs/diagrams.md §6b' })
+  }
+  for (const [id, name, ...also] of [...m.actors.map((a) => [a.id, a.text]), ...m.workObjects.map((o) => [o.id, o.text]), ...m.sentences.map((s) => [s.id, s.id, s.object])]) {
+    const k = highlightMarks(m, id, ...also).length
+    if (k > 3) out.push({ rule: 'highlight-many', severity: 'info', element: id, message: `"${name}" is in ${k} highlights: more than 3 on one element is hard to read`, page: 'docs/diagrams.md §6b' })
+  }
+  // highlights: a category that marks nothing, and two categories only their letter tells apart
+  m.highlights.forEach((h, i) => {
+    if (!h.members.length && !m.unresolved.some((u) => u.element === h.id)) out.push({ rule: 'highlight-empty', severity: 'warning', element: h.id, message: `highlight "${h.text}" has no members, so it marks nothing and is left out of the legend — name its actors, work objects or sentences under \`members\``, page: 'docs/diagrams.md §6b' })
+    const same = m.highlights.slice(0, i).find((o) => o.color === h.color)
+    if (same) out.push({ rule: 'highlight-color-shared', severity: 'info', element: h.id, message: `highlights "${same.text}" and "${h.text}" are both ${h.color}: only their letters (${same.mark}, ${h.mark}) tell them apart — give one another colour`, page: 'docs/diagrams.md §6b' })
+  })
   for (const n of m.annotations) {
     const w = displayWidth(n.text)
     if (w > NOTE_RECOMMENDED) out.push({ rule: 'note-long', severity: 'warning', element: n.id, message: `note on "${name(n.on)}" is long (${w} > ${NOTE_RECOMMENDED}; a CJK character counts as 2): its box grows to fit, but a long note crowds the story — keep the gist on the board and move the detail into a sentence's \`note\` or the file`, page: QUICK_START })

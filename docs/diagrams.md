@@ -370,6 +370,7 @@ sentences:
   - { actor: clerk, verb: books, object: ticket, to: Ticket system, toLabel: in, traces: [{ from: box-es/book, rel: relates }] }
   # drawAgain: Moviegoer   — optional: draw an actor of this sentence again, next to it ("Drawn again at one sentence")
 groups: [{ text: Booking, members: [ticket], color: blue }]   # actors, work objects or sentences; color optional
+highlights: [{ text: Done by hand, color: orange, members: [clerk, ticket] }]   # mark elements by category, without an outline ("Highlights")
 annotations: [{ on: clerk, text: Cash only }]
 layout: { spacing: roomy }    # optional: compact | normal (default) | roomy; or gapX / gapY in px
 icons: { flask: '<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 10h14l-5-10V3"/></svg>' }   # optional: icons of your own, used as a kind
@@ -454,6 +455,40 @@ icons: { flask: '<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 10h14l-5-10V
   on the page and in the snapshot; the item carries `data.noteKind` and the colour); a plain note stays as it was. The
   legend names the kinds the story uses. Any other `kind` is a lint error; a note without `kind` whose text starts with
   the kind in words ("Pain point: …", "痛點：…", "假設：…", "決定 A｜…") gets a hint (`note-kind-in-text`).
+- **Highlights** (ours; the book uses colour "as an alternative to groups", p. 30): mark elements **by category**, wherever
+  they are in the story.
+
+  ```yaml
+  highlights:
+    - { text: Done by hand, color: orange, members: [request, archive] }
+    - { text: Outside our company, color: blue, members: [Customer, offer] }
+    - { id: new, text: New this year, color: green, members: [crm, invoice] }
+  ```
+
+  - **Highlight or group?** A **group** says these parts belong together and sit together: a place, an organisation, an
+    optional stretch; it draws an outline around them. A **highlight** says these are of one kind (done by hand, new,
+    outside the company) however far apart they are; nothing is drawn around them. When the members of two groups would
+    interleave (`group-outlines-overlap`), it is highlights you want. One story can use both.
+  - **Drawn** as a plate in the category's colour behind the pictogram, with its letter (A, B, C … in the order of the file) on
+    the left; the legend lists each letter, colour and name, so a category is told apart without seeing the colour. The marks
+    stay during replay. With the whole story in view the letters are too small to read: zoom in, or select an element and read
+    its category in the Inspector. Put a new category last: one in the middle moves the letters after it.
+  - **Members** are actors, work objects or sentences, by id or text. An actor is marked on every drawing of it, a work
+    object in every sentence that has it. Marking a sentence marks that sentence's own drawing of the work object (without a
+    work object: the number on its arrow).
+  - **An element in several categories** shows all of them, in the order of the file: its plate is split into bands, with one
+    letter each (from the seventh on, "+k"; the Inspector lists all). More than three is hard to read (`highlight-many`, info).
+  - `color` is required: `orange`, `blue`, `yellow`, `pale-yellow`, `lilac`, `green`, `pink`, `red`, `purple`; any other is a
+    lint error that lists them. The lint warns about a member that matches nothing (`unresolved-reference`; the rest of the
+    category is still marked) and a category without members (`highlight-empty`; the legend leaves it out) and a marked
+    sentence that is not drawn (`highlight-not-drawn`), and mentions two categories of one colour (`highlight-color-shared`).
+    `yellow` and `pale-yellow` are close: do not use both.
+  - **The file decides**: a redraw puts the marks on the elements wherever the person moved them, and takes marks and legend
+    entry away when the file no longer has them. Highlights change no id and no position.
+  - **Egon.io** has one colour per element and no legend: `export-egon` colours a marked actor, work object or arrow in its
+    **first** category's colour. The names, the letters and further categories are not exported, and `import-egon` does not
+    read colours back. Keep the YAML file as the source.
+  - An Unprose older than this field warns that `highlights` is unknown and draws the story without it.
 - **No collisions.** The layout makes sure nothing is drawn on top of something else:
   - an actor that **sends to itself** (`actor: cl, to: cl`) gets its work object **beside** it, in a free slot whose
     arrow passes no other pictogram, and **no return arrow** (it would run back over the activity arrow); the lint

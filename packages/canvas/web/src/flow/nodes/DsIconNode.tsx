@@ -7,6 +7,8 @@ import type { ItemNode } from '../boardToFlow'
 import { EditableText } from '../EditableText'
 import { useEdit } from '../EditContext'
 import { dsGlyphTransform, parseDsIcon } from '../../../../src/diagrams/dsIcons'
+import { highlightsOf, sayHighlights } from '../../../../src/diagrams/dsHighlights'
+import { HighlightLegend, HighlightPlate } from '../Highlights'
 import { ItemMarksRow } from './Marks'
 
 const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left]
@@ -114,10 +116,13 @@ export function DsIconNode({ data, selected }: NodeProps<ItemNode>) {
   const kind = typeof item.data?.kind === 'string' ? (item.data.kind as string) : undefined
   const isActor = ds === 'actor' || ds === 'legend-actor'
   const legend = ds.startsWith('legend-')
+  if (ds === 'legend-highlight') return <HighlightLegend item={item} />
+  const marks = highlightsOf(item.data)
+  const says = [typeof item.data?.sentence === 'string' ? item.data.sentence : '', marks.length ? sayHighlights(marks) : ''].filter(Boolean).join('\n')
   return (
     <div
-      className={`item ds-icon ${isActor ? 'ds-actor' : 'ds-object'} ${legend ? 'ds-legend' : ''} ${selected ? 'is-selected' : ''} ${pulse ? 'pulse' : ''}`}
-      title={typeof item.data?.sentence === 'string' ? item.data.sentence : undefined}
+      className={`item ds-icon ${isActor ? 'ds-actor' : 'ds-object'} ${legend ? 'ds-legend' : ''} ${marks.length ? 'has-hl' : ''} ${selected ? 'is-selected' : ''} ${pulse ? 'pulse' : ''}`}
+      title={says || undefined}
       onDoubleClick={(e) => {
         if (legend) return
         e.stopPropagation()
@@ -125,6 +130,7 @@ export function DsIconNode({ data, selected }: NodeProps<ItemNode>) {
       }}
     >
       {!legend && SIDES.map((side) => <Handle key={side} id={side} type="source" position={side} />)}
+      <HighlightPlate marks={marks} />
       {ds === 'legend-activity' ? <ActivitySample /> : <Icon kind={kind} own={item.data?.icon} fallback={isActor ? 'person' : 'document'} size={legend ? 36 : 52} />}
       {item.data?.pending ? <span className="node-tag" aria-label="proposed, not in the file yet">proposed</span> : null}
       <div className="ds-name">

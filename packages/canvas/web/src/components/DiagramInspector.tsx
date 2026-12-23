@@ -15,6 +15,8 @@ import { deletedOf, describeDeleted } from '../diagrams/deleteProposal'
 import { MODELS, type DiscussModel } from '../inspector/detail'
 import { useModelChoice } from '../inspector/useModel'
 import { useFrozen } from '../flow/freeze'
+import { highlightsOf } from '../../../src/diagrams/dsHighlights'
+import { HighlightRow } from '../flow/Highlights'
 import { headerGroups } from '../flow/headerStrips'
 import { PanelLink } from '../inspector/panelNav'
 import { holderOfItem } from '../../../src/routing'
@@ -219,13 +221,16 @@ export function DiagramElementPanel({
   const rule = diagram.kind === 'event-storming' ? grammarRule(item) : undefined
   const pending = pendingOf(item)
   const same = sameWorkObject(board, item)
-  if (!info && !pending && !same.length) return null
+  const marks = highlightsOf(item.data)
+  if (!info && !pending && !same.length && !marks.length) return null
   return (
     <section className="dg-panel" aria-label="Diagram element">
       <div className="insp-head">
         <span className={`insp-kind dg-kind k-${diagram.kind}`}>{KIND_NAMES[diagram.kind] ?? diagram.kind}</span>
         {info ? <span className="dg-role">{info.name}</span> : null}
       </div>
+      {/* above the long explanation: on a phone the panel shows only its first lines */}
+      <HighlightRow marks={marks} />
       {info ? (
         <p className="dg-meaning">
           {info.meaning} <span className="muted">({info.colour} · {info.page})</span>

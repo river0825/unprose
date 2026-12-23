@@ -1,0 +1,40 @@
+/* A domain story's highlights (docs/diagrams.md §6b "Highlights"): a plate behind the pictogram and a letter on its left. The
+   snapshot draws the same (src/snapshot.ts hlPlate); positions come from src/diagrams/dsHighlights.ts. */
+:root { --hl-wash: 55%; --hl-edge-keep: 50%; --hl-purple-ink: var(--sticky-ink); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { --hl-wash: 30%; --hl-edge-keep: 85%; --hl-purple-ink: #ffffff; }
+}
+:root[data-theme='dark'] { --hl-wash: 30%; --hl-edge-keep: 85%; --hl-purple-ink: #ffffff; }
+
+.hl-tab, .hl-plate, .hl-swatch { --hl-edge: color-mix(in srgb, var(--hl) var(--hl-edge-keep), var(--ink)); }
+/* not a flex item of the icon: its gap would push the name down */
+.hl-marks { display: contents; }
+.hl-say { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.hl-plate { position: absolute; left: calc(50% - 30px); top: 0; width: 60px; height: 56px; border: 1px solid var(--hl-edge); border-radius: 8px; background: var(--hl-fill); background-origin: border-box; pointer-events: none; }
+.hl-plate.many { border-color: var(--ink-3); }
+.item.ds-icon.has-hl .ds-glyph { position: relative; }
+.hl-tab { position: absolute; width: 16px; height: 16px; display: grid; place-items: center; border: 1px solid var(--hl-edge); border-radius: 4px 0 0 4px; background: var(--hl); color: var(--sticky-ink); font: 600 11px/1 var(--font-ui); pointer-events: none; }
+.hl-tab.purple { color: var(--hl-purple-ink); }
+.hl-tab.wide { font-size: 9px; }
+.hl-tab.more { background: var(--paper); border-color: var(--ink-3); color: var(--ink); font-size: 9.5px; }
+
+/* a sentence without a work object: its number circle */
+.ds-seq.has-hl, .ds-seq.has-hl.replay-current { background: var(--hl-fill); background-origin: border-box; }
+.ds-seq .hl-tab { width: 14px; height: 14px; border-radius: 3px; }
+.ds-seq .hl-tab:not(.wide, .more) { font-size: 10px; }
+
+/* replay: the current sentence keeps its categories' colours, ringed in the marker colour */
+.react-flow__node.replay-current .hl-plate { box-shadow: 0 0 0 2px var(--marker); }
+.ds-seq.has-hl.replay-current { box-shadow: 0 0 0 1px var(--marker); }
+
+/* the legend's entry */
+.hl-legend { position: relative; height: 100%; color: var(--ink); }
+.hl-legend .hl-tab { left: 0; top: 1px; }
+.hl-swatch { position: absolute; left: 16px; top: 0; width: 28px; height: 18px; border: 1px solid var(--hl-edge); border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--hl) var(--hl-wash), var(--paper)); }
+.hl-name { position: absolute; left: 52px; right: 0; top: 2px; font-size: 12px; line-height: 15px; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* the Inspector's row */
+.dg-hl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 0; font-size: 13px; }
+.dg-hl .hl-tab { position: static; flex: none; border-radius: 3px; }
+.dg-hl > span:not(.muted) { display: inline-flex; gap: 5px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.dg-hl-from { margin: 2px 0 6px; font-size: 12px; }

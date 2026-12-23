@@ -1,0 +1,30 @@
+# Highlights: three categories whose members are spread over one story (docs/diagrams.md §6b "Highlights").
+# As groups their outlines would run through each other; as highlights every element carries its category's colour and
+# letter, and the legend names them. Draw: awd design draw docs/examples/highlights.domain-story.yaml --board "title:Highlights"
+title: A bike goes in for repair
+scope: { granularity: coarse-grained, time: as-is, purity: digitalized }
+actors:
+  - { id: customer, text: Customer, kind: person }
+  - { id: desk, text: Front desk, kind: person }
+  - { id: planner, text: Workshop planner, kind: system }
+  - { id: mechanic, text: Mechanic, kind: person }
+  - { id: supplier, text: Parts supplier, kind: group }
+workObjects:
+  - { id: tag, text: paper tag, kind: thing }
+  - { id: job, text: repair job, kind: digital }
+  - { id: part, text: spare part, kind: thing }
+  - { id: problem, text: problem, kind: conversation }
+  - { id: pick-up, text: pick-up message, kind: message }
+sentences:
+  - { id: describe, actor: customer, verb: describes, object: problem, to: desk }
+  - { id: tie, actor: desk, verb: ties on, object: tag }
+  - { id: enter, actor: desk, verb: enters, object: job, to: planner, toLabel: in }
+  - { id: assign, actor: planner, verb: assigns, object: job, to: mechanic }
+  - { id: phone, actor: mechanic, verb: talks, to: supplier }
+  - { id: deliver, actor: supplier, verb: delivers, object: part, to: mechanic }
+  - { id: note, actor: mechanic, verb: notes the price on, object: tag, to: desk }
+  - { id: message, actor: planner, verb: sends, object: pick-up, to: customer }
+highlights:
+  - { id: by-hand, text: Done by hand, color: orange, members: [tag, phone] }
+  - { id: outside, text: Outside the shop, color: blue, members: [customer, supplier, part] }
+  - { id: new, text: New this year, color: green, members: [planner, message, note] }
