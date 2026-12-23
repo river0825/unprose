@@ -70,7 +70,7 @@ canvas tools alone). Its instructions open with what Unprose is for, so an agent
 | `canvas_create_board` | `title, kind, content, meta?` | render the template and create the board → id, url, seq |
 | `canvas_read_board` | `id, format: outline\|json\|summary, frame?, types?, ids?, text?, fields?, limit?, cursor?, maxChars?, includeHidden?` | `outline` (default): text grouped by diagram frame → lane / column / screen / group → items, with threads, proposals, each diagram's [annotations](#annotations) and wires, then the [TODOs](#todos); `summary`: counts per frame; `json`: items with ids and geometry, one per line. Filters, pages and a size cap (40 000 characters by default) — [Reading big boards](#reading-big-boards). A [hidden frame](#hiding-a-frame) is one line; `includeHidden: true` lists what it holds |
 | `canvas_apply` | `id, ops[], note?` | raw ops as the agent: `add {item}`, `update {id, patch}`, `remove {id}`; and the layout lock: `lock {id}` / `lock {frame: '<diagram key>'}` / `unlock …` set or clear `data.lock: 'layout'` (redraws and the kanban auto-layout never move a locked item; a locked frame keeps everything in it — docs/diagrams.md "What a redraw keeps"). An agent may unlock only what an agent locked |
-| `canvas_add_items` | `id, kind?, content, at?, scope?, note?` | render a template onto an existing board; deterministic ids mean re-rendering the same content updates in place |
+| `canvas_add_items` | `id, kind?, content, at?, scope?, note?` | render a template onto an existing board; deterministic ids mean re-rendering the same content updates in place. A reply with `data: { resolve: true }` also [resolves its thread](#resolved-threads) |
 | `canvas_diff` | `id, since, from: person\|others\|all\|[names]` (older spelling `author: user\|others\|agent\|all`), `frame?, kinds?, summary?, last?, limit?, cursor?, maxChars?` | human-readable lines for every change after `since` (`person`, the default: the person's changes from any of their pages; `others`: the person and the other agents, never you; a list of names: only theirs); moves within a lane fold into one line; `summary: true` = counts by who × kind × frame + the last lines; capped and paged ([Reading big boards](#reading-big-boards)) |
 | `canvas_wait` | `id, since, timeoutSec = 300 (≤ 1800), quietSec = 2.5, wake = meaningful, from = person\|others\|[names], listen = mine\|all, untilMention = false, frame?, kinds?, summary?, maxChars?` | `from: person` (default) wakes on the person's changes — from any of their pages, a browser signed in through the tunnel included — and on another agent asking you; `from: others` also on the other agents' changes (never yours). Block until the user has changed something **and stopped for `quietSec`** (or pressed "Hand to agent"); returns the diff lines and new seq. Only what is for you wakes you — the board's responder, @mentions of you, another agent asking you, proposals to files you hold (`listen: 'all'`: everything); the first wait on a board starts with its context note ([Several agents on one board](#several-agents-on-one-board)). `wake: meaningful` (default) wakes on comments, adds, removals, renames, connections, recolours and handoff; pure moves / resizes / reroutes and read receipts neither wake nor restart the quiet window and come back folded into one `moved N items: …` line. `any` wakes on every change (one line each); `handoff` waits for the button only. While pending the board shows "agent is watching". `frame`, `kinds` and `from: [names]` narrow what wakes you; `summary: true` and `maxChars` keep a burst short. `untilMention: true` wakes only when you are addressed personally (an @mention, a reply in a thread you were mentioned or asked in, a proposal to files you hold). Nothing for you within `timeoutSec`: one line, `nothing new on b_x (seq 93; 2 change(s) for others) — wait again with since: 93` ([Watching cheaply](#watching-cheaply)) |
 | `canvas_snapshot` | `id, frame?, ids?, scale?, maxPx? = 2000, theme? = light\|dark, format? = png\|svg` | **see the board**: a server-side picture of a diagram frame, items or the whole board as the page draws it — a PNG image (resvg), else the SVG text; the result names the renderer ([Seeing the board](#seeing-the-board)) |
@@ -667,6 +667,32 @@ on an item (`target`) or loose, the root of its own thread.
 `canvas_read_board` ends with the TODOs — the open ones with whom to ask, what they are about and who opened them, the
 last ones done with their answers — and does not list them as threads; `canvas_wait` / `canvas_diff` say *added a TODO*,
 *answered the TODO …*, *checked off by … — answer: …*, *reopened*; `canvas_context` counts the open ones.
+
+## Resolved threads
+
+A comment thread that is done with is **resolved**: it leaves the board (no card, no badge) and stays under the panel's
+**Chats → Resolved**, with who resolved it and when. Nothing resolves by itself: an agent that only replies does not
+resolve. The thread's first comment carries `data.resolved = { by, at }` (`src/resolved.ts`); a thread without it is
+unresolved, so boards from before it are as they were. Proposals, [TODOs](#todos), [annotations](#annotations) and
+handover threads end in their own ways and cannot be resolved (`400`, with the reason).
+
+- **The person:** **Resolve** at the bottom of an open thread, or beside a chat in the panel; on a phone it is in the
+  board's bottom-left corner while a thread is open. A reply typed and not sent yet goes with it. **Undo** is offered for
+  ten seconds, and `⌘Z` works. A row under *Resolved* opens its thread at what it is about, until it is hidden again or the
+  page is reloaded; **Reopen**, or a reply, puts it back on the board. A `?focus=` link opens it too. A thread an agent
+  resolves while you have it open stays until you hide it.
+- **An agent**, in the same call as its reply: `canvas_add_items` (or `canvas_apply`) with
+  `{ type: 'comment', target: <comment id>, text, data: { resolve: true } }`. Without a reply: `canvas_apply`,
+  `update` of the thread's first comment with `data: { resolved: true }`; `{ resolved: null }` reopens it. A person's reply
+  reopens a resolved thread, an agent's does not. What is sent is a wish: the canvas writes `by` (the caller's name, or
+  `person`) and `at` itself, and ignores a mark sent as an object. It needs the same access as any other change.
+- **What agents read:** `canvas_read_board` and `canvas_context` say only `Resolved threads: N`; `ids: ["<comment id>"]`
+  reads one. `canvas_diff` says *resolved* and *reopened (it was resolved)*. Resolving or reopening on its own wakes nobody;
+  a person's reply that reopens one goes to whoever it is for, like any reply.
+- **Pictures** (`canvas_snapshot`, thumbnails, *Copy as image*), the layout check and the comments on a file's lines leave
+  resolved threads out.
+
+On a board shared by several people, `by` is `person` for each of them, and the page says *you*.
 
 ## Several agents on one board
 
@@ -1412,7 +1438,8 @@ the board). Each looks different and has its own switch (`web/src/flow/notesView
   - **Comments: All / Badges / None** (**Shift+N**, `awd.canvas.notes`) — threads only. *All* draws every comment as
     you left it, open or folded. *Badges* folds every thread into a small marker at what it is about; click one to read
     it, fold it to put it back. *None* draws no thread; the panel's **Chats** tab still lists them. A comment being
-    written, or one you opened in this session, is drawn in every mode until you fold it.
+    written, or one you opened in this session, is drawn in every mode until you fold it. A
+    [resolved thread](#resolved-threads) is drawn in none of them.
   - **Annotations: All / Pins / None** (**Shift+A**, `awd.canvas.annotations`). *All* draws the numbered pins and their
     cards, your drafts dashed. *Pins* keeps the pins only — point at one to read it, click it to show its card, click
     again to put it away. *None* draws neither; the item's panel still lists them. A UI mock's callouts follow it too.
@@ -1485,7 +1512,8 @@ Up to 720 px wide the panel is a sheet over the lower part of the board, and the
 back, the title (tap to rename), *Answered by*, **⋯** and **Panel**. **⋯** has *Hand to agent*, *Go to…*, studio, *Agents*
 and *Docs*, and a blue dot while an agent is watching. A suggested responder, or one that is away, has a row of its own
 below. One tap selects an element. With the panel open, *Fit view* and links in the panel show things above it, and what is
-selected takes the whole panel, as does *Chat*: the board's context, file handovers and TODOs are on the other tabs.
+selected takes the whole panel, as do *Chat* and *Chats*: the board's context, file handovers and TODOs are on the other
+tabs. An open thread has **Resolve** and **Fold** in the bottom-left corner ([Resolved threads](#resolved-threads)).
 
 ### Links in text
 
@@ -1506,7 +1534,7 @@ Pressing the link moves the view on the same page and selects the target, as Go 
   Back are one step: the view and the selection as they were. A link followed from there adds another step.
 - **⌘ / Ctrl click** opens the target in a new tab. Links to other boards and other sites open a new tab, as before.
 - **A target that is not there** has a dashed underline; pressing it says so and moves nothing. The layout check lists
-  it (`dead-link`). A target inside a hidden frame goes to the collapsed frame, as every other way of going there does.
+  it (`dead-link`). A target inside a hidden frame goes to the collapsed frame, as every other way of going there does. A resolved thread opens where it was ([Resolved threads](#resolved-threads)).
 - **Selected** lists the links of the item's text under *Links in the text*: for a text too small to press. On a touch screen a
   board below 60% zoom leaves the links in its cards alone, web addresses too: a tap there selects the card.
 - What becomes a link: `http(s)://` and `mailto:` addresses, bare or as `[label](address)`, and `[label](#place)`. Never

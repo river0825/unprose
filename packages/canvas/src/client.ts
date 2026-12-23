@@ -20,6 +20,8 @@ export interface BoardSettings {
   /** TODOs open and done, and the person's draft annotations waiting for the holder (docs/canvas.md "TODOs", "Annotations") */
   todos?: { open: number; done: number }
   drafts?: number
+  /** resolved comment threads: counted, not listed */
+  resolved?: number
   /** diagrams still registered whose frame is gone from the board; `holder` is the agent holding their files */
   frameless?: Array<{ key: string; source?: string; holder?: string }>
   /** frames the person hid the contents of (docs/canvas.md "Hiding a frame") */

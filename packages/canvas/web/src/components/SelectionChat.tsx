@@ -1,9 +1,11 @@
 // Chat with the selection (docs/studio.md §2b): the chats about the selected
 // items, a reply box for each, and "New chat" — a comment marked
 // `data.discuss = { model, about }` that awd studio turns into a Claude session.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Board, Item } from '../../../src/model'
-import { boardChats, chatSelection, chatsFor, itemName, type Chat } from '../inspector/chat'
+import { notResolvable } from '../../../src/resolved'
+import { ThreadButton } from '../flow/ThreadButton'
+import { boardChats, chatSelection, chatsFor, isResolved, itemName, type Chat } from '../inspector/chat'
 import { MODELS, SUGGESTED_ASKS, detailOf, type DiscussModel } from '../inspector/detail'
 import { anchorLabel, anchorOf } from '../inspector/anchor'
 import { isBusy, signFor } from '../inspector/status'
@@ -27,17 +29,23 @@ interface Props {
   onSelect: (id: string) => void
   /** select these items and show them on the board */
   onLocate?: (ids: string[]) => void
+  /** resolve a chat's thread, with what is typed as a last reply (docs/canvas.md "Resolved threads"); false: it did not go through */
+  onResolve?: (rootId: string, byKey: boolean, typed: string) => Promise<boolean>
+  /** to the resolved chats, in the Chats tab */
+  onShowResolved?: () => void
 }
 
 const MULTI_ASKS = ['How do these fit together?', "What's missing between these?", 'Merge or split these?']
 const BOARD_ASKS = ['What is this board about?', 'What is missing or inconsistent across these diagrams?', 'What should we do next?']
 
-export function SelectionChat({ board, selectedIds, onChat, onReply, onSelect, onLocate }: Props) {
+export function SelectionChat({ board, selectedIds, onChat, onReply, onSelect, onLocate, onResolve, onShowResolved }: Props) {
   const items = chatSelection(board, selectedIds)
   const ids = items.map((i) => i.id)
   const key = ids.join(',')
   // nothing selected: the chat is about the whole board
-  const chats = useMemo(() => (ids.length ? chatsFor(board, ids) : boardChats(board)), [board, key]) // eslint-disable-line react-hooks/exhaustive-deps
+  const every = useMemo(() => (ids.length ? chatsFor(board, ids) : boardChats(board)), [board, key]) // eslint-disable-line react-hooks/exhaustive-deps
+  const chats = every.filter((c) => !isResolved(c))
+  const resolved = <ResolvedLink n={every.length - chats.length} onShow={onShowResolved} />
   // Which chats are unfolded; the newest one starts open.
   const [open, setOpen] = useState<Set<string>>(new Set())
   const newest = chats[0]?.root.id
@@ -61,10 +69,11 @@ export function SelectionChat({ board, selectedIds, onChat, onReply, onSelect, o
         ) : (
           <ul className="chat-list">
             {chats.map((c) => (
-              <ChatThread key={c.root.id} board={board} chat={c} open={open.has(c.root.id)} onToggle={() => toggle(c.root.id)} onReply={onReply} onLocate={onLocate} />
+              <ChatThread key={c.root.id} board={board} chat={c} open={open.has(c.root.id)} onToggle={() => toggle(c.root.id)} onReply={onReply} onLocate={onLocate} onResolve={onResolve} />
             ))}
           </ul>
         )}
+        {resolved}
         <NewChat boardId={board.id} key="board" asks={BOARD_ASKS} about={ids} onSend={(text, model) => onChat([], text, model)} />
       </div>
     )
@@ -87,17 +96,29 @@ export function SelectionChat({ board, selectedIds, onChat, onReply, onSelect, o
       ) : (
         <ul className="chat-list">
           {chats.map((c) => (
-            <ChatThread key={c.root.id} board={board} chat={c} open={open.has(c.root.id)} onToggle={() => toggle(c.root.id)} onReply={onReply} onLocate={onLocate} />
+            <ChatThread key={c.root.id} board={board} chat={c} open={open.has(c.root.id)} onToggle={() => toggle(c.root.id)} onReply={onReply} onLocate={onLocate} onResolve={onResolve} />
           ))}
         </ul>
       )}
+      {resolved}
 
       <NewChat boardId={board.id} key={key} asks={asks} about={ids} onSend={(text, model) => onChat(ids, text, model)} />
     </div>
   )
 }
 
-export function ChatThread({ board, chat, open, onToggle, onReply, onLocate }: { board: Board; chat: Chat; open: boolean; onToggle: () => void; onReply: Props['onReply']; onLocate?: (ids: string[]) => void }) {
+/** "2 resolved": what the list above leaves out, and the way to it. Nothing when there are none. */
+export function ResolvedLink({ n, onShow }: { n: number; onShow?: () => void }): ReactNode {
+  return n && onShow ? (
+    <p className="resolved-link">
+      <button type="button" className="link" onClick={onShow}>
+        {n} resolved
+      </button>
+    </p>
+  ) : null
+}
+
+export function ChatThread({ board, chat, open, onToggle, onReply, onLocate, onResolve }: { board: Board; chat: Chat; open: boolean; onToggle: () => void; onReply: Props['onReply']; onLocate?: (ids: string[]) => void; onResolve?: Props['onResolve'] }) {
   const [draft, setDraft] = useDraft(board.id, 'reply', chat.root.id)
   const first = chat.messages[0]
   const aboutNames = chat.about.flatMap((a) => (board.items[a] ? [itemName(board, board.items[a], 18)] : []))
@@ -108,6 +129,12 @@ export function ChatThread({ board, chat, open, onToggle, onReply, onLocate }: {
     if (!t) return
     onReply(chat.root.id, t)
     setDraft('')
+  }
+  // what was typed went with it; not there again when the thread is reopened
+  const resolve = async (byKey: boolean) => {
+    const done = await onResolve!(chat.root.id, byKey, draft)
+    if (done) setDraft('')
+    return done
   }
   const bodyId = `chat-body-${chat.root.id}`
   // the loop guard tripped: the last message says agents paused here (docs/canvas.md "Several agents on one board")
@@ -128,17 +155,20 @@ export function ChatThread({ board, chat, open, onToggle, onReply, onLocate }: {
       </button>
       {open && (
         <div id={bodyId} className="chat-body">
-          <p className="chat-about muted">
-            {chat.about.length === 0 ? 'About this board' : aboutNames.length ? `About ${aboutNames.join(', ')}` : 'About an item no longer on the board'}
-            {onLocate && aboutIds.length > 0 && (
-              <>
-                {' · '}
-                <button type="button" className="link" data-item-link={aboutIds.join(' ')} onClick={() => onLocate(aboutIds)} title="Select these items and show them on the board">
-                  show on board
-                </button>
-              </>
-            )}
-          </p>
+          <div className="chat-about-row">
+            <p className="chat-about muted">
+              {chat.about.length === 0 ? 'About this board' : aboutNames.length ? `About ${aboutNames.join(', ')}` : 'About an item no longer on the board'}
+              {onLocate && aboutIds.length > 0 && (
+                <>
+                  {' · '}
+                  <button type="button" className="link" data-item-link={aboutIds.join(' ')} onClick={() => onLocate(aboutIds)} title="Select these items and show them on the board">
+                    show on board
+                  </button>
+                </>
+              )}
+            </p>
+            {onResolve && !notResolvable(chat.root) && <ThreadButton className="small" rootId={chat.root.id} resolved={false} run={resolve} />}
+          </div>
           <EditProposal root={chat.root} answered={chat.messages.some((m) => m.id !== chat.root.id && m.createdBy === 'user')} onReply={onReply} />
           <ol className="chat-msgs">
             {chat.messages.map((m) => (

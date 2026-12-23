@@ -5,6 +5,7 @@
 // flow/traceView.ts.
 import type { Board, Item } from '../../../src/model'
 import { calloutOf, isAnnotationDraft, todoOf } from '../../../src/annotations'
+import { notResolvable, resolvedMark } from '../../../src/resolved'
 import { threads } from './boardToFlow'
 import type { AnnotationsMode } from './annotationsView'
 import type { TodosMode } from './todoView'
@@ -113,6 +114,12 @@ export function notesShown(board: Board, view: NotesView): Map<string, CommentSh
       out.set(id, view.expanded.has(id) || (visible && view.open.has(id)) ? 'open' : visible ? 'badge' : 'hidden')
       continue
     }
+    // a resolved thread is off the board, whatever the switch says; opened from the panel's Chats or a link, it is drawn
+    // until it is hidden again. The remembered set does not bring it back.
+    if (resolvedMark(root) && !notResolvable(root)) {
+      out.set(id, view.expanded.has(id) ? 'open' : 'hidden')
+      continue
+    }
     if (view.mode === 'none') {
       // a thread opened in this session (one just written, a ✓ clicked before the switch) stays until it is folded
       out.set(id, view.expanded.has(id) ? 'open' : 'hidden')
@@ -127,13 +134,13 @@ export function notesShown(board: Board, view: NotesView): Map<string, CommentSh
 }
 
 /**
- * Does the board have a conversation — a thread that is not an annotation card, a draft or a TODO? The Comments
+ * Does the board have a conversation the switch is about — a thread that is not an annotation card, a draft, a TODO or resolved? The Comments
  * switch is shown only then.
  */
 export function hasComments(board: Board): boolean {
   for (const it of Object.values(board.items)) {
     if (it.type !== 'comment' || board.items[it.target ?? '']?.type === 'comment') continue
-    if (calloutOf(it) === undefined && !isAnnotationDraft(it) && !todoOf(it)) return true
+    if (calloutOf(it) === undefined && !isAnnotationDraft(it) && !todoOf(it) && !resolvedMark(it)) return true
   }
   return false
 }

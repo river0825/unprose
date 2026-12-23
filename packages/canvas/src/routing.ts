@@ -7,7 +7,7 @@
 // agent. The default local agent (studio, or a local session without a name) is `agent`; people write it as
 // `@studio`.
 import { annotationOf, isAnnotationDraft, todoOf } from './annotations.js'
-import { diagramFrameId, diagramOf, diagramSpecOf, type Board, type Change, type Item, type Op } from './model.js'
+import { diagramFrameId, diagramOf, diagramSpecOf, isResolveOnly, type Board, type Change, type Item, type Op } from './model.js'
 
 /** The default local agent: studio, or a local session without UNPROSE_AGENT_NAME. */
 export const LOCAL_AGENT = 'agent'
@@ -927,7 +927,7 @@ export function mentionsMe(board: Board, change: Change, me: string): boolean {
   return change.ops.some((op) => {
     const id = op.kind === 'add' ? op.item.id : op.id
     const it = board.items[id] ?? (op.kind === 'add' ? op.item : undefined)
-    if (it?.type !== 'comment') return false
+    if (it?.type !== 'comment' || isResolveOnly(op, change.before[id])) return false
     const route = it.data?.route
     const to = it.data?.to
     return (route === 'mention' || route === 'proposal' || route === 'handover') && Array.isArray(to) && to.some((n) => typeof n === 'string' && sameAgent(n, me))
@@ -954,6 +954,8 @@ export function addressedTo(board: Board, change: Change, me: string): boolean {
     const id = op.kind === 'add' ? op.item.id : op.id
     const item = board.items[id] ?? (op.kind === 'add' ? op.item : undefined) ?? change.before[id] ?? undefined
     if (item?.type === 'comment') {
+      // resolving or reopening a thread asks nothing of anyone; the reply that does it is an op of its own
+      if (isResolveOnly(op, change.before[id])) continue
       const to = item.data?.to
       if (!Array.isArray(to) || to.some((n) => typeof n === 'string' && sameAgent(n, me))) return true
       continue

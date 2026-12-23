@@ -26,6 +26,9 @@ Unprose to discuss designs with a person on a shared canvas.
 - **A TODO is a note to confirm something with someone else**, not a question to you: don't answer it. Its answer
   reaches you as a reply — decide whether the design changes and propose that as usual. Open one with `canvas_todo`
   when something needs a person outside the board (docs/canvas.md → TODOs).
+- **A comment thread that is settled can be resolved**: add `data: { resolve: true }` to your reply and it leaves the board
+  with it. Only when nothing is left for the person to read or decide there; a reply alone never resolves, and the person's
+  reply reopens it. Resolved threads are counted, not listed: they do not wait for you (docs/canvas.md → Resolved threads).
 - **Several agents on one board** (docs/canvas.md → Several agents on one board). Read the board's context first
   (`canvas_context`, or the top of `canvas_read_board`); write one when you draw a board from a discussion. Watching ≠
   answering ≠ being mentioned ≠ allowed to apply: only the person sets *Answered by* (a board you draw, or

@@ -4,6 +4,7 @@ import { ownLock, type ColorToken, type Item } from '../../../../src/model'
 import { hiddenCountOf } from '../../../../src/hidden'
 import type { ItemNode } from '../boardToFlow'
 import { annotationOf, calloutOf, isAnnotationDraft, todoOf, type TodoMark } from '../../../../src/annotations'
+import { notResolvable, resolvedMark } from '../../../../src/resolved'
 import { CommentBadge, ThreadBody, ThreadReplies } from '../CommentThread'
 import { EditableText } from '../EditableText'
 import { Linkified } from '../Linkified'
@@ -551,7 +552,7 @@ export function CommentNode({ data, selected }: NodeProps<ItemNode>) {
       </>
     )
   return (
-    <Shell item={item} pulse={pulse} selected={selected} resizable className={`comment ${item.createdBy}`} handles={false} style={{ minHeight: item.h }}>
+    <Shell item={item} pulse={pulse} selected={selected} resizable className={`comment ${item.createdBy}${!notResolvable(item) && resolvedMark(item) ? ' resolved' : ''}`} handles={false} style={{ minHeight: item.h }}>
       <ThreadBody messages={messages} />
     </Shell>
   )

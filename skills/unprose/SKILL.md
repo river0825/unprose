@@ -140,7 +140,9 @@ calling the canvas behind Cloudflare must send a `User-Agent` (Python's default 
    with that `since`. On a busy board pass `untilMention: true` to wake only when you are `@mentioned`. If your
    client timed out the call, just call again with the same `since`.
 5. Answer in the comment thread (`canvas_add_items` with a `comment` targeting their comment). Mark open
-   questions as hotspots in the file rather than guessing.
+   questions as hotspots in the file rather than guessing. When your answer settles it and nothing is left for them to read
+   or decide, add `data: { resolve: true }` to that comment: the thread leaves the board and stays under *Chats → Resolved*.
+   A reply alone never resolves; theirs reopens it. `Resolved threads: N` in a read is not work waiting for you.
 6. When they agree, edit the file, lint, redraw — dashed proposals become solid.
 
 ## Studio (optional)

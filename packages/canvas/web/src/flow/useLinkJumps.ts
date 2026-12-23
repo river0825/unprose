@@ -26,7 +26,7 @@ interface Args {
   show: (it: Item) => void
   flash: (ids: string[]) => void
   views: ReturnType<typeof useViewHistory>
-  toast: (text: string, kind?: 'info' | 'error', ms?: number) => void
+  toast: (text: string, kind?: 'info' | 'error', opts?: { ms?: number }) => void
 }
 
 export interface LinkJumps {
@@ -103,7 +103,7 @@ export function useLinkJumps(args: Args): LinkJumps {
       } else if (s.awdTo) {
         const hit = find(s.awdTo.href)
         if (hit?.item) show(hit.item)
-        else if (hit) toast(missingText(hit.ref), 'error', MISSING_MS)
+        else if (hit) toast(missingText(hit.ref), 'error', { ms: MISSING_MS })
       }
     }
     window.addEventListener('popstate', on)
@@ -120,7 +120,7 @@ export function useLinkJumps(args: Args): LinkJumps {
       if (pressed.current.href === href && t - pressed.current.at < TWICE_MS) return
       if (!keyboard && settling()) return
       pressed.current = { href, at: t }
-      if (!hit.item) return toast(deadLinkText(label), 'error', MISSING_MS)
+      if (!hit.item) return toast(deadLinkText(label), 'error', { ms: MISSING_MS })
       jumpedAt.current = t
       const target = hit.item
       const source = sourceOf(el) ?? (selectedIds.length === 1 ? selectedIds[0] : undefined)

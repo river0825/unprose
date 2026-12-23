@@ -26,6 +26,16 @@ export interface EditApi {
   bend: (id: string, points: Array<{ x: number; y: number }>) => void
   /** expand or fold a comment (a per-viewer preference); expanding marks it read */
   setCommentOpen: (id: string, open: boolean) => void
+  /** a click on a folded comment: open it; on a phone also select it, which brings up its actions (flow/ThreadBar.tsx) */
+  openThread?: (rootId: string) => void
+  /**
+   * resolve a thread, with the reply typed in its box if there is one, or reopen it (docs/canvas.md "Resolved threads");
+   * `byKey`: pressed from the keyboard. False: it did not go through, and the person was told
+   */
+  resolveThread?: (rootId: string, byKey: boolean) => Promise<boolean>
+  reopenThread?: (rootId: string, byKey: boolean) => Promise<boolean>
+  /** is this item gone from the board? */
+  isGone?: (id: string) => boolean
   /** add a reply to a comment thread; empty text is ignored */
   reply: (rootId: string, text: string) => void
   /** a workflow script block: open its source in the large view (`edit`: straight in Edit mode) */

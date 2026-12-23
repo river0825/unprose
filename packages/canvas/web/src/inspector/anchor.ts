@@ -2,6 +2,7 @@
 // anchored comment sits after the text changed, which block owns a line of a
 // file, and which comments belong to which text.
 import type { Board, Item } from '../../../src/model'
+import { resolvedMark } from '../../../src/resolved'
 import { detailOf } from './detail'
 
 /** `data.anchor` of a comment: lines of a file, or of a derived text such as an ai step's prompt. */
@@ -67,11 +68,11 @@ export function isOn(item: Item, a: Anchor, src: TextSource): boolean {
   return 'file' in src ? a.file === src.file : a.doc === 'prompt' && item.target === src.block
 }
 
-/** Root comments (not replies) anchored on `src`, oldest first. */
+/** Root comments (not replies) anchored on `src`, oldest first; a resolved thread is in the panel's Chats only. */
 export function anchoredOn(board: Board, src: TextSource): Array<{ item: Item; anchor: Anchor }> {
   const out: Array<{ item: Item; anchor: Anchor }> = []
   for (const it of Object.values(board.items)) {
-    if (it.type !== 'comment') continue
+    if (it.type !== 'comment' || resolvedMark(it)) continue
     const a = anchorOf(it)
     if (!a || !isOn(it, a, src)) continue
     if (it.target && board.items[it.target]?.type === 'comment') continue

@@ -1,29 +1,10 @@
 // "Copy as image": render the selected items — a frame with everything inside it, and the wires whose both
 // ends are captured — to a PNG at 2× and put it on the clipboard; download it when the browser will not.
 import { toBlob } from 'html-to-image'
-import type { Board } from '../../../src/model'
 import './capture.css'
 
 const PAD = 24
 const RATIO = 2
-
-/** The ids to draw: the selection, every item inside a selected frame (at any depth), and the wires between them. */
-export function captureIds(board: Board, selected: string[]): { nodes: Set<string>; edges: Set<string> } {
-  const items = Object.values(board.items)
-  const nodes = new Set(selected.filter((id) => board.items[id] && board.items[id].type !== 'arrow'))
-  // children of captured containers, until nothing new is added
-  for (let grew = true; grew; ) {
-    grew = false
-    for (const it of items) if (it.parent && nodes.has(it.parent) && !nodes.has(it.id) && it.type !== 'arrow') (nodes.add(it.id), (grew = true))
-  }
-  const edges = new Set<string>()
-  for (const it of items) {
-    if (it.type === 'arrow' && it.from && it.to && nodes.has(it.from) && nodes.has(it.to)) edges.add(it.id)
-    // a comment's tether to the item it is about
-    if (it.type === 'comment' && it.target && nodes.has(it.id) && nodes.has(it.target)) edges.add(`tether:${it.id}`)
-  }
-  return { nodes, edges }
-}
 
 export interface CaptureRequest {
   /** the `.react-flow` element */

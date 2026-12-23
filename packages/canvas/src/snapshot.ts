@@ -13,6 +13,8 @@ import { UI_CALLOUT } from './diagrams/uiMock.js'
 import type { Board, ColorToken, Item } from './model.js'
 import { shownText } from './boardLink.js'
 import { shownBoard } from './shown.js'
+import { resolvedOf, withoutResolved } from './resolved.js'
+import { threadRoot } from './routing.js'
 import { dsGlyphMarkup, parseDsIcon } from './diagrams/dsIcons.js'
 import { fitText, measure, wrap } from './textMetrics.js'
 import { EDGE_LABEL } from './edgeLabel.js'
@@ -889,7 +891,21 @@ function hiddenAsked(board: Board, opts: SnapshotOptions, notes: string[]): Snap
   return out
 }
 
-export function renderSnapshot(board: Board, opts: SnapshotOptions = {}): Snapshot {
+/** Resolved threads are not drawn: one asked for by id stands for the item it is about, and the notes say so. */
+function resolvedAsked(board: Board, opts: SnapshotOptions, notes: string[]): SnapshotOptions {
+  const done = (opts.ids ?? []).filter((id) => board.items[id] && resolvedOf(board, board.items[id]))
+  if (!done.length) return opts
+  const ids = opts.ids!.flatMap((id) => {
+    if (!done.includes(id)) return [id]
+    const on = threadRoot(board, board.items[id]).target
+    return on && board.items[on] ? [on] : []
+  })
+  if (!ids.length) throw new SnapshotError(404, `${done.map((d) => `"${d}"`).join(', ')}: a resolved thread is not drawn (canvas_read_board with its id reads it)`)
+  notes.push(`${done.map((d) => `"${d}"`).join(', ')}: a resolved thread is not drawn — this shows what it is about`)
+  return { ...opts, ids: [...new Set(ids)] }
+}
+
+export function renderSnapshot(stored: Board, opts: SnapshotOptions = {}): Snapshot {
   if (opts.theme !== undefined && opts.theme !== 'light' && opts.theme !== 'dark') throw new SnapshotError(400, "theme must be 'light' or 'dark'")
   if (opts.scale !== undefined && !(Number.isFinite(opts.scale) && opts.scale > 0 && opts.scale <= 4)) throw new SnapshotError(400, 'scale must be a number above 0 and at most 4')
   if (opts.maxPx !== undefined && !(Number.isFinite(opts.maxPx) && opts.maxPx >= 50)) throw new SnapshotError(400, `maxPx must be a number from 50 to ${SNAPSHOT_MAX_PX}`)
@@ -898,9 +914,10 @@ export function renderSnapshot(board: Board, opts: SnapshotOptions = {}): Snapsh
   const maxPx = Math.min(SNAPSHOT_MAX_PX, Math.round(opts.maxPx ?? DEFAULT_MAX_PX))
   if ((opts.maxPx ?? 0) > SNAPSHOT_MAX_PX) notes.push(`maxPx is at most ${SNAPSHOT_MAX_PX}`)
   const pad = Math.max(0, Math.min(200, opts.pad ?? 24))
-  // the board as the page draws it (kanban cards stacked in their columns, hidden frames collapsed)
+  // the board as the page draws it (kanban cards stacked in their columns, hidden frames collapsed, no resolved threads)
+  const board = withoutResolved(stored)
   const b = shownBoard(board)
-  const sel = select(b, hiddenAsked(board, opts, notes))
+  const sel = select(b, hiddenAsked(board, resolvedAsked(stored, opts, notes), notes))
   const region = sel.region
   const vw = region.w + pad * 2
   const vh = region.h + pad * 2

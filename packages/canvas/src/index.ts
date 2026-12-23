@@ -19,6 +19,7 @@ export { MemoryAccessStore, FileAccessStore, defaultAgentsFile } from './adapter
 export { MemoryFeedbackStore, FileFeedbackStore, defaultFeedbackFile } from './adapters/feedback/index.js'
 export * from './ports/feedbackStore.js'
 export * from './routing.js'
+export * from './resolved.js'
 export { registerContentDesignTools, drawDesignContent, parseDesignText } from './designTools.js'
 export { demoBoards } from './demo.js'
 export { renderThumb } from './thumb.js'

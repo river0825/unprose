@@ -4,6 +4,7 @@ import { circled } from './diagrams/domainStory.js'
 import { diffStat } from './patch.js'
 import { displayName } from './routing.js'
 import { diagramSpecOf, isBookkeeping, isLayoutOnly, isSeenOnly, markSeen, meaningOf, type Author, type Board, type Change, type Item, type Op } from './model.js'
+import { resolvedMark } from './resolved.js'
 import { containmentTree, frameKeys, itemsInFrame, resolveFrame } from './outline.js'
 
 const short = (s: string | undefined, n = 60) => {
@@ -182,10 +183,14 @@ export function summarize(board: Board, changes: Change[], opts: { collapseMoves
       const [tWas, tNow] = [todoOf(was ?? undefined), patch.data !== undefined ? todoOf({ ...(was ?? now)!, data: patch.data }) : undefined]
       const todoMoved = !!tWas && !!tNow && tWas.state !== tNow.state
       if (todoMoved) parts.push(tNow!.state === 'done' ? `checked off${tNow!.doneBy ? ` by ${tNow!.doneBy === 'person' ? 'the person' : displayName(tNow!.doneBy)}` : ''}${tNow!.answer ? ` — answer: "${short(tNow!.answer, 160)}"` : ' without an answer (nobody is notified)'}` : 'reopened')
+      // a thread resolved or reopened (docs/canvas.md "Resolved threads") says so, not as its data
+      const [resWas, resNow] = [resolvedMark(was), patch.data !== undefined ? resolvedMark({ ...(was ?? now)!, data: patch.data }) : resolvedMark(was)]
+      const resolvedMoved = !!was && !!resWas !== !!resNow
+      if (resolvedMoved) parts.push(resNow ? 'resolved' : 'reopened (it was resolved)')
       // hiding a frame's contents (docs/canvas.md "Hiding a frame"), or showing them again, says so — not as its data
       const [hidWas, hidNow] = [was?.data?.hidden === true, patch.data !== undefined ? patch.data.hidden === true : was?.data?.hidden === true]
       if (was?.type === 'frame' && hidWas !== hidNow) parts.push(hidNow ? 'hid its contents (not drawn for anyone; canvas_read_board includeHidden: true lists them)' : 'showed its contents again')
-      const meaning = (d: Record<string, unknown> | undefined) => JSON.stringify({ ...meaningOf(d), ...(todoMoved ? { todo: undefined } : {}), ...(hidWas !== hidNow ? { hidden: undefined } : {}) })
+      const meaning = (d: Record<string, unknown> | undefined) => JSON.stringify({ ...meaningOf(d), ...(todoMoved ? { todo: undefined } : {}), ...(resolvedMoved ? { resolved: undefined } : {}), ...(hidWas !== hidNow ? { hidden: undefined } : {}) })
       if (patch.data !== undefined && meaning(patch.data) !== meaning(was?.data)) parts.push(`data changed: ${short(JSON.stringify(meaningOf(patch.data)), 120)}`)
       if (opts.collapseMoves && isLayoutOnly(op, was) && !parts.some((p) => p.startsWith('moved from'))) {
         folded.set(op.id, { seq: ch.seq, author: who, resized: resized || (folded.get(op.id)?.resized ?? false) })

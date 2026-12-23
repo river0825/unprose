@@ -7,7 +7,7 @@ import { WireProposal } from './WireProposal'
 import { isFlowWire, type Pending } from '../inspector/pending'
 import { BlockInspector } from './BlockInspector'
 import { FilesView, type FileNav } from './FilesView'
-import { SelectionChat } from './SelectionChat'
+import { ResolvedLink, SelectionChat } from './SelectionChat'
 import { AllChats, chatsNeedingYou } from './AllChats'
 import { filesOf, type Anchor } from '../inspector/anchor'
 import { useFreshMeta } from '../inspector/useFreshMeta'
@@ -28,7 +28,9 @@ import { handoverStamp } from '../inspector/handover'
 import { MentionText, MentionTextarea } from './Mention'
 import { itemLink } from '../itemLink'
 import { copyText } from '../clipboard'
+import { useKeyboardSheet } from './keyboardSheet'
 import { isAnnotationDraft, calloutOf, todoOf } from '../../../src/annotations'
+import { resolvedMark } from '../../../src/resolved'
 import { BoardTodos } from './TodoList'
 import { usePhone } from '../usePhone'
 import { ItemMarks, type ItemMarksActions } from './ItemMarks'
@@ -49,6 +51,11 @@ interface Props {
   onChat: (ids: string[], text: string, model: DiscussModel) => void
   /** a follow-up in a chat: a plain comment on its root */
   onReply: (rootId: string, text: string) => void
+  /** resolve a chat's thread, with what is typed as a last reply (docs/canvas.md "Resolved threads"); false: it did not go through */
+  onResolve: (rootId: string, byKey: boolean, typed: string) => Promise<boolean>
+  onReopenThread: (rootId: string) => Promise<boolean>
+  /** open a resolved thread on the board */
+  onShowThread: (rootId: string) => void
   /** a comment on lines of a file or prompt (docs/studio.md §5); `discuss` also asks the AI */
   onAnchoredComment: (target: string, text: string, anchor: Anchor, discuss?: DiscussArg) => void
   /** save the selected item's text (an arrow's label) */
@@ -118,7 +125,13 @@ const opCountOf = (c: Change | BriefChange) => ('opCount' in c ? c.opCount : c.o
 
 type Filter = 'all' | 'agent' | 'user'
 
-export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, sourceRequest, showSelected, onComment, onChat, onReply, onAnchoredComment, onEditText, onSelect, onMoveToContainer, onLocate, onToast, onWireChat, onUndoWire, onEditChat, onUndoUiText, onUiOps, onPickWireEvent, onDismiss, onHoverItems, onReveal, onAnnotate, onAddTodo, onCheckTodo, onReopenTodo, onShowMark }: Props) {
+export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, sourceRequest, showSelected, onComment, onChat, onReply, onAnchoredComment, onEditText, onSelect, onMoveToContainer, onLocate, onToast, onWireChat, onUndoWire, onEditChat, onUndoUiText, onUiOps, onPickWireEvent, onDismiss, onHoverItems, onReveal, onAnnotate, onAddTodo, onCheckTodo, onReopenTodo, onShowMark, onResolve, onReopenThread, onShowThread }: Props) {
+  // counts up when a list's "2 resolved" is pressed: the Chats tab opens on them
+  const [toResolved, setToResolved] = useState(0)
+  const showResolved = () => {
+    setToResolved((n) => n + 1)
+    setTab('chats')
+  }
   const [tab, setTab] = useState<'feed' | 'item' | 'chat' | 'chats' | 'files'>('feed')
   const [nav, setNav] = useState<FileNav>({})
   // Items come live over the websocket; meta (the files snapshot) is re-read — see useFreshMeta. A handover's steps
@@ -149,20 +162,22 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
   useEffect(() => {
     if (showSelected) setTab('item')
   }, [showSelected])
-  // a phone's panel is short: what is about the whole board gives its room to what is selected, and to the chat's field
-  const aboutBoard = !(usePhone() && ((activeTab === 'item' && selected) || activeTab === 'chat'))
+  // a phone's panel is short: what is about the whole board gives its room to what is selected, to the chat's field, and to the list of chats
+  const aboutBoard = !(usePhone() && ((activeTab === 'item' && selected) || activeTab === 'chat' || activeTab === 'chats'))
   // another item's panel starts at its top, not where the last one was scrolled to
   const body = useRef<HTMLDivElement>(null)
+  useKeyboardSheet(body) // a phone keyboard: the panel fills what is left of the screen
   useEffect(() => {
     if (activeTab === 'item') body.current?.scrollTo({ top: 0 })
   }, [selectedId, activeTab])
 
   // the conversations about it: its annotations and TODOs are listed in their own section
-  const comments = selected
+  const aboutIt = selected
     ? Object.values(board.items)
         .filter((i) => i.type === 'comment' && i.target === selected.id && calloutOf(i) === undefined && !isAnnotationDraft(i) && !todoOf(i))
         .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
     : []
+  const comments = aboutIt.filter((i) => !resolvedMark(i))
   const todoActions = useMemo(() => ({ onShow: onShowMark, onCheck: onCheckTodo, onReopen: onReopenTodo }), [onShowMark, onCheckTodo, onReopenTodo])
   // an item (not a comment or a wire) carries annotations and TODOs: listed in its panel, with the two ways to add one
   const markable = selected && selected.type !== 'comment' && selected.type !== 'arrow' ? selected : undefined
@@ -205,7 +220,7 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
         <button role="tab" aria-selected={activeTab === 'chat'} onClick={() => setTab('chat')} title={selectedIds.length ? 'Chat about the selection' : 'Chat about this board'}>
           Chat
         </button>
-        <button role="tab" aria-selected={activeTab === 'chats'} onClick={() => setTab('chats')} title="Every chat on this board">
+        <button role="tab" aria-selected={activeTab === 'chats'} onClick={() => (setToResolved(0), setTab('chats'))} title="Every chat on this board">
           Chats{needYou ? <span className="tab-badge" aria-label={`${needYou} unread`}>{needYou}</span> : null}
         </button>
         {hasFiles && (
@@ -224,7 +239,7 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
           </div>
         ) : null}
         {activeTab === 'chats' ? (
-          <AllChats board={board} onLocate={onLocate} onReply={onReply} />
+          <AllChats board={board} onLocate={onLocate} onReply={onReply} onResolve={onResolve} onReopen={onReopenThread} onShowThread={onShowThread} showResolved={toResolved} />
         ) : activeTab === 'feed' ? (
           <>
             <div className="filter" role="group" aria-label="Show changes by">
@@ -283,7 +298,7 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
         ) : activeTab === 'files' ? (
           <FilesView board={board} nav={nav} onNav={setNav} onAnchoredComment={onAnchoredComment} onReply={onReply} />
         ) : activeTab === 'chat' ? (
-          <SelectionChat board={board} selectedIds={selectedIds} onChat={onChat} onReply={onReply} onSelect={(id) => onSelect(id)} onLocate={onLocate} />
+          <SelectionChat board={board} selectedIds={selectedIds} onChat={onChat} onReply={onReply} onSelect={(id) => onSelect(id)} onLocate={onLocate} onResolve={onResolve} onShowResolved={showResolved} />
         ) : selected && detail ? (
           <BlockInspector
             key={selected.id}
@@ -307,6 +322,7 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
             board={board}
             item={selected}
             comments={comments}
+            resolved={<ResolvedLink n={aboutIt.length - comments.length} onShow={showResolved} />}
             onMoveToContainer={onMoveToContainer}
             onToast={onToast}
             onEditText={onEditText}
@@ -402,6 +418,7 @@ function ItemDetail({
   board,
   item,
   comments,
+  resolved,
   onComment,
   onMoveToContainer,
   onToast,
@@ -414,6 +431,8 @@ function ItemDetail({
   board: Board
   item: Item
   comments: Item[]
+  /** the way to its resolved ones */
+  resolved?: ReactNode
   onSelect: (id: string) => void
   /** its annotations and TODOs (components/ItemMarks.tsx) */
   marksPanel?: ReactNode
@@ -517,6 +536,7 @@ function ItemDetail({
           ))}
         </ul>
       )}
+      {resolved}
       <form
         className="comment-form"
         onSubmit={(e) => {

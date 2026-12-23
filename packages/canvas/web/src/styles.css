@@ -1597,6 +1597,85 @@ textarea.selected-title:focus {
   }
 }
 
+/* ---------- resolved threads (docs/canvas.md "Resolved threads") ---------- */
+/* the card on the board */
+.thread-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+.thread-actions button { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 8px; font-size: 12px; background: var(--paper); }
+.thread-actions button:hover { background: var(--chrome-2); }
+.check { width: 13px; height: 13px; flex: none; }
+.comment.resolved { border-left-color: var(--rule-2); }
+.thread-resolved { display: flex; align-items: flex-start; gap: 4px; margin: 0 0 4px; padding-bottom: 4px; border-bottom: 1px solid var(--rule); font-size: 11.5px; font-weight: 500; line-height: 1.35; color: var(--ink-2); }
+.thread-resolved .check { margin-top: 1px; }
+.thread-gone { margin: 0 0 4px; font-size: 11.5px; color: var(--ink-2); }
+
+/* the toast with an action */
+.toast.user { border-left-color: var(--user); }
+.toast.has-action { pointer-events: auto; display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(420px, 100%); padding: 4px 4px 4px 12px; box-shadow: var(--shadow-lift); }
+.toast-text { flex: 1 1 auto; min-width: 0; line-height: 1.35; }
+.toast-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-hint { font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
+.toast.has-action button { flex: none; min-height: 32px; color: var(--marker); }
+.toasts:has(.has-action) { width: max-content; align-items: center; }
+
+/* Chats: unresolved | resolved */
+.all-chats .chats-state { align-self: flex-start; margin: 0; }
+.all-chats .chats-state .tab-badge { margin-left: 6px; }
+.resolved-list { list-style: none; margin: 0; padding: 0; }
+.resolved-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; border-bottom: 1px solid var(--rule); }
+.resolved-row:last-child { border-bottom: 0; }
+.resolved-open { display: grid; gap: 1px; min-height: 44px; padding: 8px 4px; border: 0; background: transparent; text-align: left; font-weight: 400; line-height: 1.35; }
+.resolved-open:hover { background: var(--chrome-2); }
+.resolved-open > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resolved-title { font-weight: 500; color: var(--ink); }
+.resolved-open > .resolved-when { white-space: normal; }
+.resolved-meta { font-size: 12.5px; color: var(--ink-2); }
+.resolved-row .all-chats-unread { margin-left: 0; margin-right: 5px; }
+.resolved-row .all-chats-unread { color: var(--sticky-ink); }
+.chat-about-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-top: 6px; }
+.chat-about-row .chat-about { margin: 0; }
+.chat-about-row button.small { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+
+/* the phone: a bar in the free bottom-left corner of the board */
+.react-flow__panel.thread-bar { display: flex; margin: 0 0 15px 8px; border: 1px solid var(--rule-2); border-radius: var(--radius); background: var(--chrome); box-shadow: var(--shadow-lift); overflow: hidden; }
+.thread-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 60px; padding: 0 12px; border: 0; border-radius: 0; font-size: 14px; }
+.react-flow__panel.thread-bar { translate: 0 calc(-1 * var(--kb-lift, 0px)); }
+.react-flow__panel.thread-bar[hidden] { display: none; }
+.thread-bar button + button { border-left: 1px solid var(--rule); color: var(--ink-2); }
+.thread-bar button:focus-visible { outline-offset: -2px; }
+.thread-bar > [role='group'] { display: flex; }
+.resolved-link { margin: 0; }
+.resolved-more { align-self: flex-start; }
+@media (max-width: 720px) {
+  .thread-actions { display: none; }
+  /* a folded comment shrinks with the board: what a finger hits stays 44px (--zoom: BoardPage) */
+  .comment-badge::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, calc(44px / var(--zoom, 1)));
+    height: max(100%, calc(44px / var(--zoom, 1)));
+    transform: translate(-50%, -50%);
+  }
+  .toast.has-action button { min-height: 44px; min-width: 60px; }
+  .all-chats .chats-state button { min-height: 44px; }
+  .resolved-more, .resolved-link button, .resolved-row button.small, .chat-about-row button.small { min-height: 44px; padding: 2px 12px; }
+  .all-chats .chat-head { min-height: 44px; }
+  .app.panel-open > .canvas-wrap .react-flow__panel.thread-bar { margin-bottom: calc(var(--sheet-h) + 8px); }
+  /* typing in the panel with the keyboard up (components/keyboardSheet.ts): the sheet is what the keyboard leaves, the open
+     chat's Resolve stays at its top and its reply box with Reply at its bottom */
+  .kb-sheet .panel-slot { height: var(--kb-h); bottom: var(--kb-below); }
+  .kb-sheet .panel-tabs { display: none; }
+  .kb-sheet .panel { padding-bottom: 0; }
+  .kb-sheet .chat-item.open .chat-about-row,
+  .kb-sheet .chat-item.open .chat-reply { position: sticky; z-index: 1; background: var(--chrome); }
+  .kb-sheet .chat-item.open .chat-about-row { top: 0; padding: 6px 0; }
+  .kb-sheet .chat-item.open .chat-reply { bottom: 0; padding: 6px 0; }
+}
+@media (hover: none) and (min-width: 721px) {
+  .thread-actions button { min-height: 44px; }
+}
+
 /* ---------- second pass: presence, handoff, menu, sheet, filter ---------- */
 .rail-spacer {
   flex: 1;

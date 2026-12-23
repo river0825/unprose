@@ -18465,6 +18465,15 @@ function isSeenOnly(op, before) {
   const keys = Object.keys(op.patch);
   return keys.length === 1 && keys[0] === "data" && withoutSeen(op.patch.data) === withoutSeen(before.data);
 }
+function isResolveOnly(op, before) {
+  if (op.kind !== "update" || before?.type !== "comment")
+    return false;
+  const keys = Object.keys(op.patch);
+  if (keys.length !== 1 || keys[0] !== "data")
+    return false;
+  const rest = (d) => withoutSeen({ ...d, resolved: void 0 });
+  return JSON.stringify(op.patch.data?.resolved) !== JSON.stringify(before.data?.resolved) && rest(op.patch.data) === rest(before.data);
+}
 function isBookkeeping(change) {
   return change.ops.length > 0 && change.ops.every((op) => op.kind === "update" && isSeenOnly(op, change.before[op.id]));
 }
@@ -40595,7 +40604,7 @@ function mentionsMe(board, change, me) {
   return change.ops.some((op) => {
     const id = op.kind === "add" ? op.item.id : op.id;
     const it = board.items[id] ?? (op.kind === "add" ? op.item : void 0);
-    if (it?.type !== "comment")
+    if (it?.type !== "comment" || isResolveOnly(op, change.before[id]))
       return false;
     const route = it.data?.route;
     const to = it.data?.to;
@@ -40619,6 +40628,8 @@ function addressedTo(board, change, me) {
     const id = op.kind === "add" ? op.item.id : op.id;
     const item = board.items[id] ?? (op.kind === "add" ? op.item : void 0) ?? change.before[id] ?? void 0;
     if (item?.type === "comment") {
+      if (isResolveOnly(op, change.before[id]))
+        continue;
       const to = item.data?.to;
       if (!Array.isArray(to) || to.some((n4) => typeof n4 === "string" && sameAgent(n4, me)))
         return true;
@@ -40667,6 +40678,138 @@ function settingsLines(meta3) {
   const h = handoverOf(meta3);
   if (h)
     out.push(...handoverLines(h));
+  return out;
+}
+
+// packages/canvas/dist/resolved.js
+function resolvedMark(it) {
+  if (it?.type !== "comment")
+    return void 0;
+  const r2 = it.data?.resolved;
+  return r2 && typeof r2 === "object" && typeof r2.by === "string" && typeof r2.at === "string" ? { by: r2.by, at: r2.at } : void 0;
+}
+function notResolvable(root) {
+  if (root.type !== "comment")
+    return `it is a ${root.type}, not a comment thread`;
+  if (isProposal(root))
+    return "it is a proposal: it ends when it is applied or declined";
+  if (todoOf(root))
+    return "it is a TODO: check it off with canvas_todo";
+  if (isAnnotationCard(root) || annotationOf(root))
+    return "it is an annotation, not a conversation";
+  if (handoverThreadOf(root))
+    return "it is a handover thread: it ends with the handover";
+  return void 0;
+}
+function resolvedOf(board, it) {
+  if (it.type !== "comment")
+    return void 0;
+  const root = threadRoot(board, it);
+  return notResolvable(root) ? void 0 : resolvedMark(root);
+}
+function resolvedThreads(board) {
+  return Object.values(board.items).filter((it) => resolvedMark(it) && threadRoot(board, it).id === it.id && !notResolvable(it)).sort((a, b2) => resolvedMark(b2).at.localeCompare(resolvedMark(a).at) || a.id.localeCompare(b2.id));
+}
+function withoutResolved(board, keep = []) {
+  const gone = new Set(resolvedThreads(board).map((r2) => r2.id));
+  if (!gone.size)
+    return board;
+  for (const id of keep) {
+    const it = board.items[id];
+    if (it?.type === "comment")
+      gone.delete(threadRoot(board, it).id);
+  }
+  return { ...board, items: Object.fromEntries(Object.entries(board.items).filter(([, it]) => it.type !== "comment" || !gone.has(threadRoot(board, it).id))) };
+}
+var resolvedText = (r2) => `resolved by ${r2.by === "person" ? "the person" : displayName(r2.by)}, ${whenText(r2.at)}`;
+function resolvedLine(n4) {
+  return n4 ? [`Resolved threads: ${n4} \u2014 done with, not waiting for you, not listed or drawn (ids: ["<comment id>"] reads one)`] : [];
+}
+var ResolveError = class extends Error {
+};
+function stampResolved(board, ops, who3, author, now) {
+  const items = { ...board.items };
+  const out = [];
+  const mark = (root) => resolvedMark(root) ?? { by: who3, at: now };
+  const check2 = (root, id) => {
+    const why = notResolvable(root);
+    if (why)
+      throw new ResolveError(`"${id}" cannot be resolved \u2014 ${why}`);
+  };
+  const put = (id, resolved) => {
+    const cur = items[id];
+    const { resolved: _was, ...rest } = cur.data ?? {};
+    items[id] = { ...cur, data: resolved ? { ...rest, resolved } : rest };
+    const at3 = out.map((o2) => o2.kind === "add" ? o2.item.id : o2.id).lastIndexOf(id);
+    const o = out[at3];
+    if (o?.kind === "add")
+      out[at3] = { ...o, item: items[id] };
+    else if (o?.kind === "update")
+      out[at3] = { ...o, patch: { ...o.patch, data: { ...o.patch.data ?? {}, resolved } } };
+    else
+      out.push({ kind: "update", id, patch: { data: { resolved } } });
+  };
+  for (const op of ops) {
+    if (op.kind === "remove") {
+      delete items[op.id];
+      out.push(op);
+      continue;
+    }
+    if (op.kind === "add") {
+      if (op.item.type !== "comment") {
+        items[op.item.id] = op.item;
+        out.push(op);
+        continue;
+      }
+      const { resolved: sent2, resolve: resolve2, ...data2 } = op.item.data ?? {};
+      const was = resolvedMark(items[op.item.id]);
+      const isNew = !items[op.item.id];
+      let item = op.item.data ? { ...op.item, data: data2 } : op.item;
+      const root2 = threadRoot({ items: { ...items, [item.id]: item } }, item);
+      const isRoot = root2.id === item.id;
+      if (isRoot && (sent2 === true || resolve2 === true)) {
+        check2(item, item.id);
+        item = { ...item, data: { ...data2, resolved: was ?? { by: who3, at: now } } };
+      } else if (isRoot && was && sent2 !== null && sent2 !== false)
+        item = { ...item, data: { ...data2, resolved: was } };
+      else if (sent2 === true)
+        throw new ResolveError(`"${item.id}" is a reply \u2014 set resolved on the thread's first comment "${root2.id}", or send data.resolve: true with the reply`);
+      items[item.id] = item;
+      out.push({ ...op, item });
+      if (isRoot)
+        continue;
+      if (resolve2 === true) {
+        check2(root2, root2.id);
+        if (!resolvedMark(root2))
+          put(root2.id, mark(root2));
+      } else if (isNew && author === "user" && resolvedMark(root2))
+        put(root2.id, null);
+      continue;
+    }
+    const cur = items[op.id];
+    if (cur?.type !== "comment" || !op.patch.data || typeof op.patch.data !== "object") {
+      if (cur)
+        items[op.id] = { ...cur, ...op.patch, id: cur.id };
+      out.push(op);
+      continue;
+    }
+    const { resolved: sent, resolve, ...data } = op.patch.data;
+    const root = threadRoot({ items }, cur);
+    let set2 = {};
+    if (root.id === cur.id) {
+      if (sent === true || resolve === true) {
+        check2(cur, cur.id);
+        set2 = { resolved: mark(cur) };
+      } else if ((sent === null || sent === false) && cur.data?.resolved !== void 0)
+        set2 = { resolved: null };
+    } else if (sent === true || resolve === true)
+      throw new ResolveError(`"${cur.id}" is a reply \u2014 set resolved on the thread's first comment "${root.id}"`);
+    const next = { ...cur.data ?? {}, ...data, ...set2 };
+    if (next.resolved === null)
+      delete next.resolved;
+    items[op.id] = { ...cur, ...op.patch, id: cur.id, data: next };
+    out.push({ ...op, patch: { ...op.patch, data: { ...data, ...set2 } } });
+  }
   return out;
 }
 
@@ -41073,7 +41216,7 @@ function outline(board, opts = {}) {
   const hidden = opts.hidden ?? { list: [], listed: true };
   if (!opts.bare) {
     out.push(`# ${board.title} (${board.kind}, seq ${board.seq}, ${items.length} items${hiddenTotal(hidden)})`);
-    const settings = [...settingsLines(board.meta), ...framelessLines(board), ...hiddenFramesLine(hidden.list, hidden.listed)];
+    const settings = [...settingsLines(board.meta), ...framelessLines(board), ...hiddenFramesLine(hidden.list, hidden.listed), ...resolvedLine(opts.resolved ?? 0)];
     if (settings.length)
       out.push(...settings, "");
   }
@@ -41096,7 +41239,7 @@ function outline(board, opts = {}) {
     const rs = replies.get(c.id) ?? [];
     const last = rs[rs.length - 1] ?? c;
     const edit = c.data?.discuss?.edit;
-    const tags = [edit ? `proposal: edit to ${typeof edit.file === "string" ? edit.file : "a text"}` : "", rs.length ? `${rs.length + 1} messages` : "", last.createdBy === "user" ? "waiting for an answer" : ""].filter(Boolean);
+    const tags = [edit ? `proposal: edit to ${typeof edit.file === "string" ? edit.file : "a text"}` : "", rs.length ? `${rs.length + 1} messages` : "", resolvedMark(c) ? resolvedText(resolvedMark(c)) : last.createdBy === "user" ? "waiting for an answer" : ""].filter(Boolean);
     if (isAnnotationDraft(c))
       out.push(`${indent}\u{1F4DD} ${draftLine(c)}${rs.length ? ` [${rs.length + 1} messages]` : ""}  #${c.id}`);
     else
@@ -41498,10 +41641,14 @@ function summarize(board, changes, opts = {}) {
       const todoMoved = !!tWas && !!tNow && tWas.state !== tNow.state;
       if (todoMoved)
         parts2.push(tNow.state === "done" ? `checked off${tNow.doneBy ? ` by ${tNow.doneBy === "person" ? "the person" : displayName(tNow.doneBy)}` : ""}${tNow.answer ? ` \u2014 answer: "${short3(tNow.answer, 160)}"` : " without an answer (nobody is notified)"}` : "reopened");
+      const [resWas, resNow] = [resolvedMark(was), patch.data !== void 0 ? resolvedMark({ ...was ?? now, data: patch.data }) : resolvedMark(was)];
+      const resolvedMoved = !!was && !!resWas !== !!resNow;
+      if (resolvedMoved)
+        parts2.push(resNow ? "resolved" : "reopened (it was resolved)");
       const [hidWas, hidNow] = [was?.data?.hidden === true, patch.data !== void 0 ? patch.data.hidden === true : was?.data?.hidden === true];
       if (was?.type === "frame" && hidWas !== hidNow)
         parts2.push(hidNow ? "hid its contents (not drawn for anyone; canvas_read_board includeHidden: true lists them)" : "showed its contents again");
-      const meaning = (d) => JSON.stringify({ ...meaningOf(d), ...todoMoved ? { todo: void 0 } : {}, ...hidWas !== hidNow ? { hidden: void 0 } : {} });
+      const meaning = (d) => JSON.stringify({ ...meaningOf(d), ...todoMoved ? { todo: void 0 } : {}, ...resolvedMoved ? { resolved: void 0 } : {}, ...hidWas !== hidNow ? { hidden: void 0 } : {} });
       if (patch.data !== void 0 && meaning(patch.data) !== meaning(was?.data))
         parts2.push(`data changed: ${short3(JSON.stringify(meaningOf(patch.data)), 120)}`);
       if (opts.collapseMoves && isLayoutOnly(op, was) && !parts2.some((p) => p.startsWith("moved from"))) {
@@ -47374,7 +47521,7 @@ function n(v2) {
   return Number.isInteger(v2) ? String(v2) : v2.toFixed(2).replace(/\.?0+$/, "");
 }
 function renderThumb(stored, opts = {}) {
-  const board = drawnBoard(stored);
+  const board = drawnBoard(withoutResolved(stored));
   const w2 = opts.w ?? 280;
   const h = opts.h ?? 160;
   const pad = opts.pad ?? 8;
@@ -48288,7 +48435,8 @@ function inside2(board, it, root) {
   }
   return false;
 }
-function checkLayout(board, opts = {}) {
+function checkLayout(stored, opts = {}) {
+  const board = withoutResolved(stored);
   const { root, key } = scopeOf(board, opts.frame);
   const shown = shownBoard(board);
   const all = Object.values(shown.items).filter((it) => it.type !== "arrow" && it.type !== "comment");
@@ -48579,7 +48727,7 @@ function checkLayout(board, opts = {}) {
     if (root && !within2)
       continue;
     const text3 = it.type === "arrow" ? it.label ?? it.text : it.text;
-    const dead = [...new Map(deadLinks(board, text3 ?? "", opts.origins).map((l) => [l.href, l])).values()];
+    const dead = [...new Map(deadLinks(stored, text3 ?? "", opts.origins).map((l) => [l.href, l])).values()];
     if (!dead.length)
       continue;
     add2(it, {
@@ -49478,7 +49626,7 @@ function issueUrl(input2) {
 }
 
 // packages/canvas/dist/version.js
-var VERSION = "0.35.0";
+var VERSION = "0.36.0";
 function userAgent(component) {
   return `unprose/${VERSION} (${component.replace(/[^\w .:/-]+/g, " ").trim() || "client"})`;
 }
@@ -55138,7 +55286,7 @@ Call canvas_focus on the sentence you are talking about. Put a finding on the bo
     arg: { name: "board", hint: "[board]", description: "The board to review (title or id)" },
     fallback: "the board we are working on \u2014 find it with canvas_list_boards and ask me if there are several",
     body: `Review the open comments on {arg} on the Unprose canvas.
-Read the board (canvas_read_board) and find every comment thread that has no answer from you yet and is for you (not a thread routed or @mentioned to another agent \u2014 leave those to it). Answer each one in its thread (canvas_add_items, a comment with target). For a proposal \u2014 a dragged wire, edited text, a proposed story \u2014 say whether you agree and which file change would follow. Apply only what I have already agreed to in the thread, and only to files you hold (edit the file, design_lint, design_draw with applied: <thread id>) \u2014 another agent's "agree" is not mine; then tell me which files you changed, one line each. My draft annotation (what an item is for) is my own words: judge it in its thread \u2014 true to the design, not contradicting the file or another annotation, saying what the item is for? \u2014 and if it is sound and you hold the file, add it to the file's annotations and redraw with applied: <thread id> right away; if you have doubts, say why and wait for me. Leave TODOs alone (canvas_todo lists them): they are notes to confirm something with someone else, not questions to you. Then wait for more comments (canvas_wait). Talk with me in the language I use.`
+Read the board (canvas_read_board) and find every comment thread that has no answer from you yet and is for you (not a thread routed or @mentioned to another agent \u2014 leave those to it). Answer each one in its thread (canvas_add_items, a comment with target); add data: { resolve: true } to the answer only when nothing is left for me to read or decide there. For a proposal \u2014 a dragged wire, edited text, a proposed story \u2014 say whether you agree and which file change would follow. Apply only what I have already agreed to in the thread, and only to files you hold (edit the file, design_lint, design_draw with applied: <thread id>) \u2014 another agent's "agree" is not mine; then tell me which files you changed, one line each. My draft annotation (what an item is for) is my own words: judge it in its thread \u2014 true to the design, not contradicting the file or another annotation, saying what the item is for? \u2014 and if it is sound and you hold the file, add it to the file's annotations and redraw with applied: <thread id> right away; if you have doubts, say why and wait for me. Leave TODOs alone (canvas_todo lists them): they are notes to confirm something with someone else, not questions to you. Then wait for more comments (canvas_wait). Talk with me in the language I use.`
   }
 ];
 function promptText(p, arg) {
@@ -63401,7 +63549,7 @@ Links in text (docs/canvas.md "Links in text"): [label](#<diagram key>/<element 
 var LOOP_HELP = `The alignment loop: 1) canvas_create_board (or canvas_add_items) to draw; 2) tell the user the URL and what to look at \u2014 and call canvas_focus so their page jumps there instead of making them search; 3) canvas_wait to block until they move/annotate something (wait long \u2014 timeoutSec up to 1800; every return costs tokens, so never poll; untilMention: true on a busy board); 4) read the returned diff lines (or canvas_diff / canvas_read_board) and react \u2014 answer comments with canvas_add_items comment items, redraw, or change the underlying plan. Always remember the \`seq\` you last saw and pass it as \`since\`.`;
 var ANNOTATIONS_HELP = `Annotations say what an item is for; they live in the design file (a top-level \`annotations: [{ on, text }]\` in every kind) and are drawn as numbered cards beside the drawing with a pin on the item \u2014 not threads. The person writes one on the canvas as a draft: a proposal to the agent holding the files. A draft annotation is the person's own words: judge it first \u2014 true to the design? does it contradict the file or another annotation? does it say what the item is for? \u2014 and reply in its thread with your judgement in a sentence or two. If it is sound, apply it at once (the person wrote it, so that counts as consent): the edit adds one \`annotations:\` entry \u2014 check \`base\`, apply, lint, redraw with --applied <thread>. If you have doubts, say why and wait for the person. An agent without the files proposes an annotation with canvas_propose_edit like any edit.`;
 var TODO_HELP = `A TODO marks something still to be confirmed with someone outside the board (the PM, legal, the backend team) \u2014 a note, not a question to you: never answer one yourself. It lives on the board only and wakes no agent when written. Whoever finds out checks it off (the person, or an agent); checked off with an answer, the answer is posted as a reply in its thread and goes to the board's "Answered by" agent, which decides whether the design changes and proposes that as usual; checked off without an answer it notifies nobody.`;
-var READ_HELP = `Read a board, at a size you can take in. format 'outline' (default) is text grouped by diagram frame \u2192 lane / column / screen / group \u2192 items in reading order, with comment threads under their item ([waiting for an answer] when the person spoke last), proposals marked [proposed \u2026], each diagram's holder and its wires. On a big board start with format 'summary' (counts per frame, open threads), then read one diagram with frame: "<key>", or narrow with types (["comment"], ["hotspot"], ["card"], ["annotation"], ["todo"]), ids or text. 'json' gives the items with ids and geometry, one per line (fields to pick only some, e.g. ["id","role","text","x","y","w","h","parent"]). Every answer is capped (default 40 000 characters, maxChars up to 200 000); when there is more it ends with how to get the next page (cursor). A frame the person hid (its contents are not drawn) is one line saying how many items it holds; includeHidden: true lists them too. To SEE the board use canvas_snapshot; for overlaps and cut-off text, canvas_check_layout.`;
+var READ_HELP = `Read a board, at a size you can take in. format 'outline' (default) is text grouped by diagram frame \u2192 lane / column / screen / group \u2192 items in reading order, with comment threads under their item ([waiting for an answer] when the person spoke last), proposals marked [proposed \u2026], each diagram's holder and its wires. On a big board start with format 'summary' (counts per frame, open threads), then read one diagram with frame: "<key>", or narrow with types (["comment"], ["hotspot"], ["card"], ["annotation"], ["todo"]), ids or text. 'json' gives the items with ids and geometry, one per line (fields to pick only some, e.g. ["id","role","text","x","y","w","h","parent"]). Every answer is capped (default 40 000 characters, maxChars up to 200 000); when there is more it ends with how to get the next page (cursor). A frame the person hid (its contents are not drawn) is one line saying how many items it holds; includeHidden: true lists them too. Resolved comment threads are done with: only counted, unless you name one in ids. To SEE the board use canvas_snapshot; for overlaps and cut-off text, canvas_check_layout.`;
 var text2 = (s) => ({ content: [{ type: "text", text: s }] });
 var ABOUT = `Unprose: a shared canvas where the person and you talk designs through. Files are the truth (design/<name>.<kind>.yaml), you edit them, the person directs; edits the person makes on the canvas are proposals to discuss first.`;
 var DIAGRAMS = `${WHICH_DIAGRAM}
@@ -63516,7 +63664,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.35.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.36.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c) => {
@@ -63594,7 +63742,7 @@ Now call canvas_wait with since=${board.seq} \u2014 the UI shows "agent is watch
   });
   server.registerTool("canvas_apply", {
     title: "Apply raw ops",
-    description: `Apply raw ops as the agent: add {kind:'add', item}, update {kind:'update', id, patch}, remove {kind:'remove', id}. Items: {id, type: sticky|text|frame|lane|arrow|comment|card|wireframe, x,y,w,h, text?, color?, role?, parent?, from?, to?, label?, target?, data?}. An arrow's label is steered by data.label: { at?: 0..1 (where along the wire to try first), short?: string (shown when the whole label does not fit) } \u2014 never by moving it onto a card. Prefer canvas_add_items for anything a template covers; use this for precise edits (rename, recolour, move, delete, reply to a comment). Layout lock: {kind:'lock', id} or {kind:'lock', frame:'<diagram key>'} (and 'unlock') sets data.lock 'layout' so redraws and the kanban auto-layout never move or resize the item \u2014 a locked frame keeps everything in it (precedence on a redraw: locked > moved by the person > the file; docs/diagrams.md "What a redraw keeps"). Lock when the person asks to keep a layout; you may unlock only what an agent locked (the person locks and unlocks from the item menu).`,
+    description: `Apply raw ops as the agent: add {kind:'add', item}, update {kind:'update', id, patch}, remove {kind:'remove', id}. Items: {id, type: sticky|text|frame|lane|arrow|comment|card|wireframe, x,y,w,h, text?, color?, role?, parent?, from?, to?, label?, target?, data?}. An arrow's label is steered by data.label: { at?: 0..1 (where along the wire to try first), short?: string (shown when the whole label does not fit) } \u2014 never by moving it onto a card. Prefer canvas_add_items for anything a template covers; use this for precise edits (rename, recolour, move, delete, reply to a comment). Resolve a comment thread without a reply: update its first comment with patch { data: { resolved: true } } ({ resolved: null } reopens it); not for proposals or TODOs. Layout lock: {kind:'lock', id} or {kind:'lock', frame:'<diagram key>'} (and 'unlock') sets data.lock 'layout' so redraws and the kanban auto-layout never move or resize the item \u2014 a locked frame keeps everything in it (precedence on a redraw: locked > moved by the person > the file; docs/diagrams.md "What a redraw keeps"). Lock when the person asks to keep a layout; you may unlock only what an agent locked (the person locks and unlocks from the item menu).`,
     inputSchema: {
       id: external_exports.string(),
       ops: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).min(1),
@@ -63616,7 +63764,7 @@ Now call canvas_wait with since=${board.seq} \u2014 the UI shows "agent is watch
   });
   server.registerTool("canvas_add_items", {
     title: "Render a template onto an existing board",
-    description: `Render structured content with a template and apply it to an existing board (add, or update items whose deterministic ids already exist \u2014 re-rendering the same content updates in place). Use \`at\` to place it beside existing items and \`scope\` to keep separate renders apart. To reply to a user's comment or annotate an item, use kind 'freeform' with a comment item: { items: [{ type: 'comment', text: '...', target: '<item id>' }] } \u2014 leave x/y out and the server places it beside the target without covering anything (a target in a UI mock gets it in the gutter right of its screen, never on the product).
+    description: `Render structured content with a template and apply it to an existing board (add, or update items whose deterministic ids already exist \u2014 re-rendering the same content updates in place). Use \`at\` to place it beside existing items and \`scope\` to keep separate renders apart. To reply to a user's comment or annotate an item, use kind 'freeform' with a comment item: { items: [{ type: 'comment', text: '...', target: '<item id>' }] } \u2014 leave x/y out and the server places it beside the target without covering anything (a target in a UI mock gets it in the gutter right of its screen, never on the product). When your reply settles the conversation, add data: { resolve: true } to it: the same call resolves the thread, and it leaves the board (still listed under Chats; a person's reply reopens it). A reply without it never resolves anything.
 
 ${CONTENT_HELP}`,
     inputSchema: {
@@ -63632,7 +63780,9 @@ ${CONTENT_HELP}`,
     if (!ops.length)
       return text2("template produced no items");
     const r2 = await client.apply(id, ops, "agent", note);
-    return text2(`rendered ${ops.length} item(s) (${ops.filter((o) => o.kind === "add").length} new); board seq is now ${r2.seq}`);
+    const sent = new Set(ops.map((o) => o.kind === "add" ? o.item.id : o.id));
+    const done = (r2.change?.ops ?? []).flatMap((o) => o.kind === "update" && !sent.has(o.id) && o.patch.data?.resolved ? [o.id] : []);
+    return text2(`rendered ${ops.length} item(s) (${ops.filter((o) => o.kind === "add").length} new)${done.length ? `; resolved thread ${done.join(", ")}` : ""}; board seq is now ${r2.seq}`);
   });
   server.registerTool("canvas_diff", {
     title: "What changed since seq",
@@ -63801,6 +63951,7 @@ ${s.context.text}` : "No board context yet \u2014 write one (text) when the boar
       ...holders.length ? ["Files behind the diagrams (only the holder redraws one; the others propose):", ...holders] : [],
       ...s.handover ? handoverLines(s.handover) : [],
       ...s.todos && (s.todos.open || s.todos.done) ? [`TODOs: ${s.todos.open} open, ${s.todos.done} done \u2014 things to confirm with someone else, not questions to you (canvas_todo lists them)`] : [],
+      ...resolvedLine(s.resolved ?? 0),
       ...s.drafts ? [`Draft annotations waiting for the holder of the files: ${s.drafts} \u2014 the person's own words: the holder judges each in its thread, then applies it or says why not`] : [],
       ...hiddenFramesLine(s.hidden ?? []),
       ...(s.frameless ?? []).map((f) => `Diagram ${f.key}${f.source ? ` (${f.source})` : ""} is still registered, but its frame is gone from the board${f.holder ? ` \u2014 files held by ${displayName(f.holder)}` : ""}: ${f.holder ? "its holder redraws it from the file, or drops the entry" : "redraw it from the file, or drop the entry"} \u2014 PATCH /api/boards/${id} {"meta":{"diagrams":{"${f.key}":null}}}${f.holder ? " (only the holder may)" : ""}`),
@@ -64299,11 +64450,13 @@ function readBoard(stored, o = {}) {
   const hidden = { list: hiddenFrameList(stored, h), listed: !!o.includeHidden };
   if (h && !o.includeHidden)
     askedForHidden(stored, h, o);
-  const board = o.includeHidden ? stored : withoutHidden(stored, h);
+  const visible = o.includeHidden ? stored : withoutHidden(stored, h);
+  const board = withoutResolved(visible, o.ids);
+  const resolved = resolvedThreads(visible).length;
   const only = selectIds(board, o);
   const matched = only ? only.size : Object.keys(board.items).length;
   if (format === "summary")
-    return { format, text: summaryText(board, only, hidden), matched, seq: board.seq };
+    return { format, text: summaryText(board, only, hidden, resolved), matched, seq: board.seq };
   const max = cap(o);
   const { offset, stale } = parseCursor(o.cursor, board.seq);
   const staleNote = stale ? ` (the board changed since that cursor \u2014 seq ${board.seq} now; re-read from the start if things look off)` : "";
@@ -64327,13 +64480,13 @@ function readBoard(stored, o = {}) {
     const nextCursor2 = left2 > 0 ? `${board.seq}:${i2}` : void 0;
     const more2 = left2 > 0 ? `${left2} more item(s) of ${order.length} not shown${size3 > max * 0.9 ? ` (size cap ${max} characters)` : ""} \u2014 next page: ${again(nextCursor2)}; narrow with frame / types / ids / text, or fewer fields (fields: ["id","type","role","text","x","y","w","h","parent"])${staleNote}` : stale ? `last page${staleNote}` : void 0;
     const metaKeys = Object.keys(board.meta ?? {});
-    const head = { id: board.id, title: board.title, kind: board.kind, seq: board.seq, matched: order.length, from: offset, shown: page3.length, ...nextCursor2 ? { nextCursor: nextCursor2 } : {}, ...metaKeys.length ? { meta: `keys ${metaKeys.join(", ")} \u2014 canvas_context for the context and holders, canvas_files for the files` } : {}, ...hidden.list.length ? { hidden: hiddenFramesLine(hidden.list, hidden.listed)[0] } : {} };
+    const head = { id: board.id, title: board.title, kind: board.kind, seq: board.seq, matched: order.length, from: offset, shown: page3.length, ...nextCursor2 ? { nextCursor: nextCursor2 } : {}, ...metaKeys.length ? { meta: `keys ${metaKeys.join(", ")} \u2014 canvas_context for the context and holders, canvas_files for the files` } : {}, ...hidden.list.length ? { hidden: hiddenFramesLine(hidden.list, hidden.listed)[0] } : {}, ...resolved ? { resolved: resolvedLine(resolved)[0] } : {} };
     const text3 = `${JSON.stringify(head)}
 ${page3.map((p) => JSON.stringify(p)).join("\n")}${more2 ? `
 ${more2}` : ""}`;
     return { format, text: text3, matched: order.length, items: page3, ...nextCursor2 ? { nextCursor: nextCursor2 } : {}, ...more2 ? { more: more2 } : {}, seq: board.seq };
   }
-  const full = outline(board, { ...only ? { only, bare: false } : {}, hidden }).split("\n");
+  const full = outline(board, { ...only ? { only, bare: false } : {}, hidden, resolved }).split("\n");
   const limit = o.limit && o.limit > 0 ? o.limit : Infinity;
   const lines2 = [];
   let size2 = 0;
@@ -64353,7 +64506,7 @@ ${more2}` : ""}`;
   return { format, text: lines2.join("\n") + (more ? `
 ${more}` : ""), matched, ...nextCursor ? { nextCursor } : {}, ...more ? { more } : {}, seq: board.seq };
 }
-function summaryText(board, only, hidden) {
+function summaryText(board, only, hidden, resolved) {
   const tree = containmentTree(board);
   const items = Object.values(board.items).filter((i) => !only || only.has(i.id));
   const out = [`# ${board.title} (${board.kind}, seq ${board.seq}, ${Object.keys(board.items).length} items${hiddenTotal(hidden)}${only ? `, ${items.length} matched` : ""})`];
@@ -64361,7 +64514,7 @@ function summaryText(board, only, hidden) {
   if (ctx)
     out.push(`Board context${ctx.by ? ` (from ${displayName(ctx.by)})` : ""}: ${short2(ctx.text, 300)}`);
   const r2 = responderOf(board.meta);
-  out.push(`Answered by: ${responderLabel(r2)}`, ...framelessLines(board), ...hiddenFramesLine(hidden.list, hidden.listed));
+  out.push(`Answered by: ${responderLabel(r2)}`, ...framelessLines(board), ...hiddenFramesLine(hidden.list, hidden.listed), ...resolvedLine(resolved));
   const hiddenItems = new Map(hidden.list.map((f) => [f.id, f.items]));
   const threadsOf = (set2) => {
     const roots = set2.filter((c) => c.type === "comment" && rootOf(board, c).id === c.id && !isAnnotationCard(c) && !isTodo(c));
@@ -65253,7 +65406,22 @@ function hiddenAsked(board, opts, notes) {
     notes.push(`${name(id)} is a hidden frame (the person hid its contents): drawn collapsed, its ${itemCount(h.frames.get(id) ?? 0)} left out`);
   return out;
 }
-function renderSnapshot(board, opts = {}) {
+function resolvedAsked(board, opts, notes) {
+  const done = (opts.ids ?? []).filter((id) => board.items[id] && resolvedOf(board, board.items[id]));
+  if (!done.length)
+    return opts;
+  const ids = opts.ids.flatMap((id) => {
+    if (!done.includes(id))
+      return [id];
+    const on = threadRoot(board, board.items[id]).target;
+    return on && board.items[on] ? [on] : [];
+  });
+  if (!ids.length)
+    throw new SnapshotError(404, `${done.map((d) => `"${d}"`).join(", ")}: a resolved thread is not drawn (canvas_read_board with its id reads it)`);
+  notes.push(`${done.map((d) => `"${d}"`).join(", ")}: a resolved thread is not drawn \u2014 this shows what it is about`);
+  return { ...opts, ids: [...new Set(ids)] };
+}
+function renderSnapshot(stored, opts = {}) {
   if (opts.theme !== void 0 && opts.theme !== "light" && opts.theme !== "dark")
     throw new SnapshotError(400, "theme must be 'light' or 'dark'");
   if (opts.scale !== void 0 && !(Number.isFinite(opts.scale) && opts.scale > 0 && opts.scale <= 4))
@@ -65267,8 +65435,9 @@ function renderSnapshot(board, opts = {}) {
   if ((opts.maxPx ?? 0) > SNAPSHOT_MAX_PX)
     notes.push(`maxPx is at most ${SNAPSHOT_MAX_PX}`);
   const pad = Math.max(0, Math.min(200, opts.pad ?? 24));
+  const board = withoutResolved(stored);
   const b2 = shownBoard(board);
-  const sel = select(b2, hiddenAsked(board, opts, notes));
+  const sel = select(b2, hiddenAsked(board, resolvedAsked(stored, opts, notes), notes));
   const region = sel.region;
   const vw = region.w + pad * 2;
   const vh = region.h + pad * 2;
@@ -65854,6 +66023,8 @@ function startServer(opts = {}) {
       // TODOs still open, and the person's draft annotations waiting for the holder of the files (docs/canvas.md)
       todos: todoCounts(b2),
       drafts: openDrafts(b2).length,
+      // comment threads someone is done with (docs/canvas.md "Resolved threads")
+      resolved: resolvedThreads(b2).length,
       // diagrams the board still registers whose frame is gone (removed over /ops or on the page)
       frameless: framelessDiagrams(viewOf(g2, b2)).map(({ key, source, holder }) => ({ key, ...source ? { source } : {}, ...holder ? { holder: holder.agent } : {} })),
       // frames the person hid the contents of (docs/canvas.md "Hiding a frame")
@@ -66452,8 +66623,18 @@ function startServer(opts = {}) {
         if (!isAuthor(body.author) && !grant.as)
           throw new HttpError(400, "author must be 'agent' or 'user'");
         const who3 = actor(req, grant, body.author, "agent");
-        const signed = stampTodos(board, stampAttribution(board, assertOps(body.ops), who3.by), who3.author === "agent" ? who3.by ?? LOCAL_AGENT : "person", (/* @__PURE__ */ new Date()).toISOString());
-        const ops = routed(board, keepHandoverMarks(board, signed), who3.author);
+        const signer = who3.author === "agent" ? who3.by ?? LOCAL_AGENT : "person";
+        const at3 = (/* @__PURE__ */ new Date()).toISOString();
+        const signed = stampTodos(board, stampAttribution(board, assertOps(body.ops), who3.by), signer, at3);
+        let marked;
+        try {
+          marked = stampResolved(board, keepHandoverMarks(board, signed), signer, who3.author, at3);
+        } catch (e) {
+          if (e instanceof ResolveError)
+            throw new HttpError(400, e.message);
+          throw e;
+        }
+        const ops = routed(board, marked, who3.author);
         checkMentionRate(ops, who3.author, who3.by);
         if (who3.author === "agent")
           remember(who3.by);

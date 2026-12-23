@@ -6,6 +6,31 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.36.0] — 2026-12-23
+
+### Added
+- **Resolve a comment thread when it is done with.** *Resolve* on the open thread, or beside it in the panel, takes it off
+  the board; *Undo* is there for ten seconds. **Chats → Resolved** lists the resolved ones with who and when: open one where
+  it was, *Reopen* it, or reply to reopen it. Proposals and TODOs end as before, and threads on older boards stay unresolved.
+- **Agents can resolve in the same call as their reply**: `data: { resolve: true }` on the reply (`canvas_add_items`). A
+  reply alone never resolves. `canvas_read_board` and `canvas_context` only count resolved threads; `ids` reads one.
+
+### Changed
+- On a phone a folded comment is easier to tap, and *Chats* has the whole panel, as *Chat* does.
+- On a phone, while a reply is typed, an open thread's *Resolve* moves up when the keyboard would cover it, and the panel is
+  cut to what can be seen above the keyboard.
+
+### Fixed
+- A message's time is when it was posted: resolving or reopening a thread no longer shows its first message as "just now".
+- Snapshots, thumbnails and *Copy as image* leave resolved threads out.
+
+### Known limits
+- **On a phone with the keyboard open, replying and resolving in one go can take a second tap.** On a card in the lower half
+  of the screen the first tap on *Resolve* may only close the keyboard; tap it again, what you typed is kept.
+- **In the phone's panel, *Resolve* and the reply box do not always fit above the keyboard together**: *Resolve* is partly
+  covered on an iPhone SE, the reply box on an iPhone 17. Close the keyboard to see both. A *Reply & resolve* button next
+  to *Reply* is planned.
+
 ## [0.35.0] — 2026-12-23
 
 ### Added
@@ -1347,7 +1372,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/river0825/unprose/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/river0825/unprose/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/river0825/unprose/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/river0825/unprose/compare/v0.32.1...v0.33.0

@@ -8,6 +8,7 @@ import { highlightsOf } from './diagrams/dsHighlights.js'
 import { hiddenFramesLine, hiddenTotal, isHiddenFrame, itemCount, type HiddenView } from './hidden.js'
 import { diagramSpecOf, type Board, type Item } from './model.js'
 import { displayName, framelessLines, holdersOf, isSettledThread, proposalHolderOf, settingsLines, threadOf } from './routing.js'
+import { resolvedLine, resolvedMark, resolvedText } from './resolved.js'
 import { aboutText, isTodo, todoLines } from './todos.js'
 
 export const short = (s: string | undefined, n = 60) => {
@@ -196,6 +197,8 @@ export interface OutlineOptions {
   bare?: boolean
   /** the hidden frames (docs/canvas.md "Hiding a frame"), and whether what they hold is on this board anyway */
   hidden?: HiddenView
+  /** how many resolved threads the board has (docs/canvas.md "Resolved threads"); they are left out of `board` */
+  resolved?: number
 }
 
 /**
@@ -246,7 +249,7 @@ export function outline(board: Board, opts: OutlineOptions = {}): string {
   const hidden = opts.hidden ?? { list: [], listed: true }
   if (!opts.bare) {
     out.push(`# ${board.title} (${board.kind}, seq ${board.seq}, ${items.length} items${hiddenTotal(hidden)})`)
-    const settings = [...settingsLines(board.meta), ...framelessLines(board), ...hiddenFramesLine(hidden.list, hidden.listed)]
+    const settings = [...settingsLines(board.meta), ...framelessLines(board), ...hiddenFramesLine(hidden.list, hidden.listed), ...resolvedLine(opts.resolved ?? 0)]
     if (settings.length) out.push(...settings, '')
   }
   // a hidden frame says so on its own line, and how many items it holds when they are not listed
@@ -268,7 +271,7 @@ export function outline(board: Board, opts: OutlineOptions = {}): string {
     const rs = replies.get(c.id) ?? []
     const last = rs[rs.length - 1] ?? c
     const edit = (c.data?.discuss as { edit?: { file?: unknown } } | undefined)?.edit
-    const tags = [edit ? `proposal: edit to ${typeof edit.file === 'string' ? edit.file : 'a text'}` : '', rs.length ? `${rs.length + 1} messages` : '', last.createdBy === 'user' ? 'waiting for an answer' : ''].filter(Boolean)
+    const tags = [edit ? `proposal: edit to ${typeof edit.file === 'string' ? edit.file : 'a text'}` : '', rs.length ? `${rs.length + 1} messages` : '', resolvedMark(c) ? resolvedText(resolvedMark(c)!) : last.createdBy === 'user' ? 'waiting for an answer' : ''].filter(Boolean)
     if (isAnnotationDraft(c)) out.push(`${indent}📝 ${draftLine(c)}${rs.length ? ` [${rs.length + 1} messages]` : ''}  #${c.id}`)
     else out.push(`${indent}💬 ${said(c)} ${short(c.text, 200)}${tags.length ? ` [${tags.join(' · ')}]` : ''}  #${c.id}`)
     const hidden = Math.max(0, rs.length - maxReplies)

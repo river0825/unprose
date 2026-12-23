@@ -6,7 +6,7 @@ import type { Author, Board, Item } from '../../../src/model'
 import { shownText } from '../../../src/boardLink'
 import { anchoredOn, filesOf, yamlRange, type Anchor, type TextSource } from '../inspector/anchor'
 import { copyText } from '../clipboard'
-import { chatsFor } from '../inspector/chat'
+import { chatsFor, isResolved } from '../inspector/chat'
 import { KIND_LABEL, agentItem, stepItem, type BlockDetail } from '../inspector/detail'
 import { Markdown } from '../inspector/Markdown'
 import { isBusy, signFor } from '../inspector/status'
@@ -431,7 +431,7 @@ function KindBody({ board, item, detail: d, config, onSelect, ctx, sourceRequest
 
 /** One way in to the conversation: the Chat tab, which also covers multi-selections. */
 function ChatLink({ board, item, onOpenChat }: { board: Board; item: Item; onOpenChat: () => void }) {
-  const chats = chatsFor(board, [item.id])
+  const chats = chatsFor(board, [item.id]).filter((c) => !isResolved(c))
   const latest = chats[0]
   const busy = chats.filter((c) => isBusy(signFor(c.root, c.messages))).length
   return (

@@ -2,12 +2,34 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Board, BriefChange, Change, Item, Op, WsMessage } from '../../src/model'
 import { applyOps, isBookkeeping } from '../../src/model'
 import { api, connectBoard } from './api'
+import { drawnOps, invert } from './invert'
+import { resolvedMark } from '../../src/resolved'
 
 export interface Toast {
   id: number
   text: string
-  kind?: 'error' | 'info'
+  kind?: 'error' | 'info' | 'user'
+  /** a second line, smaller */
+  hint?: string
+  /** a button in it; the toast goes when it is pressed */
+  action?: { label: string; name: string; run: () => void }
+  /** how long it stays, ms; with an action the time stops while the pointer or the focus is on it (components/Toasts.tsx) */
+  ms: number
+  /** the thread it is about: it goes when that thread is reopened some other way */
+  thread?: string
+  /** pressed from the keyboard: the focus goes to its button, as what was pressed is gone */
+  focus?: boolean
 }
+
+export type ToastOptions = Partial<Pick<Toast, 'hint' | 'action' | 'ms' | 'thread' | 'focus'>>
+
+const TOAST_MS = 3200
+const ACTION_TOAST_MS = 10_000
+/** toasts with a button that stay up at once */
+const ACTION_TOASTS = 2
+
+/** What came of a change the page waited for: the change, or why there is none. */
+export type Settled = { change: Change } | { change?: undefined; readOnly: boolean }
 
 /** One entry on the undo/redo stack: the echoed change plus the note it was made with. */
 interface StackEntry {
@@ -46,42 +68,20 @@ export interface BoardStore {
   /** Send an empty 'handoff' change so a waiting agent wakes up now. */
   handoff: () => Promise<void>
   setTitle: (title: string) => Promise<void>
-  /** `ms`: how long it stays; longer for one that has to be read and acted on */
-  toast: (text: string, kind?: Toast['kind'], ms?: number) => void
+  toast: (text: string, kind?: Toast['kind'], opts?: ToastOptions) => void
+  dropToast: (id: number) => void
+  /**
+   * Apply a user gesture only once the canvas has it (nothing is drawn before; a failure draws nothing and says nothing:
+   * the caller does). Undoable unless said otherwise.
+   */
+  settle: (ops: Op[], note: string, opts?: { undoable?: boolean }) => Promise<Settled>
+  /** threads this page resolves, by any way (a redo too): their cards go at once, one someone else resolves stays while it is open */
+  resolvedHere: Set<string>
+  /** Take a change off the undo stack: it was undone some other way. */
+  forget: (seq: number) => void
 }
 
 let toastSeq = 0
-
-/**
- * The inverse of a change, derived from its `before` snapshot. Items the agent
- * has touched since are left alone (returned in `skipped`) so an undo never
- * silently overwrites the other side of the conversation.
- */
-function invert(entry: Change, board: Board): { ops: Op[]; skipped: string[] } {
-  const ops: Op[] = []
-  const skipped: string[] = []
-  // last op per id decides the kind of the inverse
-  const last = new Map<string, Op>()
-  for (const op of entry.ops) last.set(op.kind === 'add' ? op.item.id : op.id, op)
-  for (const [id, op] of last) {
-    const prev = entry.before?.[id]
-    const cur = board.items[id]
-    if (cur && cur.updatedBy === 'agent' && cur.updatedAt > entry.ts) {
-      skipped.push(id)
-      continue
-    }
-    if (op.kind === 'add' || prev === null || prev === undefined) {
-      if (cur) ops.push({ kind: 'remove', id })
-    } else if (op.kind === 'remove') {
-      if (!cur) ops.push({ kind: 'add', item: prev })
-    } else {
-      if (!cur) continue
-      const { id: _id, ...fields } = prev
-      ops.push({ kind: 'update', id, patch: fields })
-    }
-  }
-  return { ops, skipped }
-}
 
 /**
  * Board state: snapshot + change log, kept in sync over the websocket.
@@ -111,11 +111,21 @@ export function useBoard(id: string): BoardStore {
   const redoRef = useRef(redoStack)
   redoRef.current = redoStack
 
-  const toast = useCallback((text: string, kind: Toast['kind'] = 'info', ms = 3200) => {
-    const t = { id: ++toastSeq, text, kind }
-    setToasts((ts) => [...ts, t])
-    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== t.id)), ms)
-  }, [])
+  const resolvedHere = useRef(new Set<string>()).current
+
+  const dropToast = useCallback((tid: number) => setToasts((ts) => ts.filter((x) => x.id !== tid)), [])
+  const toast = useCallback(
+    (text: string, kind: Toast['kind'] = 'info', opts: ToastOptions = {}) => {
+      const t: Toast = { id: ++toastSeq, text, kind, ...opts, ms: opts.ms ?? (opts.action ? ACTION_TOAST_MS : TOAST_MS) }
+      setToasts((ts) => {
+        const old = t.action ? ts.filter((x) => x.action).slice(0, -(ACTION_TOASTS - 1)) : []
+        return [...ts.filter((x) => !old.includes(x)), t]
+      })
+      // one with a button counts its own time
+      if (!t.action) setTimeout(() => dropToast(t.id), t.ms)
+    },
+    [dropToast],
+  )
 
   const pulseItems = useCallback((ids: string[]) => {
     if (!ids.length) return
@@ -218,8 +228,9 @@ export function useBoard(id: string): BoardStore {
     async (ops: Op[], note: string): Promise<Change | undefined> => {
       const cur = boardRef.current
       if (!cur) return undefined
+      for (const op of drawnOps(cur, ops)) if (op.kind === 'update' && resolvedMark({ type: 'comment', data: op.patch.data })) resolvedHere.add(op.id)
       // optimistic apply; seq stays put until the server echoes
-      if (ops.length) setBoard((b) => (b ? applyOps(b, ops, 'user').board : b))
+      if (ops.length) setBoard((b) => (b ? applyOps(b, drawnOps(b, ops), 'user').board : b))
       try {
         const res = await api.postOps(id, ops, note)
         if (res.change) foldChange(res.change)
@@ -234,7 +245,7 @@ export function useBoard(id: string): BoardStore {
         return undefined
       }
     },
-    [id, foldChange, toast],
+    [id, foldChange, toast, resolvedHere],
   )
 
   const commit = useCallback(
@@ -249,6 +260,25 @@ export function useBoard(id: string): BoardStore {
     },
     [post],
   )
+
+  const settle = useCallback(
+    async (ops: Op[], note: string, opts?: { undoable?: boolean }): Promise<Settled> => {
+      try {
+        const { change } = await api.postOps(id, ops, note)
+        if (!change) return { readOnly: false }
+        foldChange(change)
+        if (opts?.undoable !== false) {
+          setUndoStack((s) => [...s, { change, label: note }].slice(-100))
+          setRedoStack([])
+        }
+        return { change }
+      } catch (e) {
+        return { readOnly: (e as Error).message.startsWith('403') }
+      }
+    },
+    [id, foldChange],
+  )
+  const forget = useCallback((seq: number) => setUndoStack((s) => s.filter((e) => e.change.seq !== seq)), [])
 
   const reverse = useCallback(
     async (from: 'undo' | 'redo') => {
@@ -294,8 +324,8 @@ export function useBoard(id: string): BoardStore {
   const canRedo = redoStack.length > 0
   // the same object until something in it changes, so callbacks (and the edit context every node and wire reads) that depend on it stay put
   return useMemo(
-    () => ({ board, error, connected, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, redo, canUndo, canRedo, handoff, setTitle, toast }),
-    [board, error, connected, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, redo, canUndo, canRedo, handoff, setTitle, toast],
+    () => ({ board, error, connected, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere }),
+    [board, error, connected, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere],
   )
 }
 

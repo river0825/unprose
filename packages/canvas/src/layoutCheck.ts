@@ -9,6 +9,7 @@ import { deadLinks, shownText } from './boardLink.js'
 import { isAnnotationDraft } from './annotations.js'
 import { hiddenOf, isHiddenFrame } from './hidden.js'
 import { diagramFrameId, diagramOf, type Board, type Item } from './model.js'
+import { withoutResolved } from './resolved.js'
 import { shownBoard, shownDifferences } from './shown.js'
 import { threadRoot } from './routing.js'
 import { fitText, measure } from './textMetrics.js'
@@ -117,7 +118,9 @@ function inside(board: Board, it: Item, root: string): boolean {
   return false
 }
 
-export function checkLayout(board: Board, opts: { frame?: string; limit?: number; origins?: string[] } = {}): LayoutReport {
+export function checkLayout(stored: Board, opts: { frame?: string; limit?: number; origins?: string[] } = {}): LayoutReport {
+  // a resolved thread is not drawn: it covers nothing
+  const board = withoutResolved(stored)
   const { root, key } = scopeOf(board, opts.frame)
   const shown = shownBoard(board)
   const all = Object.values(shown.items).filter((it) => it.type !== 'arrow' && it.type !== 'comment')
@@ -437,7 +440,7 @@ export function checkLayout(board: Board, opts: { frame?: string; limit?: number
     const within = [it.id, it.from, it.to, about?.id].some((id) => !!id && (inScope.has(id) || (!!root && !!board.items[id] && inside(board, board.items[id], root))))
     if (root && !within) continue
     const text = it.type === 'arrow' ? (it.label ?? it.text) : it.text
-    const dead = [...new Map(deadLinks(board, text ?? '', opts.origins).map((l) => [l.href, l])).values()]
+    const dead = [...new Map(deadLinks(stored, text ?? '', opts.origins).map((l) => [l.href, l])).values()]
     if (!dead.length) continue
     add(it, {
       kind: 'dead-link',

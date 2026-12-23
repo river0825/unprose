@@ -384,6 +384,15 @@ export function isSeenOnly(op: Op, before: Item | null | undefined): boolean {
   return keys.length === 1 && keys[0] === 'data' && withoutSeen(op.patch.data) === withoutSeen(before.data)
 }
 
+/** An update that only resolves a comment thread or reopens it (src/resolved.ts): it wakes no agent by itself. */
+export function isResolveOnly(op: Op, before: Item | null | undefined): boolean {
+  if (op.kind !== 'update' || before?.type !== 'comment') return false
+  const keys = Object.keys(op.patch)
+  if (keys.length !== 1 || keys[0] !== 'data') return false
+  const rest = (d: Record<string, unknown> | null | undefined) => withoutSeen({ ...d, resolved: undefined })
+  return JSON.stringify(op.patch.data?.resolved) !== JSON.stringify(before.data?.resolved) && rest(op.patch.data) === rest(before.data)
+}
+
 /** A change made only of read receipts; diffs and waits ignore it. */
 export function isBookkeeping(change: Change): boolean {
   return change.ops.length > 0 && change.ops.every((op) => op.kind === 'update' && isSeenOnly(op, change.before[op.id]))

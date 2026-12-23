@@ -4,6 +4,7 @@
 // Colours are CSS variables inside the SVG so it follows the viewer's theme. A hidden frame is drawn collapsed,
 // without what it holds, as the page draws it (hidden.ts).
 import { drawnBoard } from './hidden.js'
+import { withoutResolved } from './resolved.js'
 import type { Board, ColorToken, Item } from './model.js'
 
 export interface ThumbOptions {
@@ -54,7 +55,7 @@ function n(v: number): string {
 }
 
 export function renderThumb(stored: Board, opts: ThumbOptions = {}): string {
-  const board = drawnBoard(stored)
+  const board = drawnBoard(withoutResolved(stored))
   const w = opts.w ?? 280
   const h = opts.h ?? 160
   const pad = opts.pad ?? 8

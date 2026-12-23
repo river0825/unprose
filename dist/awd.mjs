@@ -36555,7 +36555,7 @@ function userAgent(component) {
 var VERSION2;
 var init_version2 = __esm({
   "packages/canvas/dist/version.js"() {
-    VERSION2 = "0.35.0";
+    VERSION2 = "0.36.0";
   }
 });
 
@@ -36693,11 +36693,12 @@ function todoOf(it) {
     ...str(o.doneAt) ? { doneAt: o.doneAt } : {}
   };
 }
-var str, isAnnotationDraft, todoAnswerText;
+var str, isAnnotationDraft, isAnnotationCard, todoAnswerText;
 var init_annotations = __esm({
   "packages/canvas/dist/annotations.js"() {
     str = (v2) => typeof v2 === "string" && v2.trim() ? v2 : void 0;
     isAnnotationDraft = (it) => annotationOf(it)?.draft === true;
+    isAnnotationCard = (it) => calloutOf(it) !== void 0 || !!annotationOf(it) && !isAnnotationDraft(it) && it?.role === "note";
     todoAnswerText = (answer) => `Confirmed: ${answer.trim()}`;
   }
 });
@@ -36795,6 +36796,12 @@ function handoverFroms(h) {
       out.push(k2.from);
   return out;
 }
+function handoverThreadOf(root) {
+  const h = root?.type === "comment" ? root.data?.handover : void 0;
+  if (!h || typeof h !== "object" || !str2(h.id))
+    return void 0;
+  return { id: h.id, ...str2(h.state) ? { state: h.state } : {}, ...str2(h.to) ? { to: h.to } : {}, ...Array.isArray(h.from) ? { from: h.from.filter((x2) => typeof x2 === "string") } : {} };
+}
 function handoverLines(h) {
   const keys = list(h.keys.map((k2) => `${named(k2)}${k2.source ? ` (${k2.source})` : ""}${k2.ready ? ` [ready${k2.ready.forced ? ", handed over by the person" : ""}]` : ""}`));
   const out = [`Handover open (thread ${h.thread}, started by ${h.by === "user" ? "the person" : displayName(h.by)}): the files of ${keys} go from ${list(handoverFroms(h).map(displayName))} to ${displayName(h.to)}${h.answeredBy ? '; "Answered by" becomes it on accept' : ""}`];
@@ -36826,7 +36833,7 @@ function threadOf(board, root) {
   const when2 = (i) => String(i.data?.postedAt ?? i.updatedAt ?? "");
   return Object.values(board.items).filter((i) => i.type === "comment" && (i.id === root.id || threadRoot(board, i).id === root.id)).sort((a, b2) => a.id === root.id ? -1 : b2.id === root.id ? 1 : when2(a).localeCompare(when2(b2)));
 }
-var LOCAL_AGENT, str2, at, named, list, agentOf;
+var LOCAL_AGENT, str2, at, named, list, editOf2, wireProposalOf, isProposal, agentOf;
 var init_routing = __esm({
   "packages/canvas/dist/routing.js"() {
     init_annotations();
@@ -36836,6 +36843,9 @@ var init_routing = __esm({
     at = (name) => `@${handleOf(name)}`;
     named = (k2) => `\xAB${k2.title ?? k2.key}\xBB`;
     list = (names) => names.join(", ");
+    editOf2 = (it) => it.data?.discuss?.edit;
+    wireProposalOf = (it) => it.data?.discuss;
+    isProposal = (it) => Boolean(editOf2(it) || wireProposalOf(it)?.proposal || isAnnotationDraft(it));
     agentOf = (it) => it.createdBy === "agent" ? str2(it.data?.by) ?? LOCAL_AGENT : void 0;
   }
 });
@@ -61781,6 +61791,50 @@ var init_hidden = __esm({
   }
 });
 
+// packages/canvas/dist/resolved.js
+function resolvedMark(it) {
+  if (it?.type !== "comment")
+    return void 0;
+  const r2 = it.data?.resolved;
+  return r2 && typeof r2 === "object" && typeof r2.by === "string" && typeof r2.at === "string" ? { by: r2.by, at: r2.at } : void 0;
+}
+function notResolvable(root) {
+  if (root.type !== "comment")
+    return `it is a ${root.type}, not a comment thread`;
+  if (isProposal(root))
+    return "it is a proposal: it ends when it is applied or declined";
+  if (todoOf(root))
+    return "it is a TODO: check it off with canvas_todo";
+  if (isAnnotationCard(root) || annotationOf(root))
+    return "it is an annotation, not a conversation";
+  if (handoverThreadOf(root))
+    return "it is a handover thread: it ends with the handover";
+  return void 0;
+}
+function resolvedThreads(board) {
+  return Object.values(board.items).filter((it) => resolvedMark(it) && threadRoot(board, it).id === it.id && !notResolvable(it)).sort((a, b2) => resolvedMark(b2).at.localeCompare(resolvedMark(a).at) || a.id.localeCompare(b2.id));
+}
+function withoutResolved(board, keep = []) {
+  const gone = new Set(resolvedThreads(board).map((r2) => r2.id));
+  if (!gone.size)
+    return board;
+  for (const id of keep) {
+    const it = board.items[id];
+    if (it?.type === "comment")
+      gone.delete(threadRoot(board, it).id);
+  }
+  return { ...board, items: Object.fromEntries(Object.entries(board.items).filter(([, it]) => it.type !== "comment" || !gone.has(threadRoot(board, it).id))) };
+}
+function resolvedLine(n2) {
+  return n2 ? [`Resolved threads: ${n2} \u2014 done with, not waiting for you, not listed or drawn (ids: ["<comment id>"] reads one)`] : [];
+}
+var init_resolved = __esm({
+  "packages/canvas/dist/resolved.js"() {
+    init_annotations();
+    init_routing();
+  }
+});
+
 // packages/canvas/dist/shown.js
 function kanbanOrigins(board) {
   const out = /* @__PURE__ */ new Map();
@@ -62273,7 +62327,8 @@ function inside(board, it, root) {
   }
   return false;
 }
-function checkLayout(board, opts = {}) {
+function checkLayout(stored, opts = {}) {
+  const board = withoutResolved(stored);
   const { root, key } = scopeOf(board, opts.frame);
   const shown = shownBoard(board);
   const all = Object.values(shown.items).filter((it) => it.type !== "arrow" && it.type !== "comment");
@@ -62564,7 +62619,7 @@ function checkLayout(board, opts = {}) {
     if (root && !within2)
       continue;
     const text3 = it.type === "arrow" ? it.label ?? it.text : it.text;
-    const dead = [...new Map(deadLinks(board, text3 ?? "", opts.origins).map((l) => [l.href, l])).values()];
+    const dead = [...new Map(deadLinks(stored, text3 ?? "", opts.origins).map((l) => [l.href, l])).values()];
     if (!dead.length)
       continue;
     add(it, {
@@ -62610,6 +62665,7 @@ var init_layoutCheck = __esm({
     init_annotations();
     init_hidden();
     init_model();
+    init_resolved();
     init_shown();
     init_routing();
     init_textMetrics();
@@ -64967,6 +65023,7 @@ var init_outline = __esm({
     init_hidden();
     init_model();
     init_routing();
+    init_resolved();
     init_todos();
   }
 });
@@ -64979,6 +65036,7 @@ var init_diff = __esm({
     init_patch();
     init_routing();
     init_model();
+    init_resolved();
     init_outline();
     init_outline();
   }
@@ -69933,6 +69991,7 @@ var init_release = __esm({
 var init_thumb = __esm({
   "packages/canvas/dist/thumb.js"() {
     init_hidden();
+    init_resolved();
   }
 });
 
@@ -72611,7 +72670,7 @@ Call canvas_focus on the sentence you are talking about. Put a finding on the bo
         arg: { name: "board", hint: "[board]", description: "The board to review (title or id)" },
         fallback: "the board we are working on \u2014 find it with canvas_list_boards and ask me if there are several",
         body: `Review the open comments on {arg} on the Unprose canvas.
-Read the board (canvas_read_board) and find every comment thread that has no answer from you yet and is for you (not a thread routed or @mentioned to another agent \u2014 leave those to it). Answer each one in its thread (canvas_add_items, a comment with target). For a proposal \u2014 a dragged wire, edited text, a proposed story \u2014 say whether you agree and which file change would follow. Apply only what I have already agreed to in the thread, and only to files you hold (edit the file, design_lint, design_draw with applied: <thread id>) \u2014 another agent's "agree" is not mine; then tell me which files you changed, one line each. My draft annotation (what an item is for) is my own words: judge it in its thread \u2014 true to the design, not contradicting the file or another annotation, saying what the item is for? \u2014 and if it is sound and you hold the file, add it to the file's annotations and redraw with applied: <thread id> right away; if you have doubts, say why and wait for me. Leave TODOs alone (canvas_todo lists them): they are notes to confirm something with someone else, not questions to you. Then wait for more comments (canvas_wait). Talk with me in the language I use.`
+Read the board (canvas_read_board) and find every comment thread that has no answer from you yet and is for you (not a thread routed or @mentioned to another agent \u2014 leave those to it). Answer each one in its thread (canvas_add_items, a comment with target); add data: { resolve: true } to the answer only when nothing is left for me to read or decide there. For a proposal \u2014 a dragged wire, edited text, a proposed story \u2014 say whether you agree and which file change would follow. Apply only what I have already agreed to in the thread, and only to files you hold (edit the file, design_lint, design_draw with applied: <thread id>) \u2014 another agent's "agree" is not mine; then tell me which files you changed, one line each. My draft annotation (what an item is for) is my own words: judge it in its thread \u2014 true to the design, not contradicting the file or another annotation, saying what the item is for? \u2014 and if it is sound and you hold the file, add it to the file's annotations and redraw with applied: <thread id> right away; if you have doubts, say why and wait for me. Leave TODOs alone (canvas_todo lists them): they are notes to confirm something with someone else, not questions to you. Then wait for more comments (canvas_wait). Talk with me in the language I use.`
       }
     ];
   }
@@ -81637,7 +81696,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.35.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.36.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c2) => {
@@ -81715,7 +81774,7 @@ Now call canvas_wait with since=${board.seq} \u2014 the UI shows "agent is watch
   });
   server.registerTool("canvas_apply", {
     title: "Apply raw ops",
-    description: `Apply raw ops as the agent: add {kind:'add', item}, update {kind:'update', id, patch}, remove {kind:'remove', id}. Items: {id, type: sticky|text|frame|lane|arrow|comment|card|wireframe, x,y,w,h, text?, color?, role?, parent?, from?, to?, label?, target?, data?}. An arrow's label is steered by data.label: { at?: 0..1 (where along the wire to try first), short?: string (shown when the whole label does not fit) } \u2014 never by moving it onto a card. Prefer canvas_add_items for anything a template covers; use this for precise edits (rename, recolour, move, delete, reply to a comment). Layout lock: {kind:'lock', id} or {kind:'lock', frame:'<diagram key>'} (and 'unlock') sets data.lock 'layout' so redraws and the kanban auto-layout never move or resize the item \u2014 a locked frame keeps everything in it (precedence on a redraw: locked > moved by the person > the file; docs/diagrams.md "What a redraw keeps"). Lock when the person asks to keep a layout; you may unlock only what an agent locked (the person locks and unlocks from the item menu).`,
+    description: `Apply raw ops as the agent: add {kind:'add', item}, update {kind:'update', id, patch}, remove {kind:'remove', id}. Items: {id, type: sticky|text|frame|lane|arrow|comment|card|wireframe, x,y,w,h, text?, color?, role?, parent?, from?, to?, label?, target?, data?}. An arrow's label is steered by data.label: { at?: 0..1 (where along the wire to try first), short?: string (shown when the whole label does not fit) } \u2014 never by moving it onto a card. Prefer canvas_add_items for anything a template covers; use this for precise edits (rename, recolour, move, delete, reply to a comment). Resolve a comment thread without a reply: update its first comment with patch { data: { resolved: true } } ({ resolved: null } reopens it); not for proposals or TODOs. Layout lock: {kind:'lock', id} or {kind:'lock', frame:'<diagram key>'} (and 'unlock') sets data.lock 'layout' so redraws and the kanban auto-layout never move or resize the item \u2014 a locked frame keeps everything in it (precedence on a redraw: locked > moved by the person > the file; docs/diagrams.md "What a redraw keeps"). Lock when the person asks to keep a layout; you may unlock only what an agent locked (the person locks and unlocks from the item menu).`,
     inputSchema: {
       id: external_exports.string(),
       ops: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).min(1),
@@ -81737,7 +81796,7 @@ Now call canvas_wait with since=${board.seq} \u2014 the UI shows "agent is watch
   });
   server.registerTool("canvas_add_items", {
     title: "Render a template onto an existing board",
-    description: `Render structured content with a template and apply it to an existing board (add, or update items whose deterministic ids already exist \u2014 re-rendering the same content updates in place). Use \`at\` to place it beside existing items and \`scope\` to keep separate renders apart. To reply to a user's comment or annotate an item, use kind 'freeform' with a comment item: { items: [{ type: 'comment', text: '...', target: '<item id>' }] } \u2014 leave x/y out and the server places it beside the target without covering anything (a target in a UI mock gets it in the gutter right of its screen, never on the product).
+    description: `Render structured content with a template and apply it to an existing board (add, or update items whose deterministic ids already exist \u2014 re-rendering the same content updates in place). Use \`at\` to place it beside existing items and \`scope\` to keep separate renders apart. To reply to a user's comment or annotate an item, use kind 'freeform' with a comment item: { items: [{ type: 'comment', text: '...', target: '<item id>' }] } \u2014 leave x/y out and the server places it beside the target without covering anything (a target in a UI mock gets it in the gutter right of its screen, never on the product). When your reply settles the conversation, add data: { resolve: true } to it: the same call resolves the thread, and it leaves the board (still listed under Chats; a person's reply reopens it). A reply without it never resolves anything.
 
 ${CONTENT_HELP}`,
     inputSchema: {
@@ -81753,7 +81812,9 @@ ${CONTENT_HELP}`,
     if (!ops.length)
       return text("template produced no items");
     const r2 = await client.apply(id, ops, "agent", note);
-    return text(`rendered ${ops.length} item(s) (${ops.filter((o) => o.kind === "add").length} new); board seq is now ${r2.seq}`);
+    const sent = new Set(ops.map((o) => o.kind === "add" ? o.item.id : o.id));
+    const done = (r2.change?.ops ?? []).flatMap((o) => o.kind === "update" && !sent.has(o.id) && o.patch.data?.resolved ? [o.id] : []);
+    return text(`rendered ${ops.length} item(s) (${ops.filter((o) => o.kind === "add").length} new)${done.length ? `; resolved thread ${done.join(", ")}` : ""}; board seq is now ${r2.seq}`);
   });
   server.registerTool("canvas_diff", {
     title: "What changed since seq",
@@ -81922,6 +81983,7 @@ ${s.context.text}` : "No board context yet \u2014 write one (text) when the boar
       ...holders.length ? ["Files behind the diagrams (only the holder redraws one; the others propose):", ...holders] : [],
       ...s.handover ? handoverLines(s.handover) : [],
       ...s.todos && (s.todos.open || s.todos.done) ? [`TODOs: ${s.todos.open} open, ${s.todos.done} done \u2014 things to confirm with someone else, not questions to you (canvas_todo lists them)`] : [],
+      ...resolvedLine(s.resolved ?? 0),
       ...s.drafts ? [`Draft annotations waiting for the holder of the files: ${s.drafts} \u2014 the person's own words: the holder judges each in its thread, then applies it or says why not`] : [],
       ...hiddenFramesLine(s.hidden ?? []),
       ...(s.frameless ?? []).map((f) => `Diagram ${f.key}${f.source ? ` (${f.source})` : ""} is still registered, but its frame is gone from the board${f.holder ? ` \u2014 files held by ${displayName(f.holder)}` : ""}: ${f.holder ? "its holder redraws it from the file, or drops the entry" : "redraw it from the file, or drop the entry"} \u2014 PATCH /api/boards/${id} {"meta":{"diagrams":{"${f.key}":null}}}${f.holder ? " (only the holder may)" : ""}`),
@@ -82281,6 +82343,7 @@ var init_mcp2 = __esm({
     init_model();
     init_routing();
     init_credentials3();
+    init_resolved();
     init_todos();
     init_version2();
     init_hidden();
@@ -82302,7 +82365,7 @@ Links in text (docs/canvas.md "Links in text"): [label](#<diagram key>/<element 
     LOOP_HELP = `The alignment loop: 1) canvas_create_board (or canvas_add_items) to draw; 2) tell the user the URL and what to look at \u2014 and call canvas_focus so their page jumps there instead of making them search; 3) canvas_wait to block until they move/annotate something (wait long \u2014 timeoutSec up to 1800; every return costs tokens, so never poll; untilMention: true on a busy board); 4) read the returned diff lines (or canvas_diff / canvas_read_board) and react \u2014 answer comments with canvas_add_items comment items, redraw, or change the underlying plan. Always remember the \`seq\` you last saw and pass it as \`since\`.`;
     ANNOTATIONS_HELP = `Annotations say what an item is for; they live in the design file (a top-level \`annotations: [{ on, text }]\` in every kind) and are drawn as numbered cards beside the drawing with a pin on the item \u2014 not threads. The person writes one on the canvas as a draft: a proposal to the agent holding the files. A draft annotation is the person's own words: judge it first \u2014 true to the design? does it contradict the file or another annotation? does it say what the item is for? \u2014 and reply in its thread with your judgement in a sentence or two. If it is sound, apply it at once (the person wrote it, so that counts as consent): the edit adds one \`annotations:\` entry \u2014 check \`base\`, apply, lint, redraw with --applied <thread>. If you have doubts, say why and wait for the person. An agent without the files proposes an annotation with canvas_propose_edit like any edit.`;
     TODO_HELP = `A TODO marks something still to be confirmed with someone outside the board (the PM, legal, the backend team) \u2014 a note, not a question to you: never answer one yourself. It lives on the board only and wakes no agent when written. Whoever finds out checks it off (the person, or an agent); checked off with an answer, the answer is posted as a reply in its thread and goes to the board's "Answered by" agent, which decides whether the design changes and proposes that as usual; checked off without an answer it notifies nobody.`;
-    READ_HELP = `Read a board, at a size you can take in. format 'outline' (default) is text grouped by diagram frame \u2192 lane / column / screen / group \u2192 items in reading order, with comment threads under their item ([waiting for an answer] when the person spoke last), proposals marked [proposed \u2026], each diagram's holder and its wires. On a big board start with format 'summary' (counts per frame, open threads), then read one diagram with frame: "<key>", or narrow with types (["comment"], ["hotspot"], ["card"], ["annotation"], ["todo"]), ids or text. 'json' gives the items with ids and geometry, one per line (fields to pick only some, e.g. ["id","role","text","x","y","w","h","parent"]). Every answer is capped (default 40 000 characters, maxChars up to 200 000); when there is more it ends with how to get the next page (cursor). A frame the person hid (its contents are not drawn) is one line saying how many items it holds; includeHidden: true lists them too. To SEE the board use canvas_snapshot; for overlaps and cut-off text, canvas_check_layout.`;
+    READ_HELP = `Read a board, at a size you can take in. format 'outline' (default) is text grouped by diagram frame \u2192 lane / column / screen / group \u2192 items in reading order, with comment threads under their item ([waiting for an answer] when the person spoke last), proposals marked [proposed \u2026], each diagram's holder and its wires. On a big board start with format 'summary' (counts per frame, open threads), then read one diagram with frame: "<key>", or narrow with types (["comment"], ["hotspot"], ["card"], ["annotation"], ["todo"]), ids or text. 'json' gives the items with ids and geometry, one per line (fields to pick only some, e.g. ["id","role","text","x","y","w","h","parent"]). Every answer is capped (default 40 000 characters, maxChars up to 200 000); when there is more it ends with how to get the next page (cursor). A frame the person hid (its contents are not drawn) is one line saying how many items it holds; includeHidden: true lists them too. Resolved comment threads are done with: only counted, unless you name one in ids. To SEE the board use canvas_snapshot; for overlaps and cut-off text, canvas_check_layout.`;
     text = (s) => ({ content: [{ type: "text", text: s }] });
     ABOUT = `Unprose: a shared canvas where the person and you talk designs through. Files are the truth (design/<name>.<kind>.yaml), you edit them, the person directs; edits the person makes on the canvas are proposals to discuss first.`;
     DIAGRAMS = `${WHICH_DIAGRAM}
@@ -82337,6 +82400,7 @@ var init_read = __esm({
     init_annotations();
     init_hidden();
     init_model();
+    init_resolved();
     init_todos();
     init_outline();
     init_routing();
@@ -82353,6 +82417,8 @@ var init_snapshot = __esm({
     init_uiMock();
     init_boardLink();
     init_shown();
+    init_resolved();
+    init_routing();
     init_dsIcons();
     init_textMetrics();
     init_edgeLabel();
@@ -82416,6 +82482,7 @@ var init_server3 = __esm({
     init_place();
     init_proposals();
     init_todos();
+    init_resolved();
     init_model();
     init_redraw();
     init_routing();
@@ -82480,6 +82547,7 @@ var init_dist4 = __esm({
     init_feedback();
     init_feedbackStore();
     init_routing();
+    init_resolved();
     init_designTools();
     init_demo();
     init_thumb();

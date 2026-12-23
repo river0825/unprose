@@ -21,6 +21,7 @@ import { renderThumb } from './thumb.js'
 import { autoPlaceComments } from './place.js'
 import { boardFiles, buildProposal, ProposalError, sha1, stampAttribution, type ProposalInput } from './proposals.js'
 import { openDrafts, todoCounts } from './todos.js'
+import { ResolveError, resolvedThreads, stampResolved } from './resolved.js'
 import { applyOps, diagramFrameId, isBookkeeping, isLayoutOnly, newId, withoutHints, WAIT_MAX_SEC, type Author, type Board, type BriefChange, type BriefOp, type Change, type DiagramKind, type Item, type Op, type Wake, type WsMessage } from './model.js'
 import { emptyRedrawInputs, foldRedrawInputs, redrawInputsToJson, type LoggedChange, type RedrawInputs } from './diagrams/redraw.js'
 import { addressedTo, asksMe, mentionsMe, CONTEXT_MAX, contextOf, DEFAULT_AGENT_TURNS, diagramRoots, displayName, framelessDiagrams, handleOf, holdersOf, LOCAL_AGENT, mergeBoardMeta, parseResponder, redactHolders, renameInMeta, responderLabel, responderName, responderOf, responderValue, sameAgent, soleHolder, stampHolders, stampRouting, suggestionOf } from './routing.js'
@@ -363,6 +364,8 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
       // TODOs still open, and the person's draft annotations waiting for the holder of the files (docs/canvas.md)
       todos: todoCounts(b),
       drafts: openDrafts(b).length,
+      // comment threads someone is done with (docs/canvas.md "Resolved threads")
+      resolved: resolvedThreads(b).length,
       // diagrams the board still registers whose frame is gone (removed over /ops or on the page)
       frameless: framelessDiagrams(viewOf(g, b)).map(({ key, source, holder }) => ({ key, ...(source ? { source } : {}), ...(holder ? { holder: holder.agent } : {}) })),
       // frames the person hid the contents of (docs/canvas.md "Hiding a frame")
@@ -955,8 +958,18 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
         if (!isAuthor(body.author) && !grant.as) throw new HttpError(400, "author must be 'agent' or 'user'")
         const who = actor(req, grant, body.author, 'agent')
         // a comment is signed with the caller's name as the server knows it (docs/canvas.md "Identity"), and so is a TODO checked off
-        const signed = stampTodos(board, stampAttribution(board, assertOps(body.ops), who.by), who.author === 'agent' ? (who.by ?? LOCAL_AGENT) : 'person', new Date().toISOString())
-        const ops = routed(board, keepHandoverMarks(board, signed), who.author)
+        const signer = who.author === 'agent' ? (who.by ?? LOCAL_AGENT) : 'person'
+        const at = new Date().toISOString()
+        const signed = stampTodos(board, stampAttribution(board, assertOps(body.ops), who.by), signer, at)
+        // resolving a comment thread, or a person's reply reopening it, is part of the same change (docs/canvas.md "Resolved threads")
+        let marked: Op[]
+        try {
+          marked = stampResolved(board, keepHandoverMarks(board, signed), signer, who.author, at)
+        } catch (e) {
+          if (e instanceof ResolveError) throw new HttpError(400, e.message)
+          throw e
+        }
+        const ops = routed(board, marked, who.author)
         checkMentionRate(ops, who.author, who.by)
         if (who.author === 'agent') remember(who.by)
         const change = store.apply(id, ops, who.author, body.note, who.by)

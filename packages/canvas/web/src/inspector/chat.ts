@@ -2,6 +2,7 @@
 // threads are "about" the selected items, and what to call an item in a chip.
 import type { Board, Item } from '../../../src/model'
 import { calloutOf } from '../../../src/annotations'
+import { notResolvable, resolvedMark } from '../../../src/resolved'
 import { shownText } from '../../../src/boardLink'
 import { threads } from '../flow/boardToFlow'
 import { detailOf, discussOf } from './detail'
@@ -61,6 +62,9 @@ export function allChats(board: Board): Chat[] {
   }
   return out.sort((a, b) => b.lastAt.localeCompare(a.lastAt))
 }
+
+/** Is this chat's thread resolved (docs/canvas.md "Resolved threads")? The lists of open chats leave it out. */
+export const isResolved = (c: Chat): boolean => Boolean(resolvedMark(c.root)) && !notResolvable(c.root)
 
 /** Chats about the whole board (a loose comment, or `about: []`), newest first. */
 export function boardChats(board: Board): Chat[] {

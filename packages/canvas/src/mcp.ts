@@ -13,6 +13,7 @@ import { diagramKinds } from './templates/index.js'
 import { LAYOUT_LOCK, ownLock, WAIT_DEFAULT_SEC, WAIT_MAX_SEC, type Author, type Board, type DiagramKind, type Item, type Op } from './model.js'
 import { agentLabel, agentOf, displayName, handleOf, handoverFroms, handoverLines, handoverWaiting, resolveAgent, sameAgent, threadRoot, type BoardContext } from './routing.js'
 import { adoptToken, saveToken, savedToken } from './credentials.js'
+import { resolvedLine } from './resolved.js'
 import { aboutText, isTodo, newTodo, TodoError, todoDoneOps, todoLines, todoReopenOp } from './todos.js'
 import { userAgent } from './version.js'
 import { hiddenFramesLine } from './hidden.js'
@@ -41,7 +42,7 @@ export const ANNOTATIONS_HELP = `Annotations say what an item is for; they live 
 
 const TODO_HELP = `A TODO marks something still to be confirmed with someone outside the board (the PM, legal, the backend team) — a note, not a question to you: never answer one yourself. It lives on the board only and wakes no agent when written. Whoever finds out checks it off (the person, or an agent); checked off with an answer, the answer is posted as a reply in its thread and goes to the board's "Answered by" agent, which decides whether the design changes and proposes that as usual; checked off without an answer it notifies nobody.`
 
-const READ_HELP = `Read a board, at a size you can take in. format 'outline' (default) is text grouped by diagram frame → lane / column / screen / group → items in reading order, with comment threads under their item ([waiting for an answer] when the person spoke last), proposals marked [proposed …], each diagram's holder and its wires. On a big board start with format 'summary' (counts per frame, open threads), then read one diagram with frame: "<key>", or narrow with types (["comment"], ["hotspot"], ["card"], ["annotation"], ["todo"]), ids or text. 'json' gives the items with ids and geometry, one per line (fields to pick only some, e.g. ["id","role","text","x","y","w","h","parent"]). Every answer is capped (default 40 000 characters, maxChars up to 200 000); when there is more it ends with how to get the next page (cursor). A frame the person hid (its contents are not drawn) is one line saying how many items it holds; includeHidden: true lists them too. To SEE the board use canvas_snapshot; for overlaps and cut-off text, canvas_check_layout.`
+const READ_HELP = `Read a board, at a size you can take in. format 'outline' (default) is text grouped by diagram frame → lane / column / screen / group → items in reading order, with comment threads under their item ([waiting for an answer] when the person spoke last), proposals marked [proposed …], each diagram's holder and its wires. On a big board start with format 'summary' (counts per frame, open threads), then read one diagram with frame: "<key>", or narrow with types (["comment"], ["hotspot"], ["card"], ["annotation"], ["todo"]), ids or text. 'json' gives the items with ids and geometry, one per line (fields to pick only some, e.g. ["id","role","text","x","y","w","h","parent"]). Every answer is capped (default 40 000 characters, maxChars up to 200 000); when there is more it ends with how to get the next page (cursor). A frame the person hid (its contents are not drawn) is one line saying how many items it holds; includeHidden: true lists them too. Resolved comment threads are done with: only counted, unless you name one in ids. To SEE the board use canvas_snapshot; for overlaps and cut-off text, canvas_check_layout.`
 
 const text = (s: string) => ({ content: [{ type: 'text' as const, text: s }] })
 
@@ -184,7 +185,7 @@ export interface McpOptions {
 
 export function createMcpServer(client = new CanvasClient(), opts: McpOptions = {}): McpServer {
   const server = new McpServer(
-    { name: 'unprose', version: '0.35.0' },
+    { name: 'unprose', version: '0.36.0' },
     { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound — they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` },
   )
   let extra: { designTools?: boolean; prompts?: string[] } = {}
@@ -284,7 +285,7 @@ export function createMcpServer(client = new CanvasClient(), opts: McpOptions = 
     'canvas_apply',
     {
       title: 'Apply raw ops',
-      description: "Apply raw ops as the agent: add {kind:'add', item}, update {kind:'update', id, patch}, remove {kind:'remove', id}. Items: {id, type: sticky|text|frame|lane|arrow|comment|card|wireframe, x,y,w,h, text?, color?, role?, parent?, from?, to?, label?, target?, data?}. An arrow's label is steered by data.label: { at?: 0..1 (where along the wire to try first), short?: string (shown when the whole label does not fit) } — never by moving it onto a card. Prefer canvas_add_items for anything a template covers; use this for precise edits (rename, recolour, move, delete, reply to a comment). Layout lock: {kind:'lock', id} or {kind:'lock', frame:'<diagram key>'} (and 'unlock') sets data.lock 'layout' so redraws and the kanban auto-layout never move or resize the item — a locked frame keeps everything in it (precedence on a redraw: locked > moved by the person > the file; docs/diagrams.md \"What a redraw keeps\"). Lock when the person asks to keep a layout; you may unlock only what an agent locked (the person locks and unlocks from the item menu).",
+      description: "Apply raw ops as the agent: add {kind:'add', item}, update {kind:'update', id, patch}, remove {kind:'remove', id}. Items: {id, type: sticky|text|frame|lane|arrow|comment|card|wireframe, x,y,w,h, text?, color?, role?, parent?, from?, to?, label?, target?, data?}. An arrow's label is steered by data.label: { at?: 0..1 (where along the wire to try first), short?: string (shown when the whole label does not fit) } — never by moving it onto a card. Prefer canvas_add_items for anything a template covers; use this for precise edits (rename, recolour, move, delete, reply to a comment). Resolve a comment thread without a reply: update its first comment with patch { data: { resolved: true } } ({ resolved: null } reopens it); not for proposals or TODOs. Layout lock: {kind:'lock', id} or {kind:'lock', frame:'<diagram key>'} (and 'unlock') sets data.lock 'layout' so redraws and the kanban auto-layout never move or resize the item — a locked frame keeps everything in it (precedence on a redraw: locked > moved by the person > the file; docs/diagrams.md \"What a redraw keeps\"). Lock when the person asks to keep a layout; you may unlock only what an agent locked (the person locks and unlocks from the item menu).",
       inputSchema: {
         id: z.string(),
         ops: z.array(z.record(z.string(), z.unknown())).min(1),
@@ -310,7 +311,7 @@ export function createMcpServer(client = new CanvasClient(), opts: McpOptions = 
     'canvas_add_items',
     {
       title: 'Render a template onto an existing board',
-      description: `Render structured content with a template and apply it to an existing board (add, or update items whose deterministic ids already exist — re-rendering the same content updates in place). Use \`at\` to place it beside existing items and \`scope\` to keep separate renders apart. To reply to a user's comment or annotate an item, use kind 'freeform' with a comment item: { items: [{ type: 'comment', text: '...', target: '<item id>' }] } — leave x/y out and the server places it beside the target without covering anything (a target in a UI mock gets it in the gutter right of its screen, never on the product).\n\n${CONTENT_HELP}`,
+      description: `Render structured content with a template and apply it to an existing board (add, or update items whose deterministic ids already exist — re-rendering the same content updates in place). Use \`at\` to place it beside existing items and \`scope\` to keep separate renders apart. To reply to a user's comment or annotate an item, use kind 'freeform' with a comment item: { items: [{ type: 'comment', text: '...', target: '<item id>' }] } — leave x/y out and the server places it beside the target without covering anything (a target in a UI mock gets it in the gutter right of its screen, never on the product). When your reply settles the conversation, add data: { resolve: true } to it: the same call resolves the thread, and it leaves the board (still listed under Chats; a person's reply reopens it). A reply without it never resolves anything.\n\n${CONTENT_HELP}`,
       inputSchema: {
         id: z.string(),
         kind: kindEnum.optional().describe("Defaults to the board's kind"),
@@ -324,7 +325,10 @@ export function createMcpServer(client = new CanvasClient(), opts: McpOptions = 
       const { ops } = await client.template(id, kind, content, at, scope)
       if (!ops.length) return text('template produced no items')
       const r = await client.apply(id, ops, 'agent', note)
-      return text(`rendered ${ops.length} item(s) (${ops.filter((o) => o.kind === 'add').length} new); board seq is now ${r.seq}`)
+      const sent = new Set(ops.map((o) => (o.kind === 'add' ? o.item.id : o.id)))
+      // a reply with data.resolve: the canvas resolved the thread it answers, in an op of its own
+      const done = (r.change?.ops ?? []).flatMap((o) => (o.kind === 'update' && !sent.has(o.id) && o.patch.data?.resolved ? [o.id] : []))
+      return text(`rendered ${ops.length} item(s) (${ops.filter((o) => o.kind === 'add').length} new)${done.length ? `; resolved thread ${done.join(', ')}` : ''}; board seq is now ${r.seq}`)
     },
   )
 
@@ -532,6 +536,7 @@ export function createMcpServer(client = new CanvasClient(), opts: McpOptions = 
           ...(holders.length ? ['Files behind the diagrams (only the holder redraws one; the others propose):', ...holders] : []),
           ...(s.handover ? handoverLines(s.handover) : []),
           ...(s.todos && (s.todos.open || s.todos.done) ? [`TODOs: ${s.todos.open} open, ${s.todos.done} done — things to confirm with someone else, not questions to you (canvas_todo lists them)`] : []),
+          ...resolvedLine(s.resolved ?? 0),
           ...(s.drafts ? [`Draft annotations waiting for the holder of the files: ${s.drafts} — the person's own words: the holder judges each in its thread, then applies it or says why not`] : []),
           ...hiddenFramesLine(s.hidden ?? []),
           ...(s.frameless ?? []).map((f) => `Diagram ${f.key}${f.source ? ` (${f.source})` : ''} is still registered, but its frame is gone from the board${f.holder ? ` — files held by ${displayName(f.holder)}` : ''}: ${f.holder ? 'its holder redraws it from the file, or drops the entry' : 'redraw it from the file, or drop the entry'} — PATCH /api/boards/${id} {"meta":{"diagrams":{"${f.key}":null}}}${f.holder ? ' (only the holder may)' : ''}`),

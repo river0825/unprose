@@ -45,6 +45,11 @@ import { calloutCommentOf, hasComments, notesShown, NOTES_MODE_NAMES, type Comme
 import { annotateHint, annotateWhere, ANNOTATIONS_MODE_NAMES, besideItem, boardAnnotation, freeSpotBeside, draftHolder, draftSize, hasAnnotations, isAnnotation, litMarks, marksByTarget, type AnnotationsMode, type ItemMarks } from './flow/annotationsView'
 import { checkOffOps, hasTodos, newTodo, reopenOps, todoSize, todoVisible, TODOS_MODE_NAMES, type TodosMode } from './flow/todoView'
 import { todoOf } from '../../src/annotations'
+import { notResolvable, resolvedMark, resolvedThreads } from '../../src/resolved'
+import { draftOf, noteDraft } from './flow/replyDrafts'
+import { couldNot, threadTitle } from './flow/resolvedView'
+import { ThreadBar } from './flow/ThreadBar'
+import { Toasts } from './components/Toasts'
 import { displayName, responderName, responderOf } from '../../src/routing'
 import { api } from './api'
 import { sha1 } from './inspector/diff'
@@ -69,7 +74,8 @@ import { canHover, isPhone, usePhone } from './usePhone'
 import { ResponderControl } from './components/BoardAgents'
 import { isWorkflowScope } from './diagrams/frame'
 import { FrozenHeaders } from './flow/FrozenHeaders'
-import { captureIds, copySelectionAsImage, imageFileName } from './flow/copyImage'
+import { captureIds } from './flow/captureIds'
+import { copySelectionAsImage, imageFileName } from './flow/copyImage'
 import { GoToPalette } from './components/GoToPalette'
 import { FocusBanner, readFollow, writeFollow } from './components/FocusBanner'
 import { EmptyBoardHint } from './components/AskHints'
@@ -120,6 +126,12 @@ function isInside(board: Board, id: string, container: string): boolean {
     cur = board.items[cur.parent]
   }
   return false
+}
+
+/** A comment on `t`, beside it, a little lower for each one already there. */
+function replyTo(board: Board, t: Item, text: string, data?: Item['data']): Item {
+  const siblings = Object.values(board.items).filter((i) => i.type === 'comment' && i.target === t.id).length
+  return makeItem({ type: 'comment', x: t.x + t.w + 16 + siblings * 12, y: t.y - 24 + siblings * 26, w: 160, h: 64, text, target: t.id, ...(data ? { data } : {}) })
 }
 
 const snap = (n: number) => Math.round(n / 10) * 10
@@ -284,6 +296,18 @@ function BoardInner({ id }: { id: string }) {
   // how each thread is drawn, computed once per change (flow/notesView.ts); the same Map while it says the same, so
   // starting or ending an edit that changes nothing here does not rebuild the flow graph
   const shownRef = useRef(NO_COMMENTS)
+  // a thread the agent (or someone else) resolves while it is open here stays, in its resolved look, until it is hidden:
+  // a reply may be half typed in it. Decided while rendering, before the card could be taken away. One resolved here goes.
+  const resolvedIds = useMemo(() => new Set(board ? resolvedThreads(board).map((r) => r.id) : []), [board])
+  const [knownResolved, setKnownResolved] = useState<ReadonlySet<string> | null>(null)
+  const known = board ? resolvedIds : null
+  if (known === null ? knownResolved !== null : !knownResolved || known.size !== knownResolved.size || [...known].some((i) => !knownResolved.has(i))) {
+    setKnownResolved(known)
+    for (const i of knownResolved ?? []) if (!known?.has(i)) store.resolvedHere.delete(i)
+    const kept = known && knownResolved ? [...known].filter((i) => !knownResolved.has(i) && !store.resolvedHere.has(i) && shownRef.current.get(i) === 'open') : []
+    const gone = new Set([...(known ?? [])].filter((i) => !knownResolved?.has(i) && store.resolvedHere.has(i)))
+    if (kept.length || [...gone].some((i) => expandedNotes.has(i))) setExpandedNotes((prev) => new Set([...[...prev].filter((i) => !gone.has(i)), ...kept]))
+  }
   const commentsShown = useMemo(() => {
     const next = laid ? notesShown(laid, { mode: notesMode, annotations: annotationsMode, todos: todosMode, open: openComments, expanded: expandedNotes, editing: editingId }) : NO_COMMENTS
     if (sameShown(shownRef.current, next)) return shownRef.current
@@ -565,7 +589,7 @@ function BoardInner({ id }: { id: string }) {
     (ids: string[]) => {
       if (!board) return ids
       const t = drawnTargets(board, ids)
-      if (t.hiddenIn.length) store.toast(hiddenToast(t.hiddenIn), 'info', MISSING_MS)
+      if (t.hiddenIn.length) store.toast(hiddenToast(t.hiddenIn), 'info', { ms: MISSING_MS })
       return t.ids
     },
     [board, store],
@@ -748,26 +772,22 @@ function BoardInner({ id }: { id: string }) {
       if (!board) return
       const t = board.items[targetId]
       if (!t) return
-      const siblings = Object.values(board.items).filter((i) => i.type === 'comment' && i.target === targetId).length
-      const item = makeItem({
-        type: 'comment',
-        x: t.x + t.w + 16 + siblings * 12,
-        y: t.y - 24 + siblings * 26,
-        w: 160,
-        h: 64,
-        text,
-        target: targetId,
-        ...(data ? { data } : {}),
-      })
+      const item = replyTo(board, t, text, data)
       setOpenComment(item.id, true)
       if (!text.trim()) {
         setDraftComment(item)
         return { id: item.id }
       }
-      void commit([{ kind: 'add', item }], `commented on '${(t.text ?? t.label ?? t.type).slice(0, 40)}'`)
+      const saved = commit([{ kind: 'add', item }], `commented on '${(t.text ?? t.label ?? t.type).slice(0, 40)}'`)
+      // a reply in a resolved thread reopens it: its card stays, like any open one
+      const root = threadRoot(board, targetId)
+      if (root && !notResolvable(root) && resolvedMark(root)) {
+        setOpenComment(root.id, true)
+        void saved.then((c) => c && store.toast(`Reopened “${threadTitle(root)}”`, 'user'))
+      }
       return { id: item.id }
     },
-    [board, commit, setOpenComment],
+    [board, commit, setOpenComment, store],
   )
 
   /** A loose comment about the whole board (no target), placed near the top-left of the current view. */
@@ -889,6 +909,8 @@ function BoardInner({ id }: { id: string }) {
     },
     [board, annotationsMode, todosMode, expandedNotes, select, flash, flow, covered, views, goTo],
   )
+  // opens a resolved thread where it was (showThread, below)
+  const showThreadRef = useRef<(rootId: string) => void>(() => {})
   // a link in a text (flow/useLinkJumps.ts): bring its target into view and select it, whatever it is
   const showItem = useCallback(
     (it: Item) => {
@@ -902,6 +924,7 @@ function BoardInner({ id }: { id: string }) {
         goTo([root.id])
         flash(drawn.ids)
       } else if (isAnnotation(root) || todoOf(root)) revealCard(root.id, { center: true })
+      else if (resolvedIds.has(root.id)) showThreadRef.current(root.id)
       else if (root.type === 'comment') {
         // its thread opens for this viewer, whatever the Comments switch says
         setExpandedNotes((prev) => new Set(prev).add(root.id))
@@ -920,7 +943,7 @@ function BoardInner({ id }: { id: string }) {
         flash([root.id])
       }
     },
-    [board, laid, flow, covered, select, flash, locate, goTo, revealCard],
+    [board, laid, flow, covered, select, flash, locate, goTo, revealCard, resolvedIds],
   )
   const links = useLinkJumps({ board, selectedIds, select, show: showItem, flash, views, toast: store.toast })
   backShown.current = !!links.back
@@ -929,7 +952,8 @@ function BoardInner({ id }: { id: string }) {
 
   const setCommentOpen = useCallback(
     (iid: string, open: boolean) => {
-      setOpenComment(iid, open)
+      // a resolved thread is opened for now only
+      if (!open || !resolvedIds.has(iid)) setOpenComment(iid, open)
       // a settled proposal's ✓, or a badge while every comment is folded, opens for this viewer only (not stored)
       setExpandedNotes((prev) => {
         if (prev.has(iid) === open) return prev
@@ -941,8 +965,113 @@ function BoardInner({ id }: { id: string }) {
       const read = open && board ? threadOf(board, iid).flatMap((m) => (isUnread(m, 'user') ? [markSeen(m, 'user')!] : [])) : []
       if (read.length) void commit(read, 'read a comment', { undoable: false })
     },
-    [board, commit, setOpenComment],
+    [board, commit, setOpenComment, resolvedIds],
   )
+
+  // ---- resolved threads (docs/canvas.md "Resolved threads")
+  const openThread = useCallback(
+    (rootId: string) => {
+      setCommentOpen(rootId, true)
+      if (isPhone()) cardWhenDrawn.current = rootId
+    },
+    [setCommentOpen],
+  )
+  /** Open a thread and bring it into view with the item it is about, which flashes. */
+  const showThread = useCallback(
+    (rootId: string) => {
+      const root = board?.items[rootId]
+      if (!board || !root) return
+      if (isPhone()) setPanelOpen(false)
+      // about something a hidden frame holds: not drawn, the way there ends at the frame
+      if (drawnTargets(board, [rootId]).hiddenIn.length) return goTo([rootId])
+      setCommentOpen(rootId, true)
+      if (flow.getNode(rootId) && shownRef.current.get(rootId) === 'open') select([rootId])
+      else cardWhenDrawn.current = rootId
+      views.mark()
+      if (root.target && board.items[root.target]) {
+        setFlashIds([root.target])
+        if (flashTimer.current) clearTimeout(flashTimer.current)
+        flashTimer.current = setTimeout(() => setFlashIds([]), 1600)
+      }
+      // once the card is drawn and measured, and a phone's panel is away
+      setTimeout(() => {
+        const drawn = [rootId, root.target ?? ''].filter((i) => flow.getNode(i))
+        if (!drawn.length) return
+        const { width, height } = rf.getState()
+        const high = sheet()
+        let box = flow.getNodesBounds(drawn)
+        let zoom = Math.min(1.2, (width * 0.8) / box.width, ((height - high) * 0.8) / box.height)
+        if (zoom < 0.6 && drawn.includes(rootId)) {
+          box = flow.getNodesBounds([rootId])
+          zoom = 0.8
+        }
+        flow.setCenter(box.x + box.width / 2, box.y + box.height / 2 + high / 2 / zoom, { zoom, duration: 300 })
+      }, 80)
+    },
+    [board, flow, rf, goTo, select, setCommentOpen, sheet, views],
+  )
+  showThreadRef.current = showThread
+  const reopenThread = useCallback(
+    async (rootId: string) => {
+      const root = board?.items[rootId]
+      if (!root) return false
+      const r = await store.settle([{ kind: 'update', id: rootId, patch: { data: { resolved: null } } }], `reopened '${threadTitle(root).slice(0, 40)}'`)
+      if (!r.change) {
+        store.toast(couldNot('reopen', r.readOnly), 'error')
+        return false
+      }
+      // a card open for now stays open, like any other
+      if (shownRef.current.get(rootId) === 'open') setOpenComment(rootId, true)
+      store.toast(`Reopened “${threadTitle(root)}”`, 'user')
+      return true
+    },
+    [board, store, setOpenComment],
+  )
+  const resolveThread = useCallback(
+    async (rootId: string, byKey: boolean, typed = draftOf(rootId)) => {
+      const root = board?.items[rootId]
+      if (!root || notResolvable(root)) return false
+      const name = threadTitle(root)
+      const text = typed.trim()
+      // a reply on its own would reopen the thread: both in one change
+      const ops: Op[] = text ? [{ kind: 'add', item: replyTo(board!, root, text, { resolve: true }) }] : [{ kind: 'update', id: rootId, patch: { data: { resolved: true } } }]
+      store.resolvedHere.add(rootId)
+      const r = await store.settle(ops, text ? `replied to and resolved '${name.slice(0, 40)}'` : `resolved '${name.slice(0, 40)}'`)
+      if (!r.change) {
+        store.resolvedHere.delete(rootId)
+        store.toast(couldNot('resolve', r.readOnly), 'error')
+        return false
+      }
+      noteDraft(rootId, '')
+      setOpenComment(rootId, false)
+      setExpandedNotes((prev) => (prev.has(rootId) ? new Set([...prev].filter((i) => i !== rootId)) : prev))
+      setSelectedIds((ids) => (ids.includes(rootId) ? ids.filter((i) => i !== rootId) : ids))
+      const { seq } = r.change
+      store.toast(`Resolved “${name}”`, 'user', {
+        hint: 'Find it in the panel under Chats',
+        thread: rootId,
+        focus: byKey,
+        action: {
+          label: 'Undo',
+          name: `Undo: reopen “${name}”`,
+          run: () =>
+            void store.settle([{ kind: 'update', id: rootId, patch: { data: { resolved: null } } }], `reopened '${name.slice(0, 40)}'`, { undoable: false }).then((u) => {
+              if (!u.change) return store.toast(couldNot('reopen', u.readOnly), 'error')
+              store.forget(seq)
+              cardWhenDrawn.current = rootId
+              setOpenComment(rootId, true)
+              setExpandedNotes((prev) => new Set(prev).add(rootId))
+            }),
+        },
+      })
+      return true
+    },
+    [board, store, setOpenComment],
+  )
+  // reopened some other way: what its toast offers is done
+  useEffect(() => {
+    for (const t of store.toasts) if (t.thread && !resolvedIds.has(t.thread)) store.dropToast(t.id)
+  }, [store, resolvedIds])
 
   // a script block's "open the source": select it, and the Inspector opens the large view (docs/studio.md §9)
   const [sourceRequest, setSourceRequest] = useState<{ id: string; mode: 'view' | 'edit'; n: number } | null>(null)
@@ -1209,6 +1338,10 @@ function BoardInner({ id }: { id: string }) {
     resize,
     bend,
     setCommentOpen,
+    openThread,
+    resolveThread,
+    reopenThread,
+    isGone: (iid: string) => !board?.items[iid],
     cancelEdit: () => {
       pendingAsk.current = null
       setEditingId(null)
@@ -1297,6 +1430,10 @@ function BoardInner({ id }: { id: string }) {
       resize: (id, rect) => latest.current.resize(id, rect),
       bend: (id, points) => latest.current.bend(id, points),
       setCommentOpen: (id, open) => latest.current.setCommentOpen(id, open),
+      openThread: (id) => latest.current.openThread(id),
+      resolveThread: (id, byKey) => latest.current.resolveThread(id, byKey),
+      reopenThread: (id) => latest.current.reopenThread(id),
+      isGone: (id) => latest.current.isGone(id),
       cancelEdit: () => latest.current.cancelEdit(),
       commitText: (id, text, andContinue) => latest.current.commitText(id, text, andContinue),
       attachTarget: tool === 'comment' ? (id) => latest.current.attachTarget?.(id) : null,
@@ -1466,13 +1603,26 @@ function BoardInner({ id }: { id: string }) {
     [],
   )
 
+  // on a phone, the one open thread that is selected has its actions in the board's corner (flow/ThreadBar.tsx)
+  const phone = usePhone()
+  // what a folded comment's touch area is measured by (styles.css .comment-badge::before)
+  useEffect(() => {
+    if (!phone) return
+    const set = () => wrapRef.current?.style.setProperty('--zoom', rf.getState().transform[2].toFixed(2))
+    set()
+    return rf.subscribe((s, prev) => s.transform[2] !== prev.transform[2] && set())
+  }, [phone, rf, Boolean(board)])
+  const barThread = ((it) => (phone && it?.type === 'comment' && selectedIds.length === 1 && !notResolvable(it) && threadRoot(board!, it.id)?.id === it.id && commentsShown.get(it.id) === 'open' ? it : undefined))(board?.items[selectedIds[0]])
+
   // first load → fit, or centre the deep-linked item (?focus=<id>)
   const fitted = useRef(false)
   useEffect(() => {
-    if (!board || fitted.current || !derived.nodes.length) return
-    fitted.current = true
+    if (!board || fitted.current) return
     const params = new URLSearchParams(location.search)
     const focus = params.get('focus')
+    // a board whose only things are resolved threads draws nothing until the link opens one
+    if (!derived.nodes.length && !(focus && board.items[focus]?.type === 'comment')) return
+    fitted.current = true
     const frameKey = params.get('frame')
     const it = focus ? board.items[focus] : undefined
     const frame = frameKey ? board.items[`diagram.${frameKey}`] : undefined
@@ -1480,12 +1630,13 @@ function BoardInner({ id }: { id: string }) {
     const arrive = () => {
       // Safari may not have measured the canvas yet: a view centred in no space puts the item in the corner, off screen
       if (!rf.getState().width) return void (wrapRef.current && setTimeout(arrive, 30)) // gone: the person left the board
-      if (missing) store.toast(missingText(missing), 'error', MISSING_MS)
+      if (missing) store.toast(missingText(missing), 'error', { ms: MISSING_MS })
       if (frame && !it) {
         goTo([frame.id])
       } else if (it) {
         // a comment or a card opens for this viewer, whatever the switches say (a reply's link opens its thread)
         const root = it.type === 'comment' ? (threadRoot(board, it.id) ?? it) : it
+        if (root.type === 'comment' && resolvedIds.has(root.id)) return showThread(root.id)
         // something a hidden frame holds is not drawn: the link goes to the frame
         if (drawnTargets(board, [root.id]).hiddenIn.length) return goTo([root.id])
         if (root.type === 'comment') {
@@ -1501,7 +1652,7 @@ function BoardInner({ id }: { id: string }) {
       }
     }
     setTimeout(arrive, 30)
-  }, [board, laid, derived.nodes.length, flow, rf, fitAll, select, goTo])
+  }, [board, laid, derived.nodes.length, flow, rf, fitAll, select, goTo, resolvedIds, showThread])
 
   // double-click on empty paper → sticky at the cursor, in edit mode
   const onWrapDoubleClick = useCallback(
@@ -1638,6 +1789,7 @@ function BoardInner({ id }: { id: string }) {
               {hasTraces ? <TraceControls view={traceView} onChange={setTraceView} /> : null}
             </WireControls>
             <FrozenHeaders board={laid ?? board} />
+            {barThread ? <ThreadBar rootId={barThread.id} resolved={resolvedIds.has(barThread.id)} /> : null}
             <MiniMap pannable zoomable position="bottom-left" nodeColor={miniMapColor} />
           </ReactFlow>
         </WireBadgeContext.Provider>
@@ -1666,13 +1818,15 @@ function BoardInner({ id }: { id: string }) {
             Changes are not being saved: {store.storageError}. Keep this tab open and check the canvas server's boards folder.
           </div>
         )}
-        <div className="toasts" aria-live="polite">
-          {store.toasts.map((t) => (
-            <div key={t.id} className={`toast ${t.kind === 'error' ? 'error' : ''}`}>
-              {t.text}
-            </div>
-          ))}
-        </div>
+        <Toasts
+          toasts={store.toasts}
+          onDrop={store.dropToast}
+          onEscape={(t) => {
+            const about = t.thread ? board.items[t.thread]?.target : undefined
+            const at = about ? wrapRef.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(about)}"]`) : undefined
+            ;(at ?? wrapRef.current?.querySelector<HTMLElement>('.react-flow'))?.focus()
+          }}
+        />
       </div>
       <div className="panel-slot" ref={slotRef}>
         <PanelResizer width={panelWidth} onWidth={setPanelWidth} />
@@ -1706,6 +1860,9 @@ function BoardInner({ id }: { id: string }) {
             onDismiss={(id) => void commit([{ kind: 'remove', id }], 'dismissed a proposed story')}
             onPickWireEvent={pickWireEvent}
             onReply={(rootId, text) => void addComment(rootId, text)}
+            onResolve={(rootId, byKey, typed) => resolveThread(rootId, byKey, typed)}
+            onReopenThread={reopenThread}
+            onShowThread={showThread}
             onAnchoredComment={(target, text, anchor, discuss) => void addComment(target, text, { anchor, ...(discuss ? { discuss: { model: discuss.model, about: [target], ...(discuss.edit ? { edit: discuss.edit } : {}) } } : {}) })}
             onEditText={(iid, text) => (board.items[iid]?.type === 'arrow' ? commitLabel(iid, text) : editApi.commitText(iid, text))}
             onMoveToContainer={moveToContainer}

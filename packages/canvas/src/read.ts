@@ -5,6 +5,7 @@
 import { isAnnotationCard, isAnnotationDraft } from './annotations.js'
 import { hiddenFrameList, hiddenFramesLine, hiddenOf, hiddenTotal, itemCount, withoutHidden, type Hidden, type HiddenView } from './hidden.js'
 import { diagramSpecOf, type Board, type Item } from './model.js'
+import { resolvedLine, resolvedThreads, withoutResolved } from './resolved.js'
 import { isTodo, todoCounts } from './todos.js'
 import { containmentTree, frameKeys, isContainer, itemsInFrame, KIND_LABEL, outline, pendingTag, resolveFrame, rootOf, short, withThreads, byPos, descendants } from './outline.js'
 import { contextOf, displayName, framelessLines, holdersOf, responderLabel, responderOf } from './routing.js'
@@ -150,10 +151,13 @@ export function readBoard(stored: Board, o: ReadOptions = {}): ReadResult {
   const h = hiddenOf(stored)
   const hidden: HiddenView = { list: hiddenFrameList(stored, h), listed: !!o.includeHidden }
   if (h && !o.includeHidden) askedForHidden(stored, h, o)
-  const board = o.includeHidden ? stored : withoutHidden(stored, h)
+  const visible = o.includeHidden ? stored : withoutHidden(stored, h)
+  // resolved threads are only counted, unless one is asked for by its id
+  const board = withoutResolved(visible, o.ids)
+  const resolved = resolvedThreads(visible).length
   const only = selectIds(board, o)
   const matched = only ? only.size : Object.keys(board.items).length
-  if (format === 'summary') return { format, text: summaryText(board, only, hidden), matched, seq: board.seq }
+  if (format === 'summary') return { format, text: summaryText(board, only, hidden, resolved), matched, seq: board.seq }
   const max = cap(o)
   const { offset, stale } = parseCursor(o.cursor, board.seq)
   const staleNote = stale ? ` (the board changed since that cursor — seq ${board.seq} now; re-read from the start if things look off)` : ''
@@ -177,13 +181,13 @@ export function readBoard(stored: Board, o: ReadOptions = {}): ReadResult {
     const nextCursor = left > 0 ? `${board.seq}:${i}` : undefined
     const more = left > 0 ? `${left} more item(s) of ${order.length} not shown${size > max * 0.9 ? ` (size cap ${max} characters)` : ''} — next page: ${again(nextCursor!)}; narrow with frame / types / ids / text, or fewer fields (fields: ["id","type","role","text","x","y","w","h","parent"])${staleNote}` : stale ? `last page${staleNote}` : undefined
     const metaKeys = Object.keys(board.meta ?? {})
-    const head = { id: board.id, title: board.title, kind: board.kind, seq: board.seq, matched: order.length, from: offset, shown: page.length, ...(nextCursor ? { nextCursor } : {}), ...(metaKeys.length ? { meta: `keys ${metaKeys.join(', ')} — canvas_context for the context and holders, canvas_files for the files` } : {}), ...(hidden.list.length ? { hidden: hiddenFramesLine(hidden.list, hidden.listed)[0] } : {}) }
+    const head = { id: board.id, title: board.title, kind: board.kind, seq: board.seq, matched: order.length, from: offset, shown: page.length, ...(nextCursor ? { nextCursor } : {}), ...(metaKeys.length ? { meta: `keys ${metaKeys.join(', ')} — canvas_context for the context and holders, canvas_files for the files` } : {}), ...(hidden.list.length ? { hidden: hiddenFramesLine(hidden.list, hidden.listed)[0] } : {}), ...(resolved ? { resolved: resolvedLine(resolved)[0] } : {}) }
     const text = `${JSON.stringify(head)}\n${page.map((p) => JSON.stringify(p)).join('\n')}${more ? `\n${more}` : ''}`
     return { format, text, matched: order.length, items: page, ...(nextCursor ? { nextCursor } : {}), ...(more ? { more } : {}), seq: board.seq }
   }
 
   // outline: lines, paged by line offset and the size cap
-  const full = outline(board, { ...(only ? { only, bare: false } : {}), hidden }).split('\n')
+  const full = outline(board, { ...(only ? { only, bare: false } : {}), hidden, resolved }).split('\n')
   const limit = o.limit && o.limit > 0 ? o.limit : Infinity
   const lines: string[] = []
   let size = 0
@@ -202,14 +206,14 @@ export function readBoard(stored: Board, o: ReadOptions = {}): ReadResult {
 }
 
 /** A short overview: per diagram frame its kind, file, holder, how many of each element, threads and proposals. */
-function summaryText(board: Board, only: Set<string> | undefined, hidden: HiddenView): string {
+function summaryText(board: Board, only: Set<string> | undefined, hidden: HiddenView, resolved: number): string {
   const tree = containmentTree(board)
   const items = Object.values(board.items).filter((i) => !only || only.has(i.id))
   const out: string[] = [`# ${board.title} (${board.kind}, seq ${board.seq}, ${Object.keys(board.items).length} items${hiddenTotal(hidden)}${only ? `, ${items.length} matched` : ''})`]
   const ctx = contextOf(board.meta)
   if (ctx) out.push(`Board context${ctx.by ? ` (from ${displayName(ctx.by)})` : ''}: ${short(ctx.text, 300)}`)
   const r = responderOf(board.meta)
-  out.push(`Answered by: ${responderLabel(r)}`, ...framelessLines(board), ...hiddenFramesLine(hidden.list, hidden.listed))
+  out.push(`Answered by: ${responderLabel(r)}`, ...framelessLines(board), ...hiddenFramesLine(hidden.list, hidden.listed), ...resolvedLine(resolved))
   const hiddenItems = new Map(hidden.list.map((f) => [f.id, f.items]))
   const threadsOf = (set: Item[]) => {
     // annotation cards and TODOs are not conversations: counted apart

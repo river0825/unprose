@@ -1,13 +1,22 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { isUnread, seenBy, type Item } from '../../../src/model'
 import { EditableText } from './EditableText'
 import { shownText } from '../../../src/boardLink'
 import { useEdit } from './EditContext'
+import { notResolvable, resolvedMark } from '../../../src/resolved'
+import { draftOf, isHeld, noteDraft } from './replyDrafts'
+import { resolverName } from './resolvedView'
+import { Check, ThreadButton } from './ThreadButton'
 
 const authorName = (it: Item) => (it.createdBy === 'agent' ? 'Agent' : 'You')
 
-/** Ids from `newId` start with their creation time; template ids do not, so those fall back to the last edit. */
+/**
+ * When the message was sent: the server stamps `postedAt`; before that, ids from `newId` start with their creation time.
+ * The last edit is a last resort: resolving or reopening a thread edits its first message.
+ */
 function sentAt(it: Item): number {
+  const posted = Date.parse(String(it.data?.postedAt ?? ''))
+  if (Number.isFinite(posted)) return posted
   const m = /^[a-z]+_([0-9a-z]{8})/.exec(it.id)
   const t = m ? parseInt(m[1], 36) : NaN
   return t > Date.UTC(2020, 0) && t < Date.now() + 86_400_000 ? t : Date.parse(it.updatedAt)
@@ -59,10 +68,14 @@ export function CommentBadge({ messages, pulse, done }: { messages: Item[]; puls
   const { unread, waiting, status } = threadState(messages)
   const preview = shownText(last.text ?? '').replace(/\s+/g, ' ').slice(0, 120)
   const count = messages.length > 1 ? `${messages.length} messages, ` : ''
-  const open = (e: { stopPropagation: () => void }) => {
+  const open = (e: MouseEvent<HTMLButtonElement>) => {
     if (edit.attachTarget) return
     e.stopPropagation()
-    edit.setCommentOpen(root.id, true)
+    // on a phone the areas of two neighbours can overlap (styles.css): the one drawn nearest the finger is meant
+    const near = e.detail ? nearestBadge(e.clientX, e.clientY) : undefined
+    if (near && near !== e.currentTarget) return near.click()
+    if (edit.openThread) edit.openThread(root.id)
+    else edit.setCommentOpen(root.id, true)
   }
   if (done)
     return (
@@ -94,6 +107,16 @@ export function CommentBadge({ messages, pulse, done }: { messages: Item[]; puls
   )
 }
 
+function nearestBadge(x: number, y: number): HTMLElement | undefined {
+  let best: { el: HTMLElement; d: number } | undefined
+  for (const el of document.querySelectorAll<HTMLElement>('.comment-badge')) {
+    const r = el.getBoundingClientRect()
+    const d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y)
+    if (!best || d < best.d) best = { el, d }
+  }
+  return best?.el
+}
+
 function Meta({ item, now, children }: { item: Item; now: number; children?: ReactNode }) {
   const t = sentAt(item)
   return (
@@ -121,9 +144,13 @@ function Message({ item, placeholder }: { item: Item; placeholder?: string }) {
 }
 
 /** Commits on Enter or blur; an empty reply is never sent. */
-function ReplyBox({ rootId, onFocus }: { rootId: string; onFocus: () => void }) {
+function ReplyBox({ rootId, onFocus, placeholder = 'Reply' }: { rootId: string; onFocus: () => void; placeholder?: string }) {
   const edit = useEdit()
-  const [draft, setDraft] = useState('')
+  const [draft, setText] = useState(() => draftOf(rootId))
+  const setDraft = (t: string) => {
+    setText(t)
+    noteDraft(rootId, t)
+  }
   const dropped = useRef(false)
   const send = () => {
     const text = draft.trim()
@@ -134,14 +161,14 @@ function ReplyBox({ rootId, onFocus }: { rootId: string; onFocus: () => void }) 
     <textarea
       className="reply nodrag nowheel"
       rows={1}
-      placeholder="Reply"
+      placeholder={placeholder}
       aria-label="Reply to this thread"
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
       onFocus={onFocus}
       onBlur={() => {
         if (dropped.current) dropped.current = false
-        else send()
+        else if (!isHeld(rootId)) send()
       }}
       onKeyDown={(e) => {
         e.stopPropagation()
@@ -170,15 +197,25 @@ export function ThreadBody({ messages }: { messages: Item[] }) {
     if (unread) edit.setCommentOpen(root.id, true)
   }
   const drafting = edit.editingId === root.id && !root.text?.trim()
+  const can = !drafting && !notResolvable(root)
+  const resolved = can ? resolvedMark(root) : undefined
+  const act = resolved ? edit.reopenThread : edit.resolveThread
   return (
     <div className="thread" onPointerDown={markRead}>
+      {resolved && (
+        <p className="thread-resolved" title={new Date(resolved.at).toLocaleString()}>
+          <Check />
+          Resolved by {resolverName(resolved)}, {ago(Date.parse(resolved.at), now)}
+        </p>
+      )}
+      {resolved && root.target && edit.isGone?.(root.target) && <p className="thread-gone">The item it was about is gone.</p>}
       <Meta item={root} now={now}>
-        <span className={`seen ${waiting ? 'waiting' : ''}`}>{status}</span>
+        {!resolved && <span className={`seen ${waiting ? 'waiting' : ''}`}>{status}</span>}
         <button
           type="button"
           className="fold nodrag"
-          aria-label="Fold thread"
-          title="Fold"
+          aria-label={resolved ? 'Hide thread' : 'Fold thread'}
+          title={resolved ? 'Hide' : 'Fold'}
           onClick={(e) => {
             e.stopPropagation()
             edit.setCommentOpen(root.id, false)
@@ -190,13 +227,19 @@ export function ThreadBody({ messages }: { messages: Item[] }) {
         </button>
       </Meta>
       <Message item={root} placeholder="Comment" />
-      <ThreadReplies root={root} replies={replies} now={now} reply={!drafting} onFocus={markRead} />
+      <ThreadReplies root={root} replies={replies} now={now} reply={!drafting} placeholder={resolved ? 'Reply to reopen' : undefined} onFocus={markRead} />
+      {can && act && (
+        // its keys and clicks are its own: Enter on the card edits it, a double click too
+        <div className="thread-actions nodrag" data-no-board-keys onKeyDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+          <ThreadButton key={String(Boolean(resolved))} rootId={root.id} resolved={Boolean(resolved)} run={(byKey) => act(root.id, byKey)} />
+        </div>
+      )}
     </div>
   )
 }
 
 /** A thread's replies in order and its reply box: under an open thread, and under a TODO card opened to its thread. */
-export function ThreadReplies({ root, replies, now, reply = true, onFocus }: { root: Item; replies: Item[]; now?: number; reply?: boolean; onFocus?: () => void }) {
+export function ThreadReplies({ root, replies, now, reply = true, placeholder, onFocus }: { root: Item; replies: Item[]; now?: number; reply?: boolean; placeholder?: string; onFocus?: () => void }) {
   const edit = useEdit()
   const clock = useMinuteClock()
   const at = now ?? clock
@@ -220,7 +263,7 @@ export function ThreadReplies({ root, replies, now, reply = true, onFocus }: { r
           ))}
         </ol>
       )}
-      {reply && <ReplyBox rootId={root.id} onFocus={markRead} />}
+      {reply && <ReplyBox rootId={root.id} onFocus={markRead} placeholder={placeholder} />}
     </>
   )
 }

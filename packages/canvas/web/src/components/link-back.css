@@ -19,6 +19,10 @@
   .app:not(.panel-open) .canvas-wrap:has(.run-drawer.open) .link-back { bottom: calc(var(--run-h, 44%) + 12px); }
   /* the panel is a sheet over the lower half: in the row of Lines and Fit, short, so what was jumped to can be read */
   .app.panel-open .canvas-wrap .link-back.link-back { bottom: calc(var(--sheet-h, 55dvh) + 8px); }
+  /* an open thread's Resolve / Fold (flow/ThreadBar.tsx) is in that row too: beside Back, which is short there */
+  .app.panel-open > .canvas-wrap:has(> .link-back) .react-flow__panel.thread-bar { margin-left: 104px; }
+  /* no room for a third: Lines is back once either is used, or the panel is closed */
+  .app.panel-open > .canvas-wrap:has(> .link-back):has(.thread-bar) .wire-controls { display: none; }
   .app.panel-open .link-back-where,
   .canvas-wrap:has(.run-drawer.open) .link-back-where { display: none; }
   .app.panel-open .canvas-wrap:has(> .replay-bar) .link-back { display: none; }
