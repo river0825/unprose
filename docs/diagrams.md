@@ -478,6 +478,10 @@ icons: { flask: '<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 10h14l-5-10V
     work object: the number on its arrow).
   - **An element in several categories** shows all of them, in the order of the file: its plate is split into bands, with one
     letter each (from the seventh on, "+k"; the Inspector lists all). More than three is hard to read (`highlight-many`, info).
+  - **See a category's members**: select a marked element, or the category in the legend. The panel lists the others —
+    actors first, then by sentence; an actor drawn several times is one entry — and the board washes them when the legend's
+    category is selected. A click on a name shows it on the board and the list stays; **›** selects it. On a phone, a tap on
+    the legend's category opens the panel.
   - `color` is required: `orange`, `blue`, `yellow`, `pale-yellow`, `lilac`, `green`, `pink`, `red`, `purple`; any other is a
     lint error that lists them. The lint warns about a member that matches nothing (`unresolved-reference`; the rest of the
     category is still marked) and a category without members (`highlight-empty`; the legend leaves it out) and a marked

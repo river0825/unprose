@@ -12,7 +12,8 @@ export interface PanelNav {
 
 export const PanelNavContext = createContext<PanelNav | null>(null)
 
-export function PanelLink({ id, name, className, onSelect, children }: { id: string; name: string; className: string; onSelect: (id: string) => void; children: ReactNode }) {
+/** `ids`: everything a click shows, when the thing is drawn more than once (`id`, the first, is what › opens). */
+export function PanelLink({ id, ids = [id], name, className, onSelect, children }: { id: string; ids?: string[]; name: string; className: string; onSelect: (id: string) => void; children: ReactNode }) {
   const nav = useContext(PanelNavContext)
   if (!nav)
     return (
@@ -22,7 +23,7 @@ export function PanelLink({ id, name, className, onSelect, children }: { id: str
     )
   return (
     <span className="panel-link">
-      <button type="button" className={className} data-item-link={id} onClick={() => nav.reveal([id])} title={`Show ${name} on the board`}>
+      <button type="button" className={className} data-item-link={ids.join(' ')} onClick={() => nav.reveal(ids)} title={`Show ${name} on the board`}>
         {children}
       </button>
       <button type="button" className="panel-link-open" data-item-link={id} onClick={() => nav.open(id)} title={`Open the details of ${name}`} aria-label={`Open the details of ${name}`}>

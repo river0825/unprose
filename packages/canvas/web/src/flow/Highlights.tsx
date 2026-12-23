@@ -13,7 +13,7 @@ export function highlightFill(hs: DsHighlightMark[]): CSSProperties {
   return { '--hl-fill': `linear-gradient(to bottom, ${hs.map((h, i) => `color-mix(in srgb, var(--c-${h.color}) var(--hl-wash), var(--paper)) ${share(i)} ${share(i + 1)}`).join(', ')})` } as CSSProperties
 }
 
-function Tab({ h, style }: { h: HlTab; style?: CSSProperties }) {
+export function HighlightTab({ h, style }: { h: HlTab; style?: CSSProperties }) {
   return (
     <span className={`hl-tab ${h.color ?? 'more'}${h.color && h.mark.length > 1 ? ' wide' : ''}`} style={{ ...(h.color ? token(h) : {}), ...style }} aria-hidden="true">
       {h.mark}
@@ -30,7 +30,7 @@ export function HighlightPlate({ marks }: { marks: DsHighlightMark[] }) {
       <span className={`hl-plate${marks.length > 1 ? ' many' : ''}`} style={{ ...token(marks[0]), ...highlightFill(marks) }} aria-hidden="true" />
       {tabs.map((h, i) => {
         const at = highlightTabAt(i, tabs.length)
-        return <Tab key={h.mark} h={h} style={{ left: `calc(50% + ${at.x - HL_PLATE.w / 2}px)`, top: at.y }} />
+        return <HighlightTab key={h.mark} h={h} style={{ left: `calc(50% + ${at.x - HL_PLATE.w / 2}px)`, top: at.y }} />
       })}
       <span className="hl-say" role="img" aria-label={sayHighlights(marks)} />
     </span>
@@ -44,7 +44,7 @@ export function HighlightSeqTabs({ marks, left }: { marks: DsHighlightMark[]; le
     <>
       {tabs.map((h, i) => {
         const at = highlightSeqTabAt(i, tabs.length, left)
-        return <Tab key={h.mark} h={h} style={{ left: `calc(50% + ${at.x}px)`, top: `calc(50% + ${at.y}px)` }} />
+        return <HighlightTab key={h.mark} h={h} style={{ left: `calc(50% + ${at.x}px)`, top: `calc(50% + ${at.y}px)` }} />
       })}
     </>
   )
@@ -55,28 +55,22 @@ export function HighlightLegend({ item }: { item: Item }) {
   if (!h) return null
   return (
     <div className="hl-legend" role="img" aria-label={`Highlight ${h.mark}: ${item.text ?? h.text}`} title={item.text ?? h.text} style={token(h)}>
-      <Tab h={h} />
+      <HighlightTab h={h} />
       <span className="hl-swatch" />
       <span className="hl-name">{item.text}</span>
     </div>
   )
 }
 
-/** The Inspector: the categories of the selected element, and where they are set. */
-export function HighlightRow({ marks }: { marks: DsHighlightMark[] }) {
-  if (!marks.length) return null
+/** The Inspector: the category of the selected element (several: components/HighlightMembers.tsx lists each with its members). */
+export function HighlightRow({ mark }: { mark: DsHighlightMark }) {
   return (
-    <>
-      <p className="dg-hl">
-        <span className="muted">{marks.length > 1 ? 'Highlights' : 'Highlight'}</span>
-        {marks.map((h) => (
-          <span key={h.id}>
-            <Tab h={h} />
-            {h.text}
-          </span>
-        ))}
-      </p>
-      <p className="muted dg-hl-from">Set under highlights in the story file.</p>
-    </>
+    <p className="dg-hl">
+      <span className="muted">Highlight</span>
+      <span>
+        <HighlightTab h={mark} />
+        {mark.text}
+      </span>
+    </p>
   )
 }

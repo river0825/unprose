@@ -3,6 +3,7 @@
 import { Panel } from '@xyflow/react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { REL_NAMES } from '../diagrams/traces'
+import { usePhone } from '../usePhone'
 import { DEFAULT_TRACE_VIEW, TRACE_MODES, TRACE_RELS, type TraceMode, type TraceView } from './traceView'
 import { WIRE_MODES, type WireBadge, type WireMode } from './catchAll'
 import { DEFAULT_NOTES_MODE, NOTES_MODE_NAMES, NOTES_MODES, type NotesMode } from './notesView'
@@ -80,6 +81,8 @@ export function WireControls({
   after?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const phone = usePhone()
+  const says = `${traces ? `Traces: ${traces} · ` : ''}Lines: ${MODE_NAMES[view.mode].toLowerCase()}${(notes ?? []).map(([what, mode]) => ` · ${what}: ${mode}`).join('')}`
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -121,9 +124,8 @@ export function WireControls({
             {after}
           </div>
         )}
-        <button type="button" className="view-toggle" aria-expanded={open} title={`What is drawn: the lines inside diagrams (W cycles), the traces between them (Shift+W)${notes?.length ? ', the comments (Shift+N), annotations (Shift+A) and TODOs (Shift+T)' : ''}`} onClick={() => setOpen((v) => !v)}>
-          {traces ? `Traces: ${traces} · ` : ''}Lines: {MODE_NAMES[view.mode].toLowerCase()}
-          {notes?.map(([what, mode]) => ` · ${what}: ${mode}`).join('')}
+        <button type="button" className="view-toggle" aria-expanded={open} aria-label={phone ? says : undefined} title={`What is drawn: the lines inside diagrams (W cycles), the traces between them (Shift+W)${notes?.length ? ', the comments (Shift+N), annotations (Shift+A) and TODOs (Shift+T)' : ''}`} onClick={() => setOpen((v) => !v)}>
+          {phone ? 'Lines' : says}
         </button>
       </div>
     </Panel>

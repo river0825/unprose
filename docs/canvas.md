@@ -1468,6 +1468,16 @@ the board). Each looks different and has its own switch (`web/src/flow/notesView
 - **Agent → you:** `canvas_focus` / `POST /api/boards/:id/focus` shows "Agent wants to show you …" with **Go** and
   **Dismiss**; *Follow agent* (remembered per viewer) makes the page jump without asking. Only the latest request
   is shown.
+- **Fit view** (`1`, the rail's or the corner's button) and opening a board show the whole board with nothing of it under
+  the minimap. In a window too low for that the board keeps its size and the minimap may cover a corner.
+
+## On a phone
+
+Up to 720 px wide the panel is a sheet over the lower part of the board, and the header keeps to what is used all the time:
+back, the title (tap to rename), *Answered by*, **⋯** and **Panel**. **⋯** has *Hand to agent*, *Go to…*, studio, *Agents*
+and *Docs*, and a blue dot while an agent is watching. A suggested responder, or one that is away, has a row of its own
+below. One tap selects an element. With the panel open, *Fit view* and links in the panel show things above it, and what is
+selected takes the whole panel, as does *Chat*: the board's context, file handovers and TODOs are on the other tabs.
 
 ## Updating
 

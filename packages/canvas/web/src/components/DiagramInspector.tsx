@@ -16,7 +16,7 @@ import { MODELS, type DiscussModel } from '../inspector/detail'
 import { useModelChoice } from '../inspector/useModel'
 import { useFrozen } from '../flow/freeze'
 import { highlightsOf } from '../../../src/diagrams/dsHighlights'
-import { HighlightRow } from '../flow/Highlights'
+import { HighlightMembers } from './HighlightMembers'
 import { headerGroups } from '../flow/headerStrips'
 import { PanelLink } from '../inspector/panelNav'
 import { holderOfItem } from '../../../src/routing'
@@ -230,7 +230,7 @@ export function DiagramElementPanel({
         {info ? <span className="dg-role">{info.name}</span> : null}
       </div>
       {/* above the long explanation: on a phone the panel shows only its first lines */}
-      <HighlightRow marks={marks} />
+      <HighlightMembers key={item.id} board={board} item={item} marks={marks} onSelect={onSelect} />
       {info ? (
         <p className="dg-meaning">
           {info.meaning} <span className="muted">({info.colour} · {info.page})</span>

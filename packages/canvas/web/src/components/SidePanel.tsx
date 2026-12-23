@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Author, Board, BriefChange, BriefOp, Change, Item, Op } from '../../../src/model'
 import { isContainer } from '../flow/boardToFlow'
 import { detailOf, type DiscussModel } from '../inspector/detail'
@@ -28,6 +28,7 @@ import { itemLink } from '../itemLink'
 import { copyText } from '../clipboard'
 import { isAnnotationDraft, calloutOf, todoOf } from '../../../src/annotations'
 import { BoardTodos } from './TodoList'
+import { usePhone } from '../usePhone'
 import { ItemMarks, type ItemMarksActions } from './ItemMarks'
 
 interface Props {
@@ -39,6 +40,8 @@ interface Props {
   selectedIds: string[]
   /** "open this block's source" from the canvas: shows the Inspector, which opens the large view */
   sourceRequest?: { id: string; mode: 'view' | 'edit'; n: number } | null
+  /** counts up when the board asks for the Selected tab (a tap on a legend's category, on a phone) */
+  showSelected?: number
   onComment: (targetId: string, text: string) => void
   /** chat with the selection: a comment marked `data.discuss = { model, about }` (docs/studio.md §2b) */
   onChat: (ids: string[], text: string, model: DiscussModel) => void
@@ -113,7 +116,7 @@ const opCountOf = (c: Change | BriefChange) => ('opCount' in c ? c.opCount : c.o
 
 type Filter = 'all' | 'agent' | 'user'
 
-export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, sourceRequest, onComment, onChat, onReply, onAnchoredComment, onEditText, onSelect, onMoveToContainer, onLocate, onToast, onWireChat, onUndoWire, onEditChat, onUndoUiText, onUiOps, onPickWireEvent, onDismiss, onHoverItems, onReveal, onAnnotate, onAddTodo, onCheckTodo, onReopenTodo, onShowMark }: Props) {
+export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, sourceRequest, showSelected, onComment, onChat, onReply, onAnchoredComment, onEditText, onSelect, onMoveToContainer, onLocate, onToast, onWireChat, onUndoWire, onEditChat, onUndoUiText, onUiOps, onPickWireEvent, onDismiss, onHoverItems, onReveal, onAnnotate, onAddTodo, onCheckTodo, onReopenTodo, onShowMark }: Props) {
   const [tab, setTab] = useState<'feed' | 'item' | 'chat' | 'chats' | 'files'>('feed')
   const [nav, setNav] = useState<FileNav>({})
   // Items come live over the websocket; meta (the files snapshot) is re-read — see useFreshMeta. A handover's steps
@@ -142,6 +145,16 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
   useEffect(() => {
     if (sourceRequest) setTab('item')
   }, [sourceRequest?.n])
+  useEffect(() => {
+    if (showSelected) setTab('item')
+  }, [showSelected])
+  // a phone's panel is short: what is about the whole board gives its room to what is selected, and to the chat's field
+  const aboutBoard = !(usePhone() && ((activeTab === 'item' && selected) || activeTab === 'chat'))
+  // another item's panel starts at its top, not where the last one was scrolled to
+  const body = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (activeTab === 'item') body.current?.scrollTo({ top: 0 })
+  }, [selectedId, activeTab])
 
   // the conversations about it: its annotations and TODOs are listed in their own section
   const comments = selected
@@ -174,9 +187,13 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
       onFocus={(e) => onHoverItems?.(linkIds(e.target))}
       onBlur={() => onHoverItems?.([])}
     >
-      <BoardContextPanel board={board} onToast={onToast} />
-      <BoardHandover board={board} onLocate={onLocate} onToast={onToast} />
-      <BoardTodos board={liveBoard} actions={todoActions} onAdd={(text, ask) => onAddTodo(null, text, ask)} />
+      {aboutBoard ? (
+        <>
+          <BoardContextPanel board={board} onToast={onToast} />
+          <BoardHandover board={board} onLocate={onLocate} onToast={onToast} />
+          <BoardTodos board={liveBoard} actions={todoActions} onAdd={(text, ask) => onAddTodo(null, text, ask)} />
+        </>
+      ) : null}
       <div className="panel-tabs" role="tablist">
         <button role="tab" aria-selected={activeTab === 'feed'} onClick={() => setTab('feed')}>
           Changes
@@ -196,7 +213,7 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
           </button>
         )}
       </div>
-      <div className="panel-body">
+      <div className="panel-body" ref={body}>
         {activeTab === 'item' && selectedIds.length ? (
           // a link in the panel moves the view away while the selection stays here: this brings the view back (also 2)
           <div className="panel-locate">

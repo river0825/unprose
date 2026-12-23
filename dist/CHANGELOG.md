@@ -6,6 +6,28 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.33.0] — 2026-12-23
+
+### Added
+- **Domain story: the panel lists what else is in a highlight.** Select a marked element, or a category in the legend: the
+  other members are listed, a click shows one on the board, › selects it. On a phone a tap on the category opens the panel.
+
+### Changed
+- **The board's header on a phone**: back, title, *Answered by*, ⋯ and *Panel*, each whole and easy to tap. *Hand to agent*,
+  *Go to…*, *Agents* and *Docs* are under ⋯, which has a blue dot while an agent is watching. Before, they overlapped and
+  *Show panel* was cut off.
+- On a phone the corner buttons are larger and stay above the open panel, *Fit view* fits the board into the part that can
+  be seen, and what is selected takes the whole panel.
+
+### Fixed
+- **Play story with something selected**: the current sentence's arrow, number and verb are as clear as with nothing selected.
+- *Fit view* and opening a board no longer leave part of the board, such as a story's legend, under the minimap.
+- Enter on a button in the panel presses it; it started editing the selected element.
+- On an iPhone, typing in *Chat*, *Go to…* or any other field no longer leaves the page zoomed in with buttons off screen.
+- Renaming a board: leaving the field keeps the new name, also with ✓ on an iPhone's keyboard; it was dropped. *Esc* still
+  drops it.
+- On an iPhone, one tap selects an element; it took two. *Fit view* was partly behind Safari's address bar.
+
 ## [0.32.1] — 2026-12-23
 
 ### Changed
@@ -1291,7 +1313,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.32.1...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/river0825/unprose/compare/v0.32.1...v0.33.0
 [0.32.1]: https://github.com/river0825/unprose/compare/v0.32.0...v0.32.1
 [0.32.0]: https://github.com/river0825/unprose/compare/v0.31.8...v0.32.0
 [0.31.8]: https://github.com/river0825/unprose/compare/v0.31.7...v0.31.8

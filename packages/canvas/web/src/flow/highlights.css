@@ -37,4 +37,31 @@
 .dg-hl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 0; font-size: 13px; }
 .dg-hl .hl-tab { position: static; flex: none; border-radius: 3px; }
 .dg-hl > span:not(.muted) { display: inline-flex; gap: 5px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
-.dg-hl-from { margin: 2px 0 6px; font-size: 12px; }
+.dg-hl-from { margin: 6px 0; font-size: 12px; }
+
+/* what else a category marks (components/HighlightMembers.tsx): one full-width entry a line */
+.dg-highlights { margin: 6px 0 0; }
+.dg-members-head { margin: 10px 0 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.dg-members-none { margin: 6px 0 0; font-size: 12.5px; }
+.dg-members { scroll-margin-top: 36px; }
+.dg-members { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dg-members li { min-width: 0; }
+.dg-members .panel-link { display: flex; width: 100%; }
+.dg-members .wire-block { flex: 1 1 auto; min-width: 0; min-height: 32px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 4px 8px; text-align: left; }
+.dg-members .panel-link-open { flex: none; min-width: 32px; }
+.dg-member-name,
+.dg-member-sub { max-width: 100%; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.dg-member-sub { font-size: 11.5px; font-weight: 400; color: var(--ink-2); }
+button.link.dg-members-more { min-height: 28px; margin-top: 4px; font-size: 12.5px; }
+.dg-category + .dg-category { margin-top: 4px; }
+.dg-category-head { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px; padding: 4px 2px; border: 0; background: transparent; text-align: left; font-size: 13px; }
+.dg-category-head .hl-tab { position: static; flex: none; border-radius: 3px; }
+.dg-category-name { min-width: 0; overflow-wrap: anywhere; }
+.dg-category-turn { flex: none; width: 12px; color: var(--ink-3); }
+.dg-category-head[aria-expanded='true'] .dg-category-turn { transform: rotate(90deg); }
+@media (max-width: 720px) {
+  .dg-members .wire-block,
+  .dg-category-head,
+  button.link.dg-members-more { min-height: 44px; }
+  .dg-members .panel-link-open { min-width: 44px; }
+}

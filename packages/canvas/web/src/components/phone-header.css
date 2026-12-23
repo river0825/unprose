@@ -1,0 +1,54 @@
+/* The phone's header (PhoneHeader.tsx): a row of 44px targets, a second row for what "Answered by" has to say. */
+.header.phone { flex-wrap: wrap; gap: 0 4px; padding: 0 4px; min-height: var(--header-h); align-content: flex-start; }
+.header.phone > * { flex: none; }
+.header.phone .home.back { width: 44px; min-height: 44px; padding: 0; margin: 2px 0; justify-content: center; }
+.header.phone .home.back svg { width: 20px; height: 20px; }
+.header.phone .title-btn { flex: 1 1 0; min-width: 0; max-width: none; min-height: 44px; padding: 2px 4px; display: flex; align-items: center; }
+.header.phone .title { max-width: 100%; }
+.header.phone .title-input { flex: 1 1 0; width: 0; min-width: 0; min-height: 44px; font-size: 16px; }
+.header.phone.editing :is(.responder, .more) { display: none; }
+
+.header.phone .responder { display: contents; }
+.header.phone .responder select { width: 108px; max-width: none; height: 44px; font-size: 16px; text-overflow: ellipsis; }
+.header.phone :is(.responder-suggestion, .away-note) {
+  order: 9; flex: 1 0 100%; box-sizing: border-box; display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 44px;
+  margin: 0 -4px; width: calc(100% + 8px); padding: 0 4px 0 12px;
+  border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: var(--chrome); font-size: 13px;
+}
+.header.phone .responder-suggestion > .muted { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.header.phone .responder-suggestion button { flex: none; min-height: 44px; }
+.header.phone .responder-dismiss { width: 44px; padding: 0; }
+.header.phone .away-note { display: block; padding-block: 12px; line-height: 20px; white-space: normal; overflow-wrap: anywhere; }
+.header.phone .away-note::before { display: inline-block; margin-right: 6px; }
+.header.phone .away-long { display: inline; }
+/* the board has little room left then */
+.panel-open .header.phone :is(.responder-suggestion, .away-note),
+.app:has(> .canvas-wrap.replaying) .header.phone :is(.responder-suggestion, .away-note) { display: none; }
+
+.header.phone .panel-btn { width: 56px; min-height: 44px; padding: 0; }
+.header.phone .more { position: relative; }
+.more-btn { position: relative; width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.header.phone .more-btn { min-height: 44px; padding: 0; }
+.more-btn svg { width: 20px; height: 20px; }
+.more-dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--marker); }
+
+/* the look of the item menu (.ctx) */
+.more-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 40; width: 240px; padding: 4px;
+  max-height: calc(100dvh - var(--header-h) - 12px); overflow-y: auto;
+  border: 1px solid var(--rule); border-radius: var(--radius); background: var(--chrome); box-shadow: var(--shadow-lift);
+}
+.more-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: 0; padding: 0 10px; color: var(--ink-2); white-space: normal; }
+.more-status > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.more-handed { color: var(--user); }
+.more-row {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; min-height: 44px; padding: 4px 10px;
+  border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); font-size: 14px; font-weight: 500; text-align: left; text-decoration: none;
+}
+.more-row:hover,
+.more-row:focus-visible { background: var(--chrome-2); }
+.more-row[disabled] { color: var(--ink-3); opacity: 1; }
+.more-why { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.more-menu .studio-ctl { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 0 10px; }
+.more-menu .studio-ctl .label { display: inline; flex: 1 1 calc(100% - 20px); line-height: 32px; white-space: normal; }
+.more-menu .studio-ctl button { flex: 1 1 0; min-height: 44px; }

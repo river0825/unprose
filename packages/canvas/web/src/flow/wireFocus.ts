@@ -1,4 +1,5 @@
 import { useStore, type ReactFlowState } from '@xyflow/react'
+import { wireFocusOf } from './wireFocusOf'
 
 // Focus + context for wires: while boxes are selected, the wires that touch them are drawn strong and every
 // other wire steps back, so one block's connections can be read out of a crossed graph. Hovering does
@@ -15,16 +16,11 @@ const selectedKey = (s: ReactFlowState) => {
   return k
 }
 
-/**
- * How a wire is shown right now: 'on' (it touches the selection), 'off' (something else is selected and
- * has wires of its own), or undefined (nothing selected — every wire drawn as usual).
- */
-export function useWireFocus(source: string, target: string, selected: boolean | undefined): 'on' | 'off' | undefined {
+/** How a wire is shown right now (./wireFocusOf.ts); `replaying`: it belongs to a story being replayed. */
+export function useWireFocus(source: string, target: string, selected: boolean | undefined, replaying = false): 'on' | 'off' | undefined {
   const sel = useStore(selectedKey)
   const focus = sel ? sel.split('\n').filter(Boolean) : []
   // a box with no wires of its own focuses nothing: selecting a lone note must not dim the board
   const focusHasWires = useStore((s) => focus.length > 0 && s.edges.some((e) => e.type === 'item' && (focus.includes(e.source) || focus.includes(e.target))))
-  if (selected) return 'on'
-  if (!focusHasWires) return undefined
-  return focus.includes(source) || focus.includes(target) ? 'on' : 'off'
+  return wireFocusOf({ source, target, selected, replaying }, focus, focusHasWires)
 }

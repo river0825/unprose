@@ -53,6 +53,13 @@
 @media (prefers-reduced-motion: no-preference) {
   .react-flow__node.replay-current .item.ds-icon { animation: replay-in 260ms var(--ease); }
 }
+/* what was selected before Play stays selected, quietly: blue says only which sentence is being told. Keyboard focus keeps its ring. */
+.replaying .react-flow__node.selected:not(:focus-visible) .item { outline: 1px solid var(--ink-3); outline-offset: 2px; box-shadow: none; }
+.replaying .react-flow__node.selected:not(:focus-visible) .item.ds-icon { outline: 1px solid var(--ink-3); background: transparent; }
+.replaying .react-flow__node.same-object .item.ds-icon { background: transparent; }
+.replaying .react-flow__node.selected .react-flow__handle { opacity: 0; }
+.replaying .react-flow__edge.selected:not(:focus-visible) .react-flow__edge-path,
+.replaying .react-flow__edge:focus:not(:focus-visible) .react-flow__edge-path { stroke: var(--ink-2); stroke-width: 1.5; }
 @keyframes replay-in { from { opacity: 0.2; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 
 /* "Play story" on a domain-story frame's header */

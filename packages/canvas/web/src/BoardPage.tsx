@@ -1,6 +1,7 @@
 import {
   Background,
   BackgroundVariant,
+  ControlButton,
   Controls,
   MiniMap,
   ReactFlow,
@@ -50,6 +51,9 @@ import { MarkInput, type MarkInputState } from './components/MarkInput'
 import { itemLink } from './itemLink'
 import { copyText } from './clipboard'
 import { sameWorkObject } from './diagrams/sameObject'
+import { highlightsOf } from '../../src/diagrams/dsHighlights'
+import { highlightMembers, isHighlightLegend } from './diagrams/highlightMembers'
+import { abovePanel, FIT_PADDING, fitPadding } from './flow/fitAround'
 import { applyWireMode, catchAllWires, type WireBadge } from './flow/catchAll'
 import { useBoard } from './store'
 import { RunOverlay } from './run/RunOverlay'
@@ -58,6 +62,8 @@ import { isUiElement, uiRemoveOps, uiRemovedIds, uiTextOp, uiUndoOps } from './d
 import { deletedOf, diagramRemoveOps, undoDeleteOps } from './diagrams/deleteProposal'
 import { addWire, isFlowWire, pendingOf, pickEventOp, relabelOp, removeOps, rewireOp, undoOps } from './inspector/pending'
 import { StudioControl } from './components/StudioControl'
+import { PhoneHeader } from './components/PhoneHeader'
+import { canHover, isPhone, usePhone } from './usePhone'
 import { ResponderControl } from './components/BoardAgents'
 import { isWorkflowScope } from './diagrams/frame'
 import { FrozenHeaders } from './flow/FrozenHeaders'
@@ -144,6 +150,13 @@ function BoardInner({ id }: { id: string }) {
   const [tool, setTool] = useState<Tool>('select')
   const [panelOpen, setPanelOpen] = useState(() => window.innerWidth > 900)
   const [panelWidth, setPanelWidth] = usePanelWidth()
+  // how much of the board a phone's open panel covers, from the bottom (px); on a wider window the panel is beside it
+  const slotRef = useRef<HTMLDivElement>(null)
+  const openNow = useRef(panelOpen)
+  openNow.current = panelOpen
+  const sheet = useCallback(() => (openNow.current && isPhone() ? (slotRef.current?.offsetHeight ?? 0) : 0), [])
+  // a tap on a legend's category asks the panel for its Selected tab
+  const [showSelected, setShowSelected] = useState(0)
   // connect notifications (AccessCenter) sit in the canvas area: below the header, left of the open panel
   useEffect(() => {
     const root = document.documentElement.style
@@ -317,6 +330,11 @@ function BoardInner({ id }: { id: string }) {
   const sameObject = useMemo(() => {
     const out = new Set<string>()
     if (board) for (const id of hoverId ? [...selectedIds, hoverId] : selectedIds) for (const o of sameWorkObject(board, board.items[id])) out.add(o.id)
+    // a legend's category: everything it marks
+    for (const id of selectedIds) {
+      const it = board?.items[id]
+      if (board && it && isHighlightLegend(it)) for (const h of highlightsOf(it.data)) for (const m of highlightMembers(board, it, h.id)) for (const i of m.ids) out.add(i)
+    }
     return out
   }, [board, selectedIds, hoverId])
   // nodes the agent touched a moment ago get the wash: an item itself, or a thread's root for any message in it
@@ -471,9 +489,45 @@ function BoardInner({ id }: { id: string }) {
     (ids: string[]) => {
       if (!ids.length) return
       views.mark()
-      flow.fitView({ nodes: ids.map((i) => ({ id: i })), padding: 0.4, duration: 300, maxZoom: 1.2 })
+      flow.fitView({ nodes: ids.map((i) => ({ id: i })), padding: sheet() ? abovePanel(sheet()) : 0.4, duration: 300, maxZoom: 1.2 })
     },
-    [flow, views],
+    [flow, sheet, views],
+  )
+  // the panel opened on a phone: what is selected is moved out from under it, at the zoom it had
+  const openPanel = useCallback(
+    (open: boolean) => {
+      setPanelOpen(open)
+      const high = slotRef.current?.offsetHeight ?? 0
+      const chosen = flow.getNodes().filter((n) => n.selected && !n.hidden)
+      if (!open || !isPhone() || !high || !chosen.length) return
+      const { height, transform } = rf.getState()
+      const [, y, zoom] = transform
+      const box = flow.getNodesBounds(chosen)
+      if ((box.y + box.height) * zoom + y > height - high) flow.setCenter(box.x + box.width / 2, box.y + box.height / 2 + high / 2 / zoom, { zoom, duration: 300 })
+    },
+    [flow, rf],
+  )
+  // the whole board in view, nothing of it under the minimap (a frame's empty corner may be): flow/fitAround.ts
+  const fitAll = useCallback(
+    (duration?: number) => {
+      if (sheet()) {
+        flow.fitView({ padding: abovePanel(sheet()), duration })
+        return
+      }
+      const { width, height, minZoom, maxZoom } = rf.getState()
+      const pane = wrapRef.current?.querySelector('.react-flow')?.getBoundingClientRect()
+      const map = wrapRef.current?.querySelector('.react-flow__minimap')?.getBoundingClientRect()
+      // no size: a phone does not show it
+      const cover = pane && map?.width ? { x: map.left - pane.left, y: map.top - pane.top, w: map.width, h: map.height } : undefined
+      const shown = flow.getNodes().filter((n) => !n.hidden)
+      const box = (ns: Node[]) => {
+        const b = flow.getNodesBounds(ns)
+        return { x: b.x, y: b.y, w: b.width, h: b.height }
+      }
+      const padding = cover ? fitPadding(box(shown), shown.filter((n) => !isContainer((n as ItemNode).data.item)).map((n) => box([n])), { w: width, h: height }, cover, { min: minZoom, max: maxZoom }) : FIT_PADDING
+      flow.fitView({ padding, duration })
+    },
+    [flow, rf, sheet],
   )
   // a jump to something a hidden frame holds lands on that frame, collapsed, and says so (flow/hiddenFrames.ts)
   const throughHidden = useCallback(
@@ -511,6 +565,11 @@ function BoardInner({ id }: { id: string }) {
   )
   const onNodeClick = useCallback(
     (e: ReactMouseEvent, node: Node) => {
+      // what a legend's category marks is listed in the panel, which a phone keeps closed
+      if (isPhone() && !e.metaKey && !e.ctrlKey && !e.shiftKey && isHighlightLegend(board?.items[node.id])) {
+        setPanelOpen(true)
+        setShowSelected((n) => n + 1)
+      }
       if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || !board || play.get()) return
       const to = clickTargetOf(board, board.items[node.id])
       if (to) clickThrough(to)
@@ -525,13 +584,13 @@ function BoardInner({ id }: { id: string }) {
       const known = throughHidden(ids.filter((i) => board?.items[i]))
       views.mark()
       if (!known.length) {
-        flow.fitView({ padding: 0.15, duration: 300 })
+        fitAll(300)
         return
       }
       select(known)
-      flow.fitView({ nodes: known.map((i) => ({ id: i })), padding: 0.2, duration: 350, maxZoom: 1.2 })
+      flow.fitView({ nodes: known.map((i) => ({ id: i })), padding: sheet() ? abovePanel(sheet()) : 0.2, duration: 350, maxZoom: 1.2 })
     },
-    [board, flow, select, views, throughHidden],
+    [board, fitAll, flow, select, sheet, views, throughHidden],
   )
   const goToRequest = useCallback(
     (r: FocusRequest) => {
@@ -1203,6 +1262,8 @@ function BoardInner({ id }: { id: string }) {
       if ((replayOn.current || playOn.current) && !(e.metaKey || e.ctrlKey)) return
       // A text view or the source dialog handles its own keys (arrows move lines, not items; ⌘Z is the editor's).
       if (target?.closest?.('[data-no-board-keys]')) return
+      // Enter on a button of the panel presses it; it does not edit the selected item
+      if (e.key === 'Enter' && target?.closest?.('.panel :is(button, a, summary)')) return
       if (e.key === 'Escape') {
         setEditingId(null)
         setTool('select')
@@ -1273,7 +1334,7 @@ function BoardInner({ id }: { id: string }) {
       else if (e.key === 't') addItem('text')
       else if (e.key === 'f') addItem('frame')
       else if (e.key === 'c') setTool((t) => (t === 'comment' ? 'select' : 'comment'))
-      else if (e.key === '1') flow.fitView({ padding: 0.15, duration: 300 })
+      else if (e.key === '1') fitAll(300)
       else if (e.key === '2') {
         if (selectedIds.length) locate(selectedIds)
         else store.toast('Nothing selected')
@@ -1290,7 +1351,7 @@ function BoardInner({ id }: { id: string }) {
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [editingId, deleteSelection, addItem, flow, nudge, selectedIds, store, duplicate, menu, helpOpen, markInput, board, openMenu, startEdit, copyAsImage, cycleWires, traceView.mode, setTraceView, cycleNotes, cycleAnnotations, cycleTodos, views, locate])
+  }, [editingId, deleteSelection, addItem, flow, fitAll, nudge, selectedIds, store, duplicate, menu, helpOpen, markInput, board, openMenu, startEdit, copyAsImage, cycleWires, traceView.mode, setTraceView, cycleNotes, cycleAnnotations, cycleTodos, views, locate])
 
   // React Flow hands these to every node and wire (and writes the tracked ones into its store, waking every
   // subscriber), so a new function on each render re-rendered the whole board: the same functions are given every
@@ -1307,7 +1368,7 @@ function BoardInner({ id }: { id: string }) {
         e.stopPropagation()
         live.current.startEdit(edge.id)
       },
-      onNodeMouseEnter: (_: React.MouseEvent, n: Node) => live.current.hoverable.has(n.id) && setHoverId(n.id),
+      onNodeMouseEnter: (_: React.MouseEvent, n: Node) => canHover() && live.current.hoverable.has(n.id) && setHoverId(n.id),
       onNodeMouseLeave: () => live.current.hoverId !== null && setHoverId(null),
       onEdgeClick: (_: React.MouseEvent, edge: Edge) => {
         // a bundle stands for all the traces between two diagrams: a click draws them, another folds them back
@@ -1365,10 +1426,10 @@ function BoardInner({ id }: { id: string }) {
         const at = laid?.items[root.id] ?? root
         flow.setCenter(at.x + at.w / 2, at.y + at.h / 2, { zoom: 1 })
       } else {
-        flow.fitView({ padding: 0.15 })
+        fitAll()
       }
     }, 30)
-  }, [board, laid, derived.nodes.length, flow, select, goTo])
+  }, [board, laid, derived.nodes.length, flow, fitAll, select, goTo])
 
   // double-click on empty paper → sticky at the cursor, in edit mode
   const onWrapDoubleClick = useCallback(
@@ -1404,7 +1465,7 @@ function BoardInner({ id }: { id: string }) {
 
   return (
     <div className={`app ${panelOpen ? 'panel-open' : ''}`} style={{ '--panel-w': `${panelWidth}px` } as CSSProperties}>
-      <Header store={store} title={board.title} kind={KIND_NAMES[board.kind] ?? board.kind} panelOpen={panelOpen} setPanelOpen={setPanelOpen} onHandoff={handoff} handed={handed} onGoTo={() => setGotoOpen(true)} />
+      <Header store={store} title={board.title} kind={KIND_NAMES[board.kind] ?? board.kind} panelOpen={panelOpen} setPanelOpen={openPanel} onHandoff={handoff} handed={handed} onGoTo={() => setGotoOpen(true)} />
       <Rail
         color={color}
         setColor={setColor}
@@ -1414,7 +1475,7 @@ function BoardInner({ id }: { id: string }) {
         onAdd={(k) => addItem(k)}
         onDelete={deleteSelection}
         selectedCount={selectedIds.length}
-        onFit={() => flow.fitView({ padding: 0.15, duration: 300 })}
+        onFit={() => fitAll(300)}
         onUndo={store.undo}
         onRedo={store.redo}
         canUndo={store.canUndo}
@@ -1423,7 +1484,7 @@ function BoardInner({ id }: { id: string }) {
       />
       <div
         // Annotations: none hides the callout pins of UI mocks too (ui-mock.css), so Copy as image leaves them out as well
-        className={`canvas-wrap notes-${notesMode} annotations-${annotationsMode} todos-${todosMode}`}
+        className={`canvas-wrap notes-${notesMode} annotations-${annotationsMode} todos-${todosMode}${replayView && replayModel?.steps.length ? ' replaying' : ''}`}
         ref={wrapRef}
         onDoubleClick={onWrapDoubleClick}
         // what a rubber band needs (flow/bandSelect.ts): the selection when the drag began, Shift, and where the pointer is
@@ -1475,7 +1536,14 @@ function BoardInner({ id }: { id: string }) {
             style={tool === 'comment' ? CROSSHAIR : undefined}
           >
             <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--paper-dot)" />
-            <Controls showInteractive={false} position="bottom-right" />
+            <Controls showInteractive={false} showFitView={false} position="bottom-right">
+              {/* React Flow's own button fits under the minimap */}
+              <ControlButton className="react-flow__controls-fitview" onClick={() => fitAll(300)} title="Fit View" aria-label="Fit View">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30">
+                  <path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0027.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94c-.531 0-.939-.4-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z" />
+                </svg>
+              </ControlButton>
+            </Controls>
             <WireControls
               view={wireView}
               onChange={setWireView}
@@ -1531,7 +1599,7 @@ function BoardInner({ id }: { id: string }) {
           ))}
         </div>
       </div>
-      <div className="panel-slot">
+      <div className="panel-slot" ref={slotRef}>
         <PanelResizer width={panelWidth} onWidth={setPanelWidth} />
         {/* a panel that fails to draw (a malformed change in the history, river0825/unprose#10) never blanks the board */}
         <ErrorBoundary what="The side panel" resetKey={board.id}>
@@ -1541,6 +1609,7 @@ function BoardInner({ id }: { id: string }) {
             selectedId={selectedId}
             selectedIds={selectedIds}
             sourceRequest={sourceRequest}
+            showSelected={showSelected}
             onHoverItems={onHoverItems}
             onReveal={reveal}
             onComment={(tid, text) => void addComment(tid, text)}
@@ -1586,7 +1655,8 @@ function BoardInner({ id }: { id: string }) {
                 if (it?.type === 'arrow') locate([it.from, it.to].filter((x): x is string => !!x))
                 else if (it) {
                   views.mark()
-                  flow.setCenter(it.x + it.w / 2, it.y + it.h / 2, { zoom: Math.max(flow.getZoom(), 0.8), duration: 300 })
+                  const zoom = Math.max(flow.getZoom(), 0.8)
+                  flow.setCenter(it.x + it.w / 2, it.y + it.h / 2 + sheet() / 2 / zoom, { zoom, duration: 300 })
                 }
               }
             }}
@@ -1677,11 +1747,12 @@ function Header({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(title)
   const canEdit = Boolean(store.board)
-  return (
-    <header className="header">
+  const phone = usePhone()
+  const back = (
       <a
         className="home back"
         href="/"
+        aria-label={phone ? 'Boards' : undefined}
         onClick={(e) => {
           e.preventDefault()
           navigate('/')
@@ -1690,22 +1761,26 @@ function Header({
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M15 5l-7 7 7 7" />
         </svg>
-        Boards
+        {phone ? null : 'Boards'}
       </a>
-      {editing ? (
+  )
+  const name = editing ? (
         <input
           className="title-input"
           aria-label="Board title"
           value={draft}
           autoFocus
           onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => setEditing(false)}
+          // leaving the field keeps the new name, as an iPhone keyboard's ✓ does; only Esc drops it
+          onBlur={() => {
+            if (draft.trim() && draft.trim() !== title) void store.setTitle(draft)
+            setEditing(false)
+          }}
           onKeyDown={(e) => {
             e.stopPropagation()
             if (e.key === 'Enter') {
               e.preventDefault()
-              if (draft.trim() && draft.trim() !== title) void store.setTitle(draft)
-              setEditing(false)
+              e.currentTarget.blur()
             } else if (e.key === 'Escape') {
               e.preventDefault()
               setEditing(false)
@@ -1727,14 +1802,32 @@ function Header({
             {title}
           </span>
         </button>
-      )}
+      )
+  const watching = watchingLabel(store.agentWatching, store.agentNames)
+  const answeredBy = store.board ? <ResponderControl board={store.board} watching={store.agentNames} seen={store.agentSeen} onToast={store.toast} /> : null
+  if (phone)
+    return (
+      <PhoneHeader
+        back={back}
+        title={name}
+        editing={editing}
+        answeredBy={answeredBy}
+        menu={store.board ? { presence: watching, watching: store.agentWatching, connected: store.connected, handed, onHandoff, onGoTo, boardId: store.board.id, navigate } : undefined}
+        panelOpen={panelOpen}
+        setPanelOpen={setPanelOpen}
+      />
+    )
+  return (
+    <header className="header">
+      {back}
+      {name}
       {kind && <span className="kind">{kind}</span>}
       <span className="spacer" />
       <span className="presence" role="status" title={store.agentNames.length > 1 ? `Watching: ${store.agentNames.join(', ')}` : undefined}>
         <span className={`dot ${store.agentWatching ? 'watching' : ''}`} aria-hidden="true" />
-        <span className="label">{watchingLabel(store.agentWatching, store.agentNames)}</span>
+        <span className="label">{watching}</span>
       </span>
-      {store.board && <ResponderControl board={store.board} watching={store.agentNames} seen={store.agentSeen} onToast={store.toast} />}
+      {answeredBy}
       {store.board && <StudioControl boardId={store.board.id} />}
       {handed ? (
         <span className="handed" role="status">

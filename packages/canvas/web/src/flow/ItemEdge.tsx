@@ -29,7 +29,7 @@ const shift = (x: number, y: number, side: string | undefined, d = 0): [number, 
  * middle of each run (drag to fold it there); dragging the label folds it where it is dropped; double-click edits the label.
  */
 export function ItemEdge(props: EdgeProps) {
-  const { id, source, target, sourcePosition, targetPosition, markerEnd, label, selected, data, style } = props
+  const { id, source, target, sourcePosition, targetPosition, markerEnd, label, selected: picked, data, style } = props
   let { sourceX, sourceY, targetX, targetY } = props
   const edit = useEdit()
   const flow = useReactFlow()
@@ -44,6 +44,10 @@ export function ItemEdge(props: EdgeProps) {
   // It floats: aimed from centre to centre and cut at each pictogram's box, so arrows leaving one actor
   // spread around it (as in Egon.io) instead of bunching at one side's handle.
   const ds = Boolean(own?.data?.ds)
+  // A domain story being replayed is not edited (its items cannot be dragged while it plays), and the replay, not the
+  // selection, says which sentence stands out.
+  const replaying = useReplay() !== null && ds
+  const selected = !!picked && !replaying
   const marks = ds ? highlightsOf(own?.data) : []
   const seq = ds && typeof own?.data?.seq === 'number' ? (own.data.seq as number) : undefined
   const srcNode = useInternalNode(source)
@@ -175,7 +179,7 @@ export function ItemEdge(props: EdgeProps) {
   const isTrace = (data as { item?: Item } | undefined)?.item?.role === 'trace'
   const sourceSelected = srcNode?.selected
   const targetSelected = tgtNode?.selected
-  const focus = useWireFocus(source, target, selected)
+  const focus = useWireFocus(source, target, selected, replaying)
   const bundle = !!(data as { bundle?: unknown } | undefined)?.bundle
   const quiet = (isTrace && !bundle && !selected && !editing && !sourceSelected && !targetSelected) || (focus === 'off' && !editing)
   // a domain story being replayed: the current sentence's number and verb stand out, what is still to come is faint (flow/replay.ts)
@@ -190,8 +194,6 @@ export function ItemEdge(props: EdgeProps) {
 
   // Folding by hand (flow/folds.ts). A gesture listens on the window, so handles may come and go under the pointer
   // while it runs (a new fold adds a run); the pure parts say where the fold goes in and where it lands.
-  // A domain story being replayed is not edited (its items cannot be dragged while it plays).
-  const replaying = useReplay() !== null && ds
   const fold = (e: React.PointerEvent, base: Point[], k: number, insert: boolean) => {
     if (e.button !== 0 || editing || replaying) return
     e.stopPropagation()
