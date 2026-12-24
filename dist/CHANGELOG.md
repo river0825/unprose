@@ -6,6 +6,20 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.37.2] — 2026-12-24
+
+### Fixed
+- **A phone on its side and a tablet (768–1199 px) get a header that fits.** The board's header buttons ran into each
+  other, and on a phone on its side *Fit view*, zoom and *Lines* were below the screen. Below 1200 px wide the header is
+  the phone's short one, with words where there is room (*‹ Boards*, *Show panel*, the board's kind); on a low screen the
+  left-hand tools scroll so the corner buttons stay on it, and the minimap is hidden. Corner buttons are 44 px on a touch
+  screen, and nothing sits under a notch.
+- On a desktop window the header no longer runs off the right edge with studio and a suggested responder: less
+  important words give way, and if that is not enough the short header is used.
+- The panel opens by itself only on a screen at least 1200 px wide and more than 640 px high.
+- The sticky colours are whole on a phone on its side (they were cut off or did not show), and *Lines* is 44 px high on a
+  touch screen. Names in the header no longer grow when an iPhone turns on its side.
+
 ## [0.37.1] — 2026-12-24
 
 ### Fixed
@@ -1405,7 +1419,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.37.1...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.37.2...HEAD
+[0.37.2]: https://github.com/river0825/unprose/compare/v0.37.1...v0.37.2
 [0.37.1]: https://github.com/river0825/unprose/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/river0825/unprose/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/river0825/unprose/compare/v0.35.0...v0.36.0

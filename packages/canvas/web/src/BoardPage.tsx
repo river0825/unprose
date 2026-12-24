@@ -70,7 +70,8 @@ import { deletedOf, diagramRemoveOps, undoDeleteOps } from './diagrams/deletePro
 import { addWire, isFlowWire, pendingOf, pickEventOp, relabelOp, removeOps, rewireOp, undoOps } from './inspector/pending'
 import { StudioControl } from './components/StudioControl'
 import { PhoneHeader } from './components/PhoneHeader'
-import { canHover, isPhone, usePhone } from './usePhone'
+import { canHover, isPhone, useCompactHeader, usePhone } from './usePhone'
+import { useRunsOff } from './headerFits'
 import { ResponderControl } from './components/BoardAgents'
 import { isWorkflowScope } from './diagrams/frame'
 import { FrozenHeaders } from './flow/FrozenHeaders'
@@ -172,7 +173,8 @@ function BoardInner({ id }: { id: string }) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [color, setColor] = useState<ColorToken>('yellow')
   const [tool, setTool] = useState<Tool>('select')
-  const [panelOpen, setPanelOpen] = useState(() => window.innerWidth > 900)
+  // open where the board keeps room beside it: not on a tablet or a phone on its side (Q1084: a header that is compact, a screen that is low)
+  const [panelOpen, setPanelOpen] = useState(() => window.innerWidth >= 1200 && window.innerHeight > 640)
   const [panelWidth, setPanelWidth] = usePanelWidth()
   // how much of the board a phone's open panel, or else its open run drawer, covers from the bottom (px); on a wider
   // window the panel is beside it and the drawer leaves enough
@@ -1981,6 +1983,9 @@ function Header({
   const [draft, setDraft] = useState(title)
   const canEdit = Boolean(store.board)
   const phone = usePhone()
+  const compact = useCompactHeader()
+  const row = useRef<HTMLElement>(null)
+  const runsOff = useRunsOff(row, !compact)
   const back = (
       <a
         className="home back"
@@ -2038,12 +2043,14 @@ function Header({
       )
   const watching = watchingLabel(store.agentWatching, store.agentNames)
   const answeredBy = store.board ? <ResponderControl board={store.board} watching={store.agentNames} seen={store.agentSeen} onToast={store.toast} /> : null
-  if (phone)
+  if (compact || runsOff)
     return (
       <PhoneHeader
         back={back}
         title={name}
         editing={editing}
+        narrow={phone}
+        kind={kind}
         answeredBy={answeredBy}
         menu={store.board ? { presence: watching, watching: store.agentWatching, connected: store.connected, handed, onHandoff, onGoTo, boardId: store.board.id, navigate } : undefined}
         panelOpen={panelOpen}
@@ -2051,7 +2058,7 @@ function Header({
       />
     )
   return (
-    <header className="header">
+    <header ref={row} className="header">
       {back}
       {name}
       {kind && <span className="kind">{kind}</span>}

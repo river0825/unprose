@@ -8,6 +8,20 @@
 .header.phone .title-input { flex: 1 1 0; width: 0; min-width: 0; min-height: 44px; font-size: 16px; }
 .header.phone.editing :is(.responder, .more) { display: none; }
 
+/* wider (721–1199px: a tablet, a phone on its side): the same five parts with their words, the kind after the title */
+.header.phone.wide { gap: 0 8px; padding: 0 8px 0 4px; }
+.header.phone.wide .home.back { width: auto; padding: 0 10px; }
+.header.phone.wide .home.back svg { width: 14px; height: 14px; }
+.header.phone.wide .title-group { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.header.phone.wide .title-group .title-btn { flex: 0 1 auto; }
+.header.phone.wide .title-group .kind { flex: none; }
+.header.phone.wide .responder select { width: auto; max-width: 160px; }
+.header.phone.wide .panel-btn { width: auto; padding: 0 12px; white-space: nowrap; }
+.header.phone.wide.editing :is(.responder, .more) { display: revert; }
+.header.phone.wide.editing .responder { display: contents; }
+.header.phone.wide.editing .kind { display: none; }
+.header.phone.wide :is(.responder-suggestion, .away-note) { margin: 0 -8px 0 -4px; width: calc(100% + 12px); }
+
 .header.phone .responder { display: contents; }
 .header.phone .responder select { width: 108px; max-width: none; height: 44px; font-size: 16px; text-overflow: ellipsis; }
 .header.phone :is(.responder-suggestion, .away-note) {

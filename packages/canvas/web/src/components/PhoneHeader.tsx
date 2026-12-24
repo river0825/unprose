@@ -1,5 +1,6 @@
-// The header on a phone: back, the title, who answers, a menu with everything else, and the panel's button — each big
-// enough to tap, only the title gives way (docs/canvas.md "On a phone"). The desktop's header is Header in BoardPage.tsx.
+// The short header: on a phone, a tablet, a phone on its side (below 1200px, or a desktop window whose header ran off:
+// headerFits.ts). Back, the title, who answers, a menu with everything else, and the panel's button — each big enough to
+// tap, only the title gives way (docs/canvas.md "On a phone"). The desktop's header is Header in BoardPage.tsx.
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { StudioControl } from './StudioControl'
 import './phone-header.css'
@@ -31,7 +32,14 @@ function MoreMenu({ presence, watching, connected, handed, onHandoff, onGoTo, bo
       if (!root.current?.contains(e.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', away, true)
-    return () => document.removeEventListener('pointerdown', away, true)
+    // turning the phone moves the button the menu hangs from: close it
+    const turned = window.matchMedia('(orientation: portrait)')
+    const shut = () => setOpen(false)
+    turned.addEventListener('change', shut)
+    return () => {
+      document.removeEventListener('pointerdown', away, true)
+      turned.removeEventListener('change', shut)
+    }
   }, [open])
   const onKeyDown = (e: KeyboardEvent) => {
     if (!open) return
@@ -109,19 +117,35 @@ function MoreMenu({ presence, watching, connected, handed, onHandoff, onGoTo, bo
   )
 }
 
-export function PhoneHeader({ back, title, editing, answeredBy, menu, panelOpen, setPanelOpen }: { back: ReactNode; title: ReactNode; editing: boolean; answeredBy: ReactNode; menu?: Menu; panelOpen: boolean; setPanelOpen: (open: boolean) => void }) {
+/** `narrow`: a phone held upright (≤720px) — only "‹" and "Panel"; wider (a tablet, a phone on its side, up to 1199px)
+ * the back button says Boards, the panel's button says what it does, and the board's kind follows the title. */
+export function PhoneHeader({ back, title, editing, narrow = true, kind, answeredBy, menu, panelOpen, setPanelOpen }: { back: ReactNode; title: ReactNode; editing: boolean; narrow?: boolean; kind?: string; answeredBy: ReactNode; menu?: Menu; panelOpen: boolean; setPanelOpen: (open: boolean) => void }) {
   return (
-    <header className={`header phone${editing ? ' editing' : ''}`}>
+    <header className={`header phone${narrow ? '' : ' wide'}${editing ? ' editing' : ''}`}>
       {back}
-      {title}
+      {narrow ? (
+        title
+      ) : (
+        // the title gives way inside its own line, so the row never wraps; the kind stays right after it
+        <span className="title-group">
+          {title}
+          {kind ? <span className="kind">{kind}</span> : null}
+        </span>
+      )}
       {/* loading, or the board is gone: only the way back and the title */}
       {menu ? (
         <>
           {answeredBy}
           <MoreMenu {...menu} />
-          <button type="button" className="ghost panel-btn" aria-pressed={panelOpen} aria-controls="board-panel" aria-label={panelOpen ? 'Hide panel' : 'Show panel'} onClick={() => setPanelOpen(!panelOpen)}>
-            Panel
-          </button>
+          {narrow ? (
+            <button type="button" className="ghost panel-btn" aria-pressed={panelOpen} aria-controls="board-panel" aria-label={panelOpen ? 'Hide panel' : 'Show panel'} onClick={() => setPanelOpen(!panelOpen)}>
+              Panel
+            </button>
+          ) : (
+            <button type="button" className="ghost panel-btn" aria-pressed={panelOpen} aria-controls="board-panel" onClick={() => setPanelOpen(!panelOpen)}>
+              {panelOpen ? 'Hide panel' : 'Show panel'}
+            </button>
+          )}
         </>
       ) : null}
     </header>

@@ -1519,6 +1519,20 @@ below. One tap selects an element. With the panel open, *Fit view* and links in 
 selected takes the whole panel, as do *Chat* and *Chats*: the board's context, file handovers and TODOs are on the other
 tabs. An open thread has **Resolve** and **Fold** in the bottom-left corner, except while you type ([Resolved threads](#resolved-threads)).
 
+### A phone on its side, a tablet
+
+Below 1200 px wide the board uses the same short header as on a phone, with words where there is room: **‹ Boards**,
+the title with the board's kind after it, *Answered by*, **⋯** and **Show panel** / **Hide panel**. A long title ends in
+"…" and nothing goes onto a second line. The panel opens by itself only on a screen at least 1200 px wide and more
+than 640 px high. On a screen 640 px high or less (a phone on its side) the left-hand tools scroll, so *Fit view*, zoom
+and *Lines* stay in the corners, and the minimap is hidden. On a touch screen the corner buttons are 44 px. With a
+notch, nothing is under it.
+
+On a wider window the full header stays on one line: the title gives way first; with studio, a suggested responder or
+one that is away, the status, the board's kind and the words next to the presence dots are left out below 1800 px, and
+a long suggestion ends in "…" (the whole name is in its tooltip). If it still does not fit, the short header is used
+until the window is wider.
+
 ### Links in text
 
 A text can link to another place on the same board: a sticky, a card, a wire's label, an annotation, a comment.

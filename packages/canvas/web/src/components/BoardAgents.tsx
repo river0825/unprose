@@ -132,7 +132,7 @@ export function ResponderControl({ board, watching, seen, onToast }: { board: Bo
       </label>
       {!r && settings?.suggestion ? (
         <span className="responder-suggestion" role="status">
-          <span className="muted">
+          <span className="muted" title={`Suggested: ${displayName(settings.suggestion)}`}>
             Suggested: <strong>{displayName(settings.suggestion)}</strong>
           </span>
           <button

@@ -120,6 +120,11 @@ body,
   height: 100%;
   margin: 0;
 }
+/* iOS Safari enlarges some words after the phone turns on its side (the second row's names, Q1084) */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 body {
   background: var(--paper);
   color: var(--ink);
@@ -332,7 +337,8 @@ a {
 .app {
   position: relative;
   display: grid;
-  grid-template-rows: var(--header-h) 1fr;
+  /* the board never higher than the window, whatever the rail holds (a phone on its side: Q1084); the header may grow a second row (PhoneHeader) */
+  grid-template-rows: minmax(var(--header-h), auto) minmax(0, 1fr);
   grid-template-columns: var(--rail-w) 1fr var(--panel-slot, 0px);
   height: 100%;
   overflow: hidden;
@@ -501,11 +507,12 @@ a {
 .rail-btn:disabled::after {
   display: none;
 }
+/* in the page's body, beside the colour button (Rail.tsx places it) */
 .swatch-pop {
-  position: absolute;
-  left: calc(var(--rail-w) + 6px);
-  top: var(--pop-top, 60px);
-  z-index: 12;
+  position: fixed;
+  z-index: 40;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
   display: grid;
   grid-template-columns: repeat(2, 40px);
   gap: 6px;
@@ -1564,21 +1571,18 @@ textarea.selected-title:focus {
   border-color: transparent;
 }
 
-/* ---------- small screens: the panel is a bottom sheet ---------- */
-@media (max-width: 720px) {
+/* ---------- compact header: a tablet, a phone on its side (PhoneHeader below 1200px, usePhone.ts) ---------- */
+/* (and a desktop window whose header ran off: headerFits.ts) */
+@media (max-width: 1199px) {
   :root {
     --header-h: 48px;
   }
-  .app {
-    --sheet-h: 55dvh;
-    grid-template-columns: var(--rail-w) 1fr 0px;
-    /* the header's second row (PhoneHeader); the board never higher than the window, whatever the rail holds */
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .app.panel-open {
-    --panel-slot: 0px;
-  }
-  /* on a low screen the rail scrolls */
+}
+:root:has(.header.phone) {
+  --header-h: 48px;
+}
+/* ---------- a low screen (a phone on its side, a short window): the rail scrolls, so the corner's buttons stay on it ---------- */
+@media (max-width: 720px), (max-height: 640px) {
   .rail {
     overflow: hidden auto;
     scrollbar-width: none;
@@ -1586,9 +1590,64 @@ textarea.selected-title:focus {
   .rail > * {
     flex-shrink: 0;
   }
+  /* a fade at the bottom says there is more below (undo, redo, help) */
+  .rail::after {
+    content: '';
+    position: sticky;
+    bottom: calc(-6px - env(safe-area-inset-bottom));
+    flex-shrink: 0;
+    height: 20px;
+    margin-top: -20px;
+    background: linear-gradient(transparent, var(--chrome));
+    pointer-events: none;
+  }
+  /* two rows, not five: on a low screen five rows would run off the bottom */
   .swatch-pop {
-    position: fixed;
-    top: calc(var(--header-h) + var(--pop-top, 60px));
+    grid-template-columns: repeat(5, 40px);
+  }
+  /* a scrolling rail would cut the tips off */
+  .rail-btn::after {
+    display: none;
+  }
+  /* 202×152 would take half of a low board */
+  .react-flow__minimap {
+    display: none;
+  }
+}
+/* the corner controls: big enough for a finger, on a phone and on a tablet alike */
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .react-flow__controls button {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  .react-flow__panel.wire-controls {
+    margin-right: 68px;
+  }
+  .react-flow__panel.wire-controls button {
+    min-height: 44px;
+  }
+}
+/* a phone on its side: the notch or island on one side, the home bar below (index.html has viewport-fit=cover) */
+.app {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.react-flow__panel.bottom {
+  margin-bottom: calc(15px + env(safe-area-inset-bottom));
+}
+.rail {
+  padding-bottom: calc(6px + env(safe-area-inset-bottom));
+}
+
+/* ---------- small screens: the panel is a bottom sheet ---------- */
+@media (max-width: 720px) {
+  .app {
+    --sheet-h: 55dvh;
+    grid-template-columns: var(--rail-w) 1fr 0px;
+  }
+  .app.panel-open {
+    --panel-slot: 0px;
   }
   .panel-slot {
     position: absolute;
@@ -1615,21 +1674,10 @@ textarea.selected-title:focus {
   .panel-open .panel {
     transform: none;
   }
-  .rail-btn::after {
-    display: none;
-  }
   .react-flow__minimap {
     display: none;
   }
-  /* the corner controls: big enough to tap, and above the open panel (as flow/wires.css does for the run drawer) */
-  .react-flow__controls button {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-  }
-  .react-flow__panel.wire-controls {
-    margin-right: 68px;
-  }
+  /* the corner controls above the open panel (as flow/wires.css does for the run drawer) */
   .react-flow__panel.bottom.right {
     transition: margin-bottom 200ms var(--ease);
   }
@@ -1810,6 +1858,43 @@ textarea.selected-title:focus {
   background: var(--paper);
   padding: 2px 6px;
   width: min(40vw, 420px);
+}
+/* the desktop header (1200px and up): nothing folds onto two lines or slides under its neighbour, only the title gives
+   way (Q1084); what "Answered by" has to say ends in "…" (its full text stays in the tooltip). Still too wide — Studio
+   with a long agent's suggestion — and Header switches to the compact header (BoardPage.tsx). */
+.header:not(.phone) > :not(.spacer, .title-btn, .title-input) {
+  flex: none;
+  white-space: nowrap;
+}
+.header:not(.phone) > .title-btn {
+  flex: 0 1 auto;
+  min-width: 80px;
+}
+.header:not(.phone) .responder > * {
+  flex: none;
+}
+.header:not(.phone) .responder-suggestion > .muted {
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* a block, so its words can end in "…" */
+.header:not(.phone) .away-note {
+  display: block;
+  max-width: 18em;
+}
+.header:not(.phone) .away-note::before {
+  display: inline-block;
+  margin-right: 6px;
+}
+/* with Studio, a suggestion or an away note the row is 150–600px wider: what is only read gives way first
+   (measured: Studio on with a long agent's suggestion runs off a 1440px window without this) */
+@media (max-width: 1799px) {
+  .header:not(.phone):has(.studio-ctl, .responder-suggestion, .away-note) > :is(.status.seq, .kind),
+  .header:not(.phone):has(.studio-ctl, .responder-suggestion, .away-note) > .presence .label,
+  .header:not(.phone):has(.responder-suggestion, .away-note) .studio-ctl .label {
+    display: none;
+  }
 }
 button.small {
   min-height: 28px;

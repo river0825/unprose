@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { ColorToken } from '../../../src/model'
 import { VersionButton } from './ReleaseNotes'
 
@@ -114,6 +115,21 @@ export function Rail({ color, setColor, tool, setTool, onAdd, onDelete, selected
   const [popOpen, setPopOpen] = useState(false)
   const popRef = useRef<HTMLDivElement>(null)
   const colourBtn = useRef<HTMLButtonElement>(null)
+  // where the colours are: beside the button, moved up to stay on the screen. Outside the rail (a portal), which
+  // scrolls on a low screen and would cut them off (Q1084).
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null)
+
+  useLayoutEffect(() => {
+    if (!popOpen) return setAt(null)
+    const place = () => {
+      const b = colourBtn.current?.getBoundingClientRect()
+      const h = popRef.current?.offsetHeight ?? 0
+      if (b) setAt({ left: b.right + 6, top: Math.max(8, Math.min(b.top, window.innerHeight - h - 8)) })
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [popOpen])
 
   useEffect(() => {
     if (!popOpen) return
@@ -195,8 +211,14 @@ export function Rail({ color, setColor, tool, setTool, onAdd, onDelete, selected
       </button>
       <VersionButton onToast={onToast} />
 
-      {popOpen && (
-        <div ref={popRef} className="swatch-pop" role="group" aria-label="Sticky colour" style={{ ['--pop-top' as string]: '52px' }}>
+      {popOpen && createPortal(
+        <div
+          ref={popRef}
+          className="swatch-pop"
+          role="group"
+          aria-label="Sticky colour"
+          style={at ? { left: at.left, top: at.top } : { visibility: 'hidden' }}
+        >
           {COLORS.map((c) => (
             <button
               key={c}
@@ -212,7 +234,8 @@ export function Rail({ color, setColor, tool, setTool, onAdd, onDelete, selected
               }}
             />
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </nav>
   )
