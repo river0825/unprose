@@ -296,6 +296,22 @@ test('OAuth 2.1: register → authorize (pending, code shown remotely) → one-c
   ws.close()
 })
 
+test('the OAuth page on this machine: one line of what it asks (no canvas address), lists that say how many (Q1079)', async () => {
+  const { client_id } = await (await post('/register', { client_name: 'Claude Code on my work laptop', redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }, remote())).json()
+  const q = (scope: string) => new URLSearchParams({ response_type: 'code', client_id, redirect_uri: 'https://claude.ai/api/mcp/auth_callback', code_challenge: pkce().challenge, code_challenge_method: 'S256', scope })
+  const here = await (await call(`/authorize?${q('write')}`)).text()
+  assert.match(here, /<p>It asks to <strong>read and draw on your boards<\/strong>, then returns to <code>claude\.ai<\/code>\.<\/p>/)
+  assert.ok(!here.includes('to the Unprose canvas at'), 'the canvas itself is not named on the canvas')
+  const boards = here.match(/name="boards"/g)?.length ?? 0
+  assert.ok(boards > 0)
+  assert.ok(here.includes(`<legend>Boards <span class="count">(${boards})</span></legend>`), 'the board list says how many')
+  assert.match(here, /<fieldset class="scope"><legend>Access<\/legend>/)
+  assert.match(await (await call(`/authorize?${q('read')}`)).text(), /It asks to <strong>read your boards<\/strong>, then returns/)
+  // elsewhere the page shows a code to type, and which canvas to type it on
+  const far = await (await call(`/authorize?${q('write')}`, { headers: remote() })).text()
+  assert.match(far, /to the Unprose canvas at <code>[^<]+<\/code>, and will return to <code>claude\.ai<\/code>\. It asks to <strong>read and draw on your boards<\/strong>\./)
+})
+
 test('pairing code: a signed-in browser elsewhere approves by typing the code; five wrong codes lock the request', async () => {
   // a browser through the tunnel asks to be let in; the page on this machine allows it with one click
   const sign = await (await post('/api/access/signin', {}, remote())).json()

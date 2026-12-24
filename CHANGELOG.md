@@ -6,6 +6,18 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.37.1] — 2026-12-24
+
+### Fixed
+- **On a small phone, Allow on an agent's sign-in page is on the screen when it opens**, even with a name long enough for
+  two or three lines; it was behind Safari's address bar on an iPhone SE. Opened on the canvas machine, the page says in
+  one line what the agent asks and where it returns, puts *Read and draw* and *Read only* side by side, and starts at the
+  top of the screen. On a touch screen each choice is a full 44-pt row with its text in the middle, as it was meant to be.
+- **The board and project lists on that page show that there is more**: they say how many there are (*Boards (12)*) and
+  end halfway through a row.
+- **After Approve in Enter a code, the result stays on the screen.** The request and the board list close and the page gets
+  shorter; *Approved for 1 board — it is connecting now.* used to end up far above the screen.
+
 ## [0.37.0] — 2026-12-23
 
 ### Changed
@@ -1393,7 +1405,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.37.1...HEAD
+[0.37.1]: https://github.com/river0825/unprose/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/river0825/unprose/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/river0825/unprose/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/river0825/unprose/compare/v0.34.0...v0.35.0

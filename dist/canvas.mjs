@@ -49626,7 +49626,7 @@ function issueUrl(input2) {
 }
 
 // packages/canvas/dist/version.js
-var VERSION = "0.37.0";
+var VERSION = "0.37.1";
 function userAgent(component) {
   return `unprose/${VERSION} (${component.replace(/[^\w .:/-]+/g, " ").trim() || "client"})`;
 }
@@ -50920,15 +50920,17 @@ var STYLE = `:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--muted:#5f5f66;--line
 @media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1e1e22;--ink:#ececef;--muted:#a3a3ad;--line:#33333a;--accent:#6b97ff;--accent-ink:#0b0b0d;--ok:#5cc98a;--bad:#ff8a80;--code-bg:#2a2a30}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px}
 main{background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:480px;width:100%;padding:28px}
-h1{font-size:20px;margin:0 0 6px}p{margin:8px 0}.muted{color:var(--muted);font-size:13px}
+h1{font-size:20px;line-height:1.25;margin:0 0 6px}p{margin:8px 0}.muted{color:var(--muted);font-size:13px}
 .code{font:600 30px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;background:var(--code-bg);border-radius:8px;padding:14px;text-align:center;margin:16px 0;user-select:all}
 .row{display:flex;gap:8px;margin-top:18px}button{font:inherit;border-radius:8px;padding:9px 16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}#allow{min-width:156px}.list{max-height:220px;overflow:auto}.list label,.reach label{overflow-wrap:anywhere}
-@media (pointer:coarse){label,button{min-height:44px}label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0}}
-@media (pointer:coarse){.list{max-height:196px}}@media (pointer:coarse) and (max-width:380px){body{padding:8px}main{padding:16px 20px}}
 fieldset{border:1px solid var(--line);border-radius:8px;margin:14px 0 0;padding:8px 12px}legend{font-size:13px;color:var(--muted);padding:0 4px}label{display:block;margin:4px 0}
-.status{margin:14px 0 0;font-weight:600}.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}code{background:var(--code-bg);padding:0 .3em;border-radius:4px}`;
+.scope{display:flex;flex-wrap:wrap;column-gap:20px}.scope legend{flex-basis:100%}.count{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}#allow{min-width:156px}.list{max-height:229px;overflow:auto}.list label,.reach label{overflow-wrap:anywhere}
+@media (max-width:480px){body{place-items:start center}}@media (max-width:340px){h1{font-size:18px}}
+@media (pointer:coarse){label,button{min-height:44px}label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0}}
+@media (pointer:coarse){.list{max-height:182px}}@media (pointer:coarse) and (max-width:380px){body{padding:8px}main{padding:16px 20px}fieldset{margin-top:12px}.row{margin-top:14px}}
+.status{margin:14px 0 0;font-weight:600}.status:empty{margin:0}.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}code{background:var(--code-bg);padding:0 .3em;border-radius:4px}`;
 function errorPage(title2, text3) {
   const nonce = crypto4.randomBytes(12).toString("base64");
   return { nonce, body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc2(title2)} \u2014 Unprose</title><style>${STYLE}</style><main><h1>${esc2(title2)}</h1><p>${esc2(text3)}</p></main>` };
@@ -50944,16 +50946,21 @@ function authorizePage(o) {
     const project = some ? o.projects.find((p) => p.id === b2.project)?.name ?? b2.project : "";
     return box("boards", b2.id, `${esc2(title2 || "Untitled")}${project ? ` <span class="muted">${esc2(project)}</span>` : ""}${twin ? ` <span class="muted">${esc2(b2.id)}</span>` : ""}`);
   });
-  const localForm = `<fieldset><legend>Access</legend><label><input type="radio" name="scope" value="write"${o.scope === "write" ? " checked" : ""}> Read and draw</label><label><input type="radio" name="scope" value="read"${o.scope === "read" ? " checked" : ""}> Read only</label></fieldset>
+  const legend2 = (text3, n4) => `<legend>${text3}${n4 ? ` <span class="count">(${n4})</span>` : ""}</legend>`;
+  const localForm = `<fieldset class="scope"><legend>Access</legend><label><input type="radio" name="scope" value="write"${o.scope === "write" ? " checked" : ""}> Read and draw</label><label><input type="radio" name="scope" value="read"${o.scope === "read" ? " checked" : ""}> Read only</label></fieldset>
 <fieldset class="reach" role="radiogroup" aria-required="true"><legend>Boards it may use</legend>${reach("all", 'Every board <span class="muted">also ones made later</span>')}${reach("boards", "Only some boards")}${some ? reach("projects", "Only some projects") : ""}</fieldset>
-<fieldset class="list" id="boards" hidden><legend>Boards</legend>${boardBoxes.join("") || '<p class="muted">No boards yet.</p>'}</fieldset>
-${some ? `<fieldset class="list" id="projects" hidden><legend>Projects</legend>${o.projects.map((p) => box("projects", p.id, esc2(p.name))).join("")}</fieldset>` : ""}`;
+<fieldset class="list" id="boards" hidden>${legend2("Boards", boardBoxes.length)}${boardBoxes.join("") || '<p class="muted">No boards yet.</p>'}</fieldset>
+${some ? `<fieldset class="list" id="projects" hidden>${legend2("Projects", o.projects.length)}${o.projects.map((p) => box("projects", p.id, esc2(p.name))).join("")}</fieldset>` : ""}`;
+  const asks = o.scope === "read" ? "read your boards" : "read and draw on your boards";
   const buttons = '<div class="row"><button class="primary" id="allow">Allow</button><button id="deny">Deny</button></div>';
   const remote = `<p>Type this code on the canvas to let it in:</p><div class="code" aria-label="Pairing code">${esc2(o.code)}</div>
 <p class="muted">Open the canvas (<code>${esc2(o.canvas)}</code>) \u2014 every open page shows <strong>\u201C${esc2(o.client)} wants to connect\u201D</strong> with a box for this code; or go to <strong>Connected agents \u2192 Enter a code</strong>. A page on the canvas machine needs no code. The code works once and expires in 10 minutes.</p>`;
   const body = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect ${esc2(o.client)} \u2014 Unprose</title><style>${STYLE}</style>
 <main><h1>${esc2(o.client)} wants to connect</h1>
-<p>to the Unprose canvas at <code>${esc2(o.canvas)}</code>${o.redirectHost ? `, and will return to <code>${esc2(o.redirectHost)}</code>` : ""}. It asks to <strong>${o.scope === "read" ? "read your boards" : "read and draw on your boards"}</strong>.</p>
+${o.local ? (
+    // opened on the canvas itself: which canvas is no news, and a small phone needs the room for Allow (Q1079)
+    `<p>It asks to <strong>${asks}</strong>${o.redirectHost ? `, then returns to <code>${esc2(o.redirectHost)}</code>` : ""}.</p>`
+  ) : `<p>to the Unprose canvas at <code>${esc2(o.canvas)}</code>${o.redirectHost ? `, and will return to <code>${esc2(o.redirectHost)}</code>` : ""}. It asks to <strong>${asks}</strong>.</p>`}
 ${o.local ? localForm : remote}
 <p class="status" id="status" role="status" aria-live="polite">${o.local ? "" : "Waiting for approval\u2026"}</p>${o.local ? buttons : ""}</main>
 <script nonce="${nonce}">
@@ -63664,7 +63671,7 @@ function idleLine(id, seq, skipped = "") {
   return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.37.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.37.1" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id, c) => {

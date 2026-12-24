@@ -884,6 +884,14 @@ function EnterCode({ onDone }: { onDone: () => void }) {
   const codeInput = useRef<HTMLInputElement>(null)
   const button = useBackToButton(busy)
   const reach = useReachChoice('Approve', () => setMsg(null))
+  // Approved: the request card above and the board list go away and the page gets shorter, which would leave the
+  // message far above the screen (Q1079). Bring it into view and keep it there while that happens.
+  const said = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    const el = said.current
+    if (!msg?.ok || !el) return
+    return holdInView(el, el.closest<HTMLElement>('.agents-page') ?? document.body, 'nearest')
+  }, [msg])
   const submit = async () => {
     if (sending.current) return
     if (!codeComplete(code)) {
@@ -950,7 +958,7 @@ function EnterCode({ onDone }: { onDone: () => void }) {
       <ReachChoice choice={reach} busy={busy} />
       {me.canManage && <p className="muted">A code that asks to manage agents reaches every board, whatever you choose.</p>}
       {msg && !msg.atCode && (
-        <p className={msg.ok ? 'access-ok' : 'access-error'} role={msg.ok ? 'status' : 'alert'}>
+        <p className={msg.ok ? 'access-ok' : 'access-error'} role={msg.ok ? 'status' : 'alert'} ref={said}>
           {msg.text}
         </p>
       )}
