@@ -4,7 +4,7 @@ import type { Board, Item } from '../../../src/model'
 import { calloutOf } from '../../../src/annotations'
 import { notResolvable, resolvedMark } from '../../../src/resolved'
 import { shownText } from '../../../src/boardLink'
-import { threads } from '../flow/boardToFlow'
+import { threadRoot, threads } from '../flow/boardToFlow'
 import { detailOf, discussOf } from './detail'
 
 export interface Chat {
@@ -27,12 +27,15 @@ export function aboutOf(root: Item): string[] {
   return root.target ? [root.target] : []
 }
 
-/** Selected items a chat can be about: everything but comments. */
+/** Selected items a chat can be about; a comment stands for what its thread is about. */
 export function chatSelection(board: Board, ids: string[]): Item[] {
-  return ids.flatMap((id) => {
-    const it = board.items[id]
-    return it && it.type !== 'comment' ? [it] : []
-  })
+  const about = ids.flatMap((id) => (board.items[id]?.type === 'comment' ? aboutOf(threadRoot(board, id) ?? board.items[id]) : [id]))
+  return [...new Set(about)].flatMap((id) => board.items[id] ?? [])
+}
+
+/** The thread of the one comment that is selected: Chat opens it. */
+export function pickedThread(board: Board, ids: string[]): string | undefined {
+  return ids.length === 1 && board.items[ids[0]]?.type === 'comment' ? threadRoot(board, ids[0])?.id : undefined
 }
 
 /**

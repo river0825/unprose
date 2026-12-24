@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Board, Item } from '../../../src/model'
 import { notResolvable } from '../../../src/resolved'
 import { ThreadButton } from '../flow/ThreadButton'
-import { boardChats, chatSelection, chatsFor, isResolved, itemName, type Chat } from '../inspector/chat'
+import { allChats, boardChats, chatSelection, chatsFor, isResolved, itemName, pickedThread, type Chat } from '../inspector/chat'
 import { MODELS, SUGGESTED_ASKS, detailOf, type DiscussModel } from '../inspector/detail'
 import { anchorLabel, anchorOf } from '../inspector/anchor'
 import { isBusy, signFor } from '../inspector/status'
@@ -44,14 +44,17 @@ export function SelectionChat({ board, selectedIds, onChat, onReply, onSelect, o
   const key = ids.join(',')
   // nothing selected: the chat is about the whole board
   const every = useMemo(() => (ids.length ? chatsFor(board, ids) : boardChats(board)), [board, key]) // eslint-disable-line react-hooks/exhaustive-deps
-  const chats = every.filter((c) => !isResolved(c))
-  const resolved = <ResolvedLink n={every.length - chats.length} onShow={onShowResolved} />
+  // a selected comment's own thread comes first, and open
+  const picked = pickedThread(board, selectedIds)
+  const pickedChat = picked ? (every.find((c) => c.root.id === picked) ?? allChats(board).find((c) => c.root.id === picked)) : undefined
+  const chats = [...(pickedChat ? [pickedChat] : []), ...every.filter((c) => c !== pickedChat)].filter((c) => !isResolved(c))
+  const resolved = <ResolvedLink n={every.filter(isResolved).length} onShow={onShowResolved} />
   // Which chats are unfolded; the newest one starts open.
   const [open, setOpen] = useState<Set<string>>(new Set())
   const newest = chats[0]?.root.id
   useEffect(() => {
     setOpen(new Set(newest ? [newest] : []))
-  }, [key, newest])
+  }, [key, newest, picked])
   const toggle = (id: string) =>
     setOpen((s) => {
       const n = new Set(s)
@@ -63,7 +66,7 @@ export function SelectionChat({ board, selectedIds, onChat, onReply, onSelect, o
   if (!items.length)
     return (
       <div className="chat">
-        <p className="muted">Nothing selected: this chat is about the whole board. Select items to chat about them instead.</p>
+        <p className="muted">{picked ? 'This comment is not on an item: here is the chat about the whole board.' : 'Nothing selected: this chat is about the whole board. Select items to chat about them instead.'}</p>
         {chats.length === 0 ? (
           <p className="muted">No chats about this board yet.</p>
         ) : (

@@ -2,7 +2,7 @@
 // the board, › opens it (inspector/panelNav.tsx). Which members, and their words: diagrams/highlightMembers.ts.
 import { useRef, useState } from 'react'
 import type { Board, Item } from '../../../src/model'
-import type { DsHighlightMark } from '../../../src/diagrams/dsHighlights'
+import { highlightsOf, type DsHighlightMark } from '../../../src/diagrams/dsHighlights'
 import { highlightMembers, isHighlightLegend, type HighlightMember } from '../diagrams/highlightMembers'
 import { HighlightRow, HighlightTab } from '../flow/Highlights'
 import { PanelLink } from '../inspector/panelNav'
@@ -42,7 +42,7 @@ function MemberList({ members, label, none, onSelect }: { members: HighlightMemb
 }
 
 /** One of several categories: its heading folds its list. */
-function Category({ mark, members, open: first, none, onSelect }: { mark: DsHighlightMark; members: HighlightMember[]; open: boolean; none: string; onSelect: (id: string) => void }) {
+function Category({ mark, members, open: first, none, also = 'Also in', onSelect }: { mark: DsHighlightMark; members: HighlightMember[]; open: boolean; none: string; also?: string; onSelect: (id: string) => void }) {
   const [open, setOpen] = useState(first)
   return (
     <div className="dg-category">
@@ -52,7 +52,24 @@ function Category({ mark, members, open: first, none, onSelect }: { mark: DsHigh
         <span className="dg-category-name">{mark.text}</span>
         <span className="muted">({members.length})</span>
       </button>
-      {open ? <MemberList members={members} label={`Also in ${mark.text}`} none={none} onSelect={onSelect} /> : null}
+      {open ? <MemberList members={members} label={`${also} ${mark.text}`} none={none} onSelect={onSelect} /> : null}
+    </div>
+  )
+}
+
+const NONE = 'Nothing has this highlight yet.'
+
+/** A story's frame: every category of its legend, folded. */
+export function StoryHighlights({ board, frameId, onSelect }: { board: Board; frameId: string; onSelect: (id: string) => void }) {
+  const legend = Object.values(board.items).filter((it) => it.parent === frameId && isHighlightLegend(it))
+  const lists = legend.flatMap((it) => highlightsOf(it.data).map((mark) => ({ mark, members: highlightMembers(board, it, mark.id) })))
+  if (!lists.length) return null
+  return (
+    <div className="dg-highlights dg-story-highlights">
+      <h4 className="dg-members-head">Highlights</h4>
+      {lists.map(({ mark, members }) => (
+        <Category key={mark.id} mark={mark} members={members} open={false} none={NONE} also="In" onSelect={onSelect} />
+      ))}
     </div>
   )
 }
@@ -61,7 +78,7 @@ function Category({ mark, members, open: first, none, onSelect }: { mark: DsHigh
 export function HighlightMembers({ board, item, marks, onSelect }: { board: Board; item: Item; marks: DsHighlightMark[]; onSelect: (id: string) => void }) {
   if (!marks.length) return null
   const legend = isHighlightLegend(item)
-  const none = legend ? 'Nothing has this highlight yet.' : 'Nothing else has this highlight.'
+  const none = legend ? NONE : 'Nothing else has this highlight.'
   const lists = marks.map((mark) => ({ mark, members: highlightMembers(board, item, mark.id) }))
   const [only] = lists
   const heading = `${legend ? 'In' : 'Also in'} this highlight (${only.members.length})`

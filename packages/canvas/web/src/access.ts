@@ -120,8 +120,8 @@ export const accessApi = {
   revoke: (id: string, forget = false) => reach(`/api/access/agents/${encodeURIComponent(id)}${forget ? '?forget=1' : ''}`, { method: 'DELETE' }).then((r) => body<{ ok: true }>(r)),
   /** To allow, `reach` is needed (the canvas refuses it without), except for a request for manage rights. */
   decide: (id: string, d: { allow: boolean; scope?: 'read' | 'write'; code?: string; manage?: boolean } & Partial<Record<'allBoards', true> & Record<'boards' | 'projects', string[]>>) => post(`/api/access/requests/${encodeURIComponent(id)}`, d).then((r) => body<{ status: string }>(r)),
-  /** `via`: what the code was for; 'manage' has no limits. */
-  approveCode: (code: string, scope: 'read' | 'write', reach: Reach) => post('/api/access/approve', { code, scope, ...reach }).then((r) => body<{ status: string; via?: AccessRequestView['via'] }>(r)),
+  /** A code that asks to manage agents is refused here (409): that is answered on its card. */
+  approveCode: (code: string, scope: 'read' | 'write', reach: Reach) => post('/api/access/approve', { code, scope, ...reach }).then((r) => body<{ status: string }>(r)),
 }
 
 /** "Chrome on macOS" from a user agent string. */

@@ -67,10 +67,10 @@ export function tellingZoom(story: Rect | undefined, area: Area): { zoom: number
  * Where the view goes for a sentence whose pictograms take `r`, from viewport `v`; null to stay. It stays while the
  * sentence is in view and readable (or as small as the person chose), so the zoom does not pump between steps.
  * Else it centres the sentence at the telling zoom — less only when the sentence would not fit, so a long one is
- * still seen whole, and the next one comes back to the telling zoom.
+ * still seen whole, and the next one comes back to the telling zoom. `pad`: room around it, less on a phone.
  */
-export function stepView(r: Rect, v: Viewport, area: Area, tell: number): Viewport | null {
-  const zoom = Math.min(tell, fitZoom(r, area, STEP_PAD))
+export function stepView(r: Rect, v: Viewport, area: Area, tell: number, pad = STEP_PAD): Viewport | null {
+  const zoom = Math.min(tell, fitZoom(r, area, pad))
   if (inView(r, v, area) && v.zoom >= Math.min(zoom, READABLE_ZOOM) - 1e-3) return null
   return centred(r, area, zoom)
 }

@@ -642,6 +642,9 @@ export class AccessService {
       this.looseFailures.set(who, recent)
       return { ok: false, error: typed ? 'no connect request has this code (it may have expired)' : 'a code has 8 letters and digits, like ABCD-EFGH', http: 404 }
     }
+    // Whoever types a code here does not see who asks, and picks boards, while managing reaches every board: this one is
+    // answered on its card. The request keeps waiting, and it was no wrong code. (One who may not give it: decide says so.)
+    if (p.via === 'manage' && (approver.kind === 'local' || approver.manage)) return { ok: false, error: 'Nobody was let in: this code asks to manage agents. Answer it on its card under “Waiting to connect”.', status: p.status, http: 409 }
     return this.decide(p.ref, { ...d, allow: true, code: typed }, approver)
   }
 

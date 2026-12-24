@@ -343,7 +343,21 @@ test('manage rights for a browser elsewhere: request → a managing page types t
   const wrong = await send('POST', `/api/access/requests/${ref}`, { allow: true, code: 'AAAA-AAAA' }, m)
   assert.equal(wrong.status, 403)
   assert.equal((await wrong.json()).attemptsLeft, MAX_CODE_ATTEMPTS - 1)
-  assert.equal((await send('POST', '/api/access/approve', { code: code.toLowerCase() }, m)).status, 200)
+  // typed into "Enter a code" it is stopped, whatever boards were chosen: that form does not say who asks (Q1067)
+  for (const [who, h2] of [['this machine', localPage()], ['a managing browser', m]] as const)
+    for (const body of [{ allBoards: true }, {}]) {
+      const r = await send('POST', '/api/access/approve', { code: code.toLowerCase(), ...body }, h2)
+      assert.equal(r.status, 409, who)
+      assert.match((await r.json()).error, /^Nobody was let in: this code asks to manage agents\. .*Waiting to connect/)
+    }
+  assert.equal((await (await call(`/api/access/manage-request/${id}`, { headers: h })).json()).status, 'pending', 'it keeps waiting')
+  for (let i = 0; i < 12; i++) assert.equal((await send('POST', '/api/access/approve', { code, allBoards: true }, m)).status, 409, 'and it is no wrong code: it uses up no try')
+  // nor through the agent on the canvas machine (canvas_approve), which types codes the same way
+  const byAgent = await call('/api/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) })
+  assert.equal(byAgent.status, 409)
+  assert.match((await byAgent.json()).error, /this code asks to manage agents/)
+  // on its card the code still works
+  assert.equal((await send('POST', `/api/access/requests/${ref}`, { allow: true, code: code.toLowerCase() }, m)).status, 200)
   assert.equal((await (await call(`/api/access/manage-request/${id}`, { headers: h })).json()).status, 'approved')
 
   // now this browser manages: it changes and revokes tokens, and sees the log

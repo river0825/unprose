@@ -1,0 +1,48 @@
+/* A finger's targets on a board page (docs/canvas.md "On a phone"): 44px at least. A mouse keeps the small ones.
+   Links within a sentence stay as they are. */
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .panel button:is(.small, .primary, .ghost),
+  .panel button.chat-chip,
+  .panel .panel-locate .link,
+  .panel .ops button,
+  .panel .dg-nb .wire-block,
+  .panel .wire-list .wire-block,
+  .panel .conn-node,
+  .panel .conn-list .conn-wire,
+  .panel button.marks-li { min-height: 44px; }
+  .panel .conn-list .conn-wire { min-width: 44px; }
+  .panel .conn-tail { align-items: center; }
+  .panel button.marks-li,
+  .panel .ops button { padding-block: 10px; }
+  .panel .panel-locate .link { display: inline-flex; align-items: center; }
+  .panel :is(.dg-nb, .wire-list) .wire-block { align-items: center; }
+  .panel .panel-link-open { min-width: 44px; }
+  /* WebKit draws a menu's own height unless it is told one */
+  .panel select { height: 44px; }
+
+  .todo-check { position: relative; }
+  .todo-check::before { content: ''; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  .panel .comment-form .key-hint { display: none; }
+}
+
+.story-corner { display: none; }
+
+@media (max-width: 720px) {
+  .panel .panel-locate { justify-content: space-between; align-items: center; gap: 8px; }
+  .panel .panel-locate > :only-child { margin-left: auto; }
+  .panel .panel-locate .panel-comment { border: 1px solid var(--rule-2); }
+  .panel .dg-story-highlights { scroll-margin-top: 8px; }
+
+  /* the keyboard covers what is below the field: its button is above it */
+  .panel .comment-form { flex-flow: row wrap; align-items: center; scroll-margin-top: 8px; }
+  .panel .comment-form label { flex: 1 1 0; }
+  .panel .comment-form .actions { order: 1; }
+  .panel .comment-form > :not(label, .actions) { order: 2; flex: 1 0 100%; }
+
+  /* Play story, not drawn at the board's scale (components/StoryCorner.tsx): left of Lines, under Back */
+  .story-corner { position: absolute; left: 8px; bottom: 15px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; box-shadow: var(--shadow-lift); }
+  select.story-corner { max-width: 160px; border: 1px solid var(--rule-2); border-radius: var(--radius); background: var(--chrome); color: var(--ink); font-size: 16px; font-weight: 500; }
+  .canvas-wrap:has(.run-drawer:not(.open)) .story-corner { bottom: 75px; }
+  .canvas-wrap:has(.run-drawer.open) .story-corner,
+  .app:has(textarea:focus) .story-corner { display: none; }
+}

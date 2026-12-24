@@ -18,7 +18,7 @@ import { useModelChoice } from '../inspector/useModel'
 import { useDraft } from '../drafts'
 import { useFrozen } from '../flow/freeze'
 import { highlightsOf } from '../../../src/diagrams/dsHighlights'
-import { HighlightMembers } from './HighlightMembers'
+import { HighlightMembers, StoryHighlights } from './HighlightMembers'
 import { headerGroups } from '../flow/headerStrips'
 import { PanelLink } from '../inspector/panelNav'
 import { holderOfItem } from '../../../src/routing'
@@ -79,9 +79,12 @@ export function DiagramFramePanel({ board, diagram, onSelect, onOpenFile }: { bo
       </HolderLine>
       {hidden ? <p className="muted">Its contents are hidden on the board, for everyone: Show on the frame (or right-click it → Show contents) draws them again.</p> : null}
       {!hidden && diagram.kind === 'domain-story' ? (
-        <p className="dg-replay">
-          <PlayStoryButton frameId={diagram.frame.id} /> <span className="muted">sentence by sentence, as in Egon.io</span>
-        </p>
+        <>
+          <p className="dg-replay">
+            <PlayStoryButton frameId={diagram.frame.id} /> <span className="muted">sentence by sentence, as in Egon.io</span>
+          </p>
+          <StoryHighlights key={diagram.frame.id} board={board} frameId={diagram.frame.id} onSelect={onSelect} />
+        </>
       ) : null}
       {!hidden && diagram.kind === 'ui-mock' ? (
         <>

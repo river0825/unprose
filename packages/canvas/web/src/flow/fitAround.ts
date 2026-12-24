@@ -12,6 +12,12 @@ const GAP = 12
 /** Never fit smaller than this share of the usual zoom to make room: unreadable text is worse than a covered corner. */
 const LEAST = 0.75
 
+const isUnder = (i: Box, v: { x: number; y: number; zoom: number }, cover: Box) => {
+  const x = i.x * v.zoom + v.x
+  const y = i.y * v.zoom + v.y
+  return x < cover.x + cover.w + NEAR && x + i.w * v.zoom > cover.x - NEAR && y < cover.y + cover.h + NEAR && y + i.h * v.zoom > cover.y - NEAR
+}
+
 /**
  * The padding for fitting `content` into a pane. The usual margin, unless one of `items` would then lie under `cover` (the
  * minimap, bottom left; in the pane's own pixels): room is made beside it or above it, whichever shows the board larger.
@@ -21,18 +27,24 @@ export function fitPadding(content: Box, items: Box[], pane: { w: number; h: num
   const bounds = { x: content.x, y: content.y, width: content.w, height: content.h }
   const view = (p: number | Padding) => getViewportForBounds(bounds, pane.w, pane.h, zoom.min, zoom.max, p)
   const usual = view(FIT_PADDING)
-  const under = items.some((i) => {
-    const x = i.x * usual.zoom + usual.x
-    const y = i.y * usual.zoom + usual.y
-    return x < cover.x + cover.w + NEAR && x + i.w * usual.zoom > cover.x - NEAR && y < cover.y + cover.h + NEAR && y + i.h * usual.zoom > cover.y - NEAR
-  })
-  if (!under) return FIT_PADDING
+  if (!items.some((i) => isUnder(i, usual, cover))) return FIT_PADDING
   const side = (size: number) => Math.floor((size - size / (1 + FIT_PADDING)) / 2)
   const px = (left: number, bottom: number): Padding => ({ top: `${side(pane.h)}px`, right: `${side(pane.w)}px`, bottom: `${bottom}px`, left: `${left}px` })
   const beside = px(Math.max(side(pane.w), Math.ceil(cover.x + cover.w + GAP)), side(pane.h))
   const above = px(side(pane.w), Math.max(side(pane.h), Math.ceil(pane.h - cover.y + GAP)))
   const best = view(beside).zoom > view(above).zoom ? beside : above
   return view(best).zoom < usual.zoom * LEAST ? FIT_PADDING : best
+}
+
+/** The same, with nothing of `items` under the corner buttons beside the panel (`cover`): room is made beside or above
+ *  them, whichever shows it larger. */
+export function aboveClear(content: Box, items: Box[], pane: { w: number; h: number }, usual: Padding, cover: Box | undefined, zoom: { min: number; max: number }): Padding {
+  if (!cover || !(content.w > 0 && content.h > 0)) return usual
+  const view = (p: Padding) => getViewportForBounds({ x: content.x, y: content.y, width: content.w, height: content.h }, pane.w, pane.h, zoom.min, zoom.max, p)
+  if (!items.some((i) => isUnder(i, view(usual), cover))) return usual
+  const beside = { ...usual, right: `${Math.ceil(pane.w - cover.x + GAP)}px` } as Padding
+  const above = { ...usual, bottom: `${Math.ceil(pane.h - cover.y + GAP)}px` } as Padding
+  return view(beside).zoom > view(above).zoom ? beside : above
 }
 
 /** With a phone's panel over the lower part of the board (`sheet` px high), what is shown goes above it, and below what

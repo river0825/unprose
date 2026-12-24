@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import type { ReplayModel } from '../diagrams/replay'
 import { SPEEDS, replay, type ReplayView } from '../flow/replay'
+import { isPhone } from '../usePhone'
 import { centred, keptZoom, stepView, tellingZoom, type Viewport } from '../flow/replayCamera'
 import './replay.css'
 
@@ -22,7 +23,11 @@ const PLAY = 'M8 5.5v13l10.5-6.5z'
 const PAUSE = 'M8 5v14M16 5v14'
 const STOP = 'M6 6l12 12M18 6L6 18'
 
-export function ReplayBar({ model, view, title }: { model: ReplayModel; view: ReplayView; title: string }) {
+/** On a phone: the margin of the view, and the room around a sentence (px). */
+const PHONE_MARGIN = 8
+
+/** `sheet`: how much a phone's open panel covers from the bottom (px); `panelOpen`: when to look again. */
+export function ReplayBar({ model, view, title, panelOpen, sheet }: { model: ReplayModel; view: ReplayView; title: string; panelOpen: boolean; sheet: () => number }) {
   const flow = useReactFlow()
   const n = model.steps.length
   const k = view.step
@@ -87,6 +92,17 @@ export function ReplayBar({ model, view, title }: { model: ReplayModel; view: Re
     return () => clearTimeout(t)
   }, [view.playing, view.speed, k, n])
 
+  // a phone's panel is opened to read: the story waits
+  useEffect(() => {
+    if (panelOpen && isPhone()) replay.update({ playing: false })
+  }, [panelOpen])
+  // a long sentence scrolls beside an open panel: the next one starts at its top
+  const sentence = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // in braces: Chrome's scrollTo returns a promise, which React would call as the effect's cleanup
+    sentence.current?.scrollTo({ top: 0 })
+  }, [k])
+
   // the view (flow/replayCamera.ts): the whole story when it can be read whole, else the sentences at a zoom where
   // their text can be read; then the current sentence when it is out of view or too small
   const cam = useRef<{ frame?: string; tell: number; to?: Viewport; until: number }>({ tell: 1, until: 0 })
@@ -96,9 +112,11 @@ export function ReplayBar({ model, view, title }: { model: ReplayModel; view: Re
       const r = root?.getBoundingClientRect()
       if (!r) return
       const bar = barRef.current?.getBoundingClientRect()
-      const m = 24
+      const phone = isPhone()
+      const m = phone ? PHONE_MARGIN : 24
+      const pad = phone ? PHONE_MARGIN : undefined
       const top = Math.max(0, bar ? bar.bottom - r.top : 0) + m
-      const area = { left: m, top, width: Math.max(1, r.width - 2 * m), height: Math.max(1, r.height - top - m) }
+      const area = { left: m, top, width: Math.max(1, r.width - 2 * m), height: Math.max(1, r.height - top - m - sheet()) }
       const known = (ids: string[]) => ids.filter((id) => flow.getNode(id))
       const c = cam.current
       const move = (to: Viewport | null, duration: number) => {
@@ -116,17 +134,17 @@ export function ReplayBar({ model, view, title }: { model: ReplayModel; view: Re
         const t = tellingZoom(story.length ? flow.getNodesBounds(story) : undefined, area)
         c.tell = t.zoom
         if (t.whole) move(centred(flow.getNodesBounds(story), area, t.zoom), 400)
-        else if (ids.length) move(stepView(flow.getNodesBounds(ids), c.to, area, c.tell), 400)
+        else if (ids.length) move(stepView(flow.getNodesBounds(ids), c.to, area, c.tell, pad), 400)
         return
       }
       if (!ids.length) return
       // still on its way from the last step: judge from where it is going; else a zoom the person made is kept
       const busy = Date.now() < c.until
       if (!busy) c.tell = keptZoom(c.tell, c.to?.zoom, flow.getZoom())
-      move(stepView(flow.getNodesBounds(ids), busy && c.to ? c.to : flow.getViewport(), area, c.tell), 500)
+      move(stepView(flow.getNodesBounds(ids), busy && c.to ? c.to : flow.getViewport(), area, c.tell, pad), 500)
     }, 30)
     return () => clearTimeout(timer)
-  }, [k, model.frameId])
+  }, [k, model.frameId, panelOpen, sheet])
 
   const said = step?.sentences.length ? step.sentences : ['(no sentence)']
   return (
@@ -174,7 +192,7 @@ export function ReplayBar({ model, view, title }: { model: ReplayModel; view: Re
           <Icon d={STOP} />
         </button>
       </div>
-      <div className="replay-sentence" aria-live="polite" aria-atomic="true">
+      <div ref={sentence} className="replay-sentence" aria-live="polite" aria-atomic="true">
         <span className="replay-sr">
           Sentence {k} of {n}:{' '}
         </span>

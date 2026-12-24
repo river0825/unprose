@@ -904,8 +904,8 @@ function EnterCode({ onDone }: { onDone: () => void }) {
     setBusy(true)
     setMsg(null)
     try {
-      const { via } = await accessApi.approveCode(code, readOnly ? 'read' : scope, reach.reach())
-      setMsg({ ok: true, text: via === 'manage' ? 'Approved — that browser may manage agents now, and so reach every board.' : `Approved for ${reach.text} — it is connecting now.` })
+      await accessApi.approveCode(code, readOnly ? 'read' : scope, reach.reach())
+      setMsg({ ok: true, text: `Approved for ${reach.text} — it is connecting now.` })
       setCode('')
       reach.clear() // the next one is not to get what this one got
       onDone()
@@ -956,7 +956,7 @@ function EnterCode({ onDone }: { onDone: () => void }) {
         </p>
       )}
       <ReachChoice choice={reach} busy={busy} />
-      {me.canManage && <p className="muted">A code that asks to manage agents reaches every board, whatever you choose.</p>}
+      {me.canManage && <p className="muted">A code that asks to manage agents is not taken here: use its card under “Waiting to connect”.</p>}
       {msg && !msg.atCode && (
         <p className={msg.ok ? 'access-ok' : 'access-error'} role={msg.ok ? 'status' : 'alert'} ref={said}>
           {msg.text}

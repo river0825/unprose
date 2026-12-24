@@ -13,6 +13,7 @@ import { filesOf, type Anchor } from '../inspector/anchor'
 import { useFreshMeta } from '../inspector/useFreshMeta'
 import { timeAgo } from '../time'
 import type { DiscussArg } from '../inspector/diff'
+import { ignoreSecondTap } from '../secondTap'
 import { DiagramElementPanel, DiagramFramePanel } from './DiagramInspector'
 import { UiMockPanel } from './UiMockPanel'
 import { isUiElement } from '../diagrams/uiProposal'
@@ -45,6 +46,8 @@ interface Props {
   sourceRequest?: { id: string; mode: 'view' | 'edit'; n: number } | null
   /** counts up when the board asks for the Selected tab (a tap on a legend's category, on a phone) */
   showSelected?: number
+  /** a story's highlights were asked for (n counts up): its frame is selected, and its list comes to the panel's top */
+  showHighlights?: { id: string; n: number }
   onComment: (targetId: string, text: string) => void
   /** chat with the selection: a comment marked `data.discuss = { model, about }` (docs/studio.md §2b) */
   onChat: (ids: string[], text: string, model: DiscussModel) => Promise<boolean> | void
@@ -124,7 +127,7 @@ const opCountOf = (c: Change | BriefChange) => ('opCount' in c ? c.opCount : c.o
 
 type Filter = 'all' | 'agent' | 'user'
 
-export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, sourceRequest, showSelected, onComment, onChat, onReply, onAnchoredComment, onEditText, onSelect, onMoveToContainer, onLocate, onToast, onWireChat, onUndoWire, onEditChat, onUndoUiText, onUiOps, onPickWireEvent, onDismiss, onHoverItems, onReveal, onAnnotate, onAddTodo, onCheckTodo, onReopenTodo, onShowMark, onResolve, onReopenThread, onShowThread }: Props) {
+export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, sourceRequest, showSelected, showHighlights, onComment, onChat, onReply, onAnchoredComment, onEditText, onSelect, onMoveToContainer, onLocate, onToast, onWireChat, onUndoWire, onEditChat, onUndoUiText, onUiOps, onPickWireEvent, onDismiss, onHoverItems, onReveal, onAnnotate, onAddTodo, onCheckTodo, onReopenTodo, onShowMark, onResolve, onReopenThread, onShowThread }: Props) {
   // counts up when a list's "2 resolved" is pressed: the Chats tab opens on them
   const [toResolved, setToResolved] = useState(0)
   const showResolved = () => {
@@ -153,7 +156,8 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
   // only inside a diagram frame: legacy diagram boards keep their old tab behaviour
   const inDiagram = Boolean(inFrame?.frame && ['event-storming', 'user-story-map', 'domain-story', 'ui-mock'].includes(inFrame.kind))
   useEffect(() => {
-    if (isBlock || isWire || selectedDiagram || inDiagram) setTab('item')
+    // in Chat, picking another item changes what the chat is about, not the tab
+    if (isBlock || isWire || selectedDiagram || inDiagram) setTab((t) => (t === 'chat' ? t : 'item'))
   }, [selectedId, isBlock, isWire, Boolean(selectedDiagram), inDiagram])
   useEffect(() => {
     if (sourceRequest) setTab('item')
@@ -162,12 +166,36 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
     if (showSelected) setTab('item')
   }, [showSelected])
   // a phone's panel is short: what is about the whole board gives its room to what is selected, to the chat's field, and to the list of chats
-  const aboutBoard = !(usePhone() && ((activeTab === 'item' && selected) || activeTab === 'chat' || activeTab === 'chats'))
+  const phone = usePhone()
+  const aboutBoard = !(phone && ((activeTab === 'item' && selected) || activeTab === 'chat' || activeTab === 'chats'))
   // another item's panel starts at its top, not where the last one was scrolled to
   const body = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (activeTab === 'item') body.current?.scrollTo({ top: 0 })
   }, [selectedId, activeTab])
+  // after the one above; the tab and the selection may arrive one render later
+  const asked = useRef(0)
+  useEffect(() => {
+    if (!showHighlights || asked.current === showHighlights.n || activeTab !== 'item' || selectedId !== showHighlights.id) return
+    asked.current = showHighlights.n
+    toTop(body.current?.querySelector('.dg-story-highlights'))
+  }, [showHighlights, selectedId, activeTab])
+  /** scrolls the panel's text only: scrollIntoView moves what is around it too, the tabs with it */
+  function toTop(el: Element | null | undefined) {
+    if (el && body.current) body.current.scrollTop += el.getBoundingClientRect().top - body.current.getBoundingClientRect().top - 8
+  }
+  // a phone's panel is short and the comment field is far down in it: a button beside "show on the board" goes there.
+  // All of it inside the tap: iPhone Safari opens the keyboard for nothing later
+  const toComment = () => {
+    const form = body.current?.querySelector<HTMLElement>('.comment-form')
+    const field = form?.querySelector('textarea')
+    if (!form || !field) return
+    // the keyboard may move the page under the finger, so wherever the second tap lands
+    ignoreSecondTap({ anywhere: true })
+    toTop(form)
+    field.focus()
+    field.setSelectionRange(field.value.length, field.value.length)
+  }
 
   // the conversations about it: its annotations and TODOs are listed in their own section
   const aboutIt = selected
@@ -231,6 +259,11 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
         {activeTab === 'item' && selectedIds.length ? (
           // a link in the panel moves the view away while the selection stays here: this brings the view back (also 2)
           <div className="panel-locate">
+            {phone && selected && !detail ? (
+              <button type="button" className="ghost small panel-comment" aria-label="Comment on this item" onClick={toComment}>
+                Comment
+              </button>
+            ) : null}
             <button type="button" className="link" data-item-link={selectedIds.join(' ')} onClick={() => onLocate(selectedIds)} title="Bring the view to the selection (2); ⌥← goes back to where the view was">
               ⌖ show on the board
             </button>
@@ -552,7 +585,7 @@ function ItemDetail({
           }}
         />
         <div className="actions">
-          <span className="muted">⌘ Enter to send</span>
+          <span className="muted key-hint">⌘ Enter to send</span>
           <button className="primary" type="submit" disabled={!draft.trim()}>
             Add comment
           </button>

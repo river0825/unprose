@@ -22,6 +22,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import './select.css'
+import './touch.css'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react'
 import type { Board, ColorToken, Item, ItemPatch, Op } from '../../src/model'
 import { isUnread, markSeen, newId, ownLock, layoutLock, LAYOUT_LOCK } from '../../src/model'
@@ -62,7 +63,7 @@ import { copyText } from './clipboard'
 import { sameWorkObject } from './diagrams/sameObject'
 import { highlightsOf } from '../../src/diagrams/dsHighlights'
 import { highlightMembers, isHighlightLegend } from './diagrams/highlightMembers'
-import { abovePanel, FIT_PADDING, fitPadding } from './flow/fitAround'
+import { aboveClear, abovePanel, FIT_PADDING, fitPadding } from './flow/fitAround'
 import { applyWireMode, catchAllWires, type WireBadge } from './flow/catchAll'
 import { useBoard } from './store'
 import { RunOverlay } from './run/RunOverlay'
@@ -84,6 +85,9 @@ import { FocusBanner, readFollow, writeFollow } from './components/FocusBanner'
 import { EmptyBoardHint } from './components/AskHints'
 import type { FocusRequest } from './store'
 import { ReplayBar } from './components/ReplayBar'
+import { StoryCorner } from './components/StoryCorner'
+import { legendAt, storiesOf, type Story } from './flow/boardStories'
+import { ignoreSecondTap } from './secondTap'
 import { applyReplay, replay, replayFrameOf, useReplay } from './flow/replay'
 import { buildReplay } from './diagrams/replay'
 import { reuse, sameEdge, sameNode } from './flow/reuse'
@@ -199,10 +203,6 @@ function BoardInner({ id }: { id: string }) {
     const banner = openNow.current && low ? wrapRef.current?.querySelector<HTMLElement>('.focus-banner') : null
     return { low: low && backShown.current ? low + BACK_ROW : low, head: banner ? banner.offsetTop + banner.offsetHeight : 0 }
   }, [sheet])
-  const aroundCovers = useCallback(() => {
-    const { low, head } = covered()
-    return low ? abovePanel(low, head) : undefined
-  }, [covered])
   // a tap on a legend's category asks the panel for its Selected tab
   const [showSelected, setShowSelected] = useState(0)
   // connect notifications (AccessCenter) sit in the canvas area: below the header, left of the open panel
@@ -512,7 +512,7 @@ function BoardInner({ id }: { id: string }) {
   const farOut = useStore((s) => s.transform[2] < LINK_ZOOM)
   const band = useRef<{ before: string[]; additive: boolean } | null>(null)
   const pointerAt = useRef<{ x: number; y: number } | null>(null)
-  const pressed = useRef<{ before: string[]; additive: boolean }>({ before: [], additive: false })
+  const pressed = useRef<{ before: string[]; additive: boolean; touch?: boolean }>({ before: [], additive: false })
   const onNodesChange = useCallback(
     (changes: NodeChange<ItemNode>[]) => {
       const b = band.current
@@ -564,13 +564,33 @@ function BoardInner({ id }: { id: string }) {
     [],
   )
 
+  // the margin for showing these items (none: the whole board) above a phone's panel, clear of the corner buttons too
+  const aroundCovers = useCallback(
+    (ids?: string[], max?: number) => {
+      const { low, head } = covered()
+      if (!low) return undefined
+      const { width, height, minZoom, maxZoom } = rf.getState()
+      const shown = flow.getNodes().filter((n) => !n.hidden && (!ids || ids.includes(n.id)))
+      const box = (ns: Node[]) => {
+        const b = flow.getNodesBounds(ns)
+        return { x: b.x, y: b.y, w: b.width, h: b.height }
+      }
+      const pane = wrapRef.current?.querySelector('.react-flow')?.getBoundingClientRect()
+      const buttons = [...(wrapRef.current?.querySelectorAll('.react-flow__controls-fitview, .view-toggle') ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width)
+      const [left, top] = [Math.min(...buttons.map((r) => r.left)), Math.min(...buttons.map((r) => r.top))]
+      const cover = pane && buttons.length ? { x: left - pane.left, y: top - pane.top, w: Math.max(...buttons.map((r) => r.right)) - left, h: Math.max(...buttons.map((r) => r.bottom)) - top } : undefined
+      const inside = shown.filter((n) => shown.length === 1 || !isContainer((n as ItemNode).data.item))
+      return aboveClear(box(shown), inside.map((n) => box([n])), { w: width, h: height }, abovePanel(low, head), cover, { min: minZoom, max: max ?? maxZoom })
+    },
+    [flow, rf, covered],
+  )
   // every jump below marks where the view was, so ⌥← can bring it back (flow/viewHistory.ts)
   const views = useViewHistory()
   const locate = useCallback(
     (ids: string[]) => {
       if (!ids.length) return
       views.mark()
-      flow.fitView({ nodes: ids.map((i) => ({ id: i })), padding: aroundCovers() ?? 0.4, duration: glide(300), maxZoom: 1.2 })
+      flow.fitView({ nodes: ids.map((i) => ({ id: i })), padding: aroundCovers(ids, 1.2) ?? 0.4, duration: glide(300), maxZoom: 1.2 })
     },
     [flow, aroundCovers, views],
   )
@@ -580,7 +600,8 @@ function BoardInner({ id }: { id: string }) {
       setPanelOpen(open)
       const high = slotRef.current?.offsetHeight ?? 0
       const chosen = flow.getNodes().filter((n) => n.selected && !n.hidden)
-      if (!open || !isPhone() || !high || !chosen.length) return
+      // a story being told moves the view itself (ReplayBar)
+      if (!open || !isPhone() || !high || !chosen.length || replay.get()) return
       const { height, transform } = rf.getState()
       const [, y, zoom] = transform
       const box = flow.getNodesBounds(chosen)
@@ -591,8 +612,9 @@ function BoardInner({ id }: { id: string }) {
   // the whole board in view, nothing of it under the minimap (a frame's empty corner may be): flow/fitAround.ts
   const fitAll = useCallback(
     (duration?: number) => {
-      if (sheet()) {
-        flow.fitView({ padding: abovePanel(sheet()), duration })
+      const above = aroundCovers()
+      if (above) {
+        flow.fitView({ padding: above, duration })
         return
       }
       const { width, height, minZoom, maxZoom } = rf.getState()
@@ -608,7 +630,7 @@ function BoardInner({ id }: { id: string }) {
       const padding = cover ? fitPadding(box(shown), shown.filter((n) => !isContainer((n as ItemNode).data.item)).map((n) => box([n])), { w: width, h: height }, cover, { min: minZoom, max: maxZoom }) : FIT_PADDING
       flow.fitView({ padding, duration })
     },
-    [flow, rf, sheet],
+    [flow, rf, aroundCovers],
   )
   // a jump to something a hidden frame holds lands on that frame, collapsed, and says so (flow/hiddenFrames.ts)
   const throughHidden = useCallback(
@@ -647,8 +669,41 @@ function BoardInner({ id }: { id: string }) {
     },
     [reveal, store],
   )
+  // Zoomed out on a phone a legend is too small to hit: a tap on it or just beside it opens the panel at the story's
+  // highlights, all of them (docs/canvas.md "On a phone"). Read when tapped: the view has moved since it was drawn.
+  const [showHighlights, setShowHighlights] = useState<{ id: string; n: number }>()
+  const openHighlights = useCallback(
+    (frame: string) => {
+      ignoreSecondTap()
+      select([frame])
+      setPanelOpen(true)
+      setShowSelected((n) => n + 1)
+      setShowHighlights((s) => ({ id: frame, n: (s?.n ?? 0) + 1 }))
+    },
+    [select],
+  )
+  const legendTapped = (e: ReactMouseEvent): string | undefined => {
+    const pane = wrapRef.current?.querySelector('.react-flow')?.getBoundingClientRect()
+    const [x, y, zoom] = rf.getState().transform
+    if (!board || !pane || !isPhone() || zoom >= LINK_ZOOM || replay.get() || play.get()) return undefined
+    const byFrame = new Map<string, Node[]>()
+    for (const n of flow.getNodes()) {
+      const it = board.items[n.id]
+      if (!n.hidden && it?.parent && isHighlightLegend(it)) byFrame.set(it.parent, [...(byFrame.get(it.parent) ?? []), n])
+    }
+    const legends = [...byFrame].map(([id, ns]) => {
+      const b = flow.getNodesBounds(ns)
+      const [left, top] = [pane.left + x + b.x * zoom, pane.top + y + b.y * zoom]
+      return { id, rect: { left, top, right: left + b.width * zoom, bottom: top + b.height * zoom } }
+    })
+    return legendAt(legends, e.clientX, e.clientY)
+  }
   const onNodeClick = useCallback(
     (e: ReactMouseEvent, node: Node) => {
+      const it = board?.items[node.id]
+      // an element beside a legend is meant itself; a frame's paper is not
+      const story = it && (isHighlightLegend(it) || isContainer(it)) && tool === 'select' ? legendTapped(e) : undefined
+      if (story) return openHighlights(story)
       // what a legend's category marks is listed in the panel, which a phone keeps closed
       if (isPhone() && !e.metaKey && !e.ctrlKey && !e.shiftKey && isHighlightLegend(board?.items[node.id])) {
         setPanelOpen(true)
@@ -658,7 +713,7 @@ function BoardInner({ id }: { id: string }) {
       const to = clickTargetOf(board, board.items[node.id])
       if (to) clickThrough(to)
     },
-    [board, clickThrough],
+    [board, clickThrough, openHighlights, tool],
   )
 
   // "Take me there": fit the view to these items and select them (the palette, ?frame= links, canvas_focus).
@@ -672,10 +727,15 @@ function BoardInner({ id }: { id: string }) {
         return
       }
       select(known)
-      flow.fitView({ nodes: known.map((i) => ({ id: i })), padding: aroundCovers() ?? 0.2, duration: glide(350), maxZoom: 1.2 })
+      flow.fitView({ nodes: known.map((i) => ({ id: i })), padding: aroundCovers(known, 1.2) ?? 0.2, duration: glide(350), maxZoom: 1.2 })
     },
     [board, fitAll, flow, select, aroundCovers, views, throughHidden],
   )
+  // once the panel is open, so the story is shown above it
+  useEffect(() => {
+    if (showHighlights) goTo([showHighlights.id])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showHighlights])
   const goToRequest = useCallback(
     (r: FocusRequest) => {
       goTo(r.ids)
@@ -1773,6 +1833,7 @@ function BoardInner({ id }: { id: string }) {
     set()
     return rf.subscribe((s, prev) => s.transform[2] !== prev.transform[2] && set())
   }, [phone, rf, Boolean(board)])
+  const stories = useMemo(() => (board ? storiesOf(board) : []), [board])
   const barThread = ((it) => (phone && it?.type === 'comment' && selectedIds.length === 1 && !notResolvable(it) && threadRoot(board!, it.id)?.id === it.id && commentsShown.get(it.id) === 'open' ? it : undefined))(board?.items[selectedIds[0]])
 
   // first load → fit, or centre the deep-linked item (?focus=<id>)
@@ -1849,7 +1910,7 @@ function BoardInner({ id }: { id: string }) {
 
   return (
     <div className={`app ${panelOpen ? 'panel-open' : ''}`} style={{ '--panel-w': `${panelWidth}px` } as CSSProperties}>
-      <Header store={store} title={board.title} kind={KIND_NAMES[board.kind] ?? board.kind} panelOpen={panelOpen} setPanelOpen={openPanel} onHandoff={handoff} handed={handed} onGoTo={() => setGotoOpen(true)} />
+      <Header store={store} title={board.title} kind={KIND_NAMES[board.kind] ?? board.kind} panelOpen={panelOpen} setPanelOpen={openPanel} onHandoff={handoff} handed={handed} onGoTo={() => setGotoOpen(true)} highlights={stories.filter((s) => s.highlights)} onHighlights={openHighlights} />
       <Rail
         color={color}
         setColor={setColor}
@@ -1871,9 +1932,17 @@ function BoardInner({ id }: { id: string }) {
         className={`canvas-wrap notes-${notesMode} annotations-${annotationsMode} todos-${todosMode}${replayView && replayModel?.steps.length ? ' replaying' : ''}${farOut ? ' far-out' : ''}`}
         ref={wrapRef}
         onDoubleClick={onWrapDoubleClick}
+        // with `selectionOnDrag` React Flow (12.12) answers a click on empty paper for a mouse only: a finger's is answered here
+        onClick={(e) => {
+          if (!pressed.current.touch || !(e.target as HTMLElement).classList.contains('react-flow__pane')) return
+          const story = tool === 'select' ? legendTapped(e) : undefined
+          if (story) return openHighlights(story)
+          handlers.onPaneClick(e)
+          rf.getState().resetSelectedElements()
+        }}
         // what a rubber band needs (flow/bandSelect.ts): the selection when the drag began, Shift, and where the pointer is
         onPointerDownCapture={(e) => {
-          pressed.current = { before: selectedRef.current, additive: e.shiftKey || e.metaKey || e.ctrlKey }
+          pressed.current = { before: selectedRef.current, additive: e.shiftKey || e.metaKey || e.ctrlKey, touch: e.pointerType === 'touch' }
           pointerAt.current = { x: e.clientX, y: e.clientY }
         }}
         onPointerMoveCapture={(e) => {
@@ -1957,6 +2026,7 @@ function BoardInner({ id }: { id: string }) {
         </BoardLinkContext.Provider>
         </EditContext.Provider>
         <LinkBack jumps={links} />
+        {phone && !panelOpen && !replayView && !playState && !barThread ? <StoryCorner stories={stories} /> : null}
         {Object.keys(board.items).length === 0 && !newComments.size && <EmptyBoardHint />}
         <RunOverlay board={board} />
         <FocusBanner
@@ -1970,7 +2040,7 @@ function BoardInner({ id }: { id: string }) {
           onGo={goToRequest}
           onDismiss={store.clearFocus}
         />
-        {replayView && replayModel?.steps.length ? <ReplayBar model={replayModel} view={replayView} title={board.items[replayView.frameId]?.text ?? 'Domain story'} /> : null}
+        {replayView && replayModel?.steps.length ? <ReplayBar model={replayModel} view={replayView} title={board.items[replayView.frameId]?.text ?? 'Domain story'} panelOpen={panelOpen} sheet={sheet} /> : null}
         {playState && playState.screen && playModel?.screens.length ? <PlayBar model={playModel} state={playState} title={board.items[playState.frameId]?.text ?? 'UI mock'} /> : null}
         <GoToPalette board={board} open={gotoOpen} onClose={() => setGotoOpen(false)} onGo={(t) => goTo([t.id])} />
         {tool === 'comment' && <div className="hint">Click an item to comment on it. Esc cancels.</div>}
@@ -2001,6 +2071,7 @@ function BoardInner({ id }: { id: string }) {
             selectedIds={selectedIds}
             sourceRequest={sourceRequest}
             showSelected={showSelected}
+            showHighlights={showHighlights}
             onHoverItems={onHoverItems}
             onReveal={reveal}
             onComment={async (tid, text) => Boolean((await addComment(tid, text)?.saved)?.ok)}
@@ -2129,6 +2200,8 @@ function Header({
   onHandoff,
   handed,
   onGoTo,
+  highlights,
+  onHighlights,
 }: {
   store: ReturnType<typeof useBoard>
   title: string
@@ -2138,6 +2211,8 @@ function Header({
   onHandoff: () => void
   handed: boolean
   onGoTo?: () => void
+  highlights?: Story[]
+  onHighlights?: (frameId: string) => void
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(title)
@@ -2219,7 +2294,7 @@ function Header({
         narrow={phone}
         kind={kind}
         answeredBy={answeredBy}
-        menu={store.board ? { presence: watching, watching: store.agentWatching, connected: store.online, handed, onHandoff, onGoTo, boardId: store.board.id, navigate } : undefined}
+        menu={store.board ? { presence: watching, watching: store.agentWatching, connected: store.online, handed, onHandoff, onGoTo, highlights, onHighlights, boardId: store.board.id, navigate } : undefined}
         panelOpen={panelOpen}
         setPanelOpen={setPanelOpen}
         unsaved={unsavedButton}

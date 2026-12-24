@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { getViewportForBounds } from '@xyflow/react'
-import { abovePanel, FIT_PADDING, fitPadding, type Box } from '../web/src/flow/fitAround.js'
+import { aboveClear, abovePanel, FIT_PADDING, fitPadding, type Box } from '../web/src/flow/fitAround.js'
 
 const pane = { w: 1232, h: 756 }
 const cover = { x: 15, y: 591, w: 200, h: 150 }
@@ -41,4 +41,24 @@ test('room is made on the side that leaves the board larger', () => {
 test('above a phone’s panel: 16 px clear of it, and of what lies over the top', () => {
   assert.deepEqual(abovePanel(300.4), { top: '16px', right: '16px', bottom: '316px', left: '16px' })
   assert.equal(abovePanel(300, 52).top, '68px')
+})
+
+test('above a phone’s panel nothing lies under the corner buttons: room beside or above them, whichever is larger', () => {
+  const phone = { w: 375, h: 505 }
+  const buttons = { x: 250, y: 148, w: 109, h: 44 }
+  const under = (content: Box, items: Box[], p: ReturnType<typeof abovePanel>) => {
+    const v = getViewportForBounds({ x: content.x, y: content.y, width: content.w, height: content.h }, phone.w, phone.h, 0.05, 1.2, p)
+    return items.filter((i) => (i.x + i.w) * v.zoom + v.x > buttons.x && i.x * v.zoom + v.x < buttons.x + buttons.w && (i.y + i.h) * v.zoom + v.y > buttons.y && i.y * v.zoom + v.y < buttons.y + buttons.h)
+  }
+  const at = (w: number, h: number) => {
+    const content = { x: 0, y: 0, w, h }
+    const items = [{ x: 0, y: 0, w: 158, h: 120 }, { x: w - 158, y: h - 120, w: 158, h: 120 }]
+    const p = aboveClear(content, items, phone, abovePanel(304), buttons, { min: 0.05, max: 1.2 })
+    assert.deepEqual(under(content, items, p), [], `${w}×${h}`)
+    return p
+  }
+  assert.equal(at(2200, 700).right, '16px') // wide: above the buttons
+  assert.equal(at(500, 900).bottom, '320px') // tall: beside them
+  // nothing in that corner: the usual room
+  assert.deepEqual(aboveClear({ x: 0, y: 0, w: 2200, h: 700 }, [{ x: 0, y: 0, w: 158, h: 120 }], phone, abovePanel(304), buttons, { min: 0.05, max: 1.2 }), abovePanel(304))
 })

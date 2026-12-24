@@ -42,6 +42,34 @@
   .replay-sentence { font-size: 14px; }
 }
 
+/* A phone: every control 44px. Title, Ghost, count and Stop; then the buttons (the ::before breaks the row). */
+@media (max-width: 720px) {
+  .replay-bar .replay-row button.icon { min-width: 44px; min-height: 44px; }
+  .replay-bar .replay-speed { width: 70px; height: 44px; font-size: 16px; }
+  .replay-bar .replay-ghost-toggle { min-height: 44px; }
+  .replay-bar:not(.play-bar) { left: 8px; right: 8px; top: 8px; transform: none; width: auto; max-width: none; gap: 2px; padding: 2px 8px 8px; }
+  .replay-bar:not(.play-bar) .replay-row { gap: 0 8px; }
+  .replay-bar:not(.play-bar) .replay-row::before { content: ''; order: 4; flex: 0 0 100%; }
+  .replay-bar:not(.play-bar) .replay-kicker { display: none; }
+  .replay-bar:not(.play-bar) .replay-title { flex: 1 1 0; max-width: none; }
+  .replay-bar:not(.play-bar) .replay-ghost-toggle { order: 1; }
+  .replay-bar:not(.play-bar) .replay-count { order: 2; }
+  .replay-bar:not(.play-bar) .replay-stop { order: 3; margin-left: 0; }
+  .replay-bar:not(.play-bar) .replay-buttons { display: contents; }
+  .replay-bar:not(.play-bar) .replay-buttons > :not(.replay-ghost-toggle) { order: 5; }
+  .replay-bar:not(.play-bar) .replay-sentence { font-size: 14px; }
+
+  /* the panel takes the lower half: one row, what is needed to go on, and three lines of the sentence */
+  .app.panel-open .replay-bar:not(.play-bar) { top: 6px; padding: 2px 8px 6px; }
+  .app.panel-open .replay-bar:not(.play-bar) .replay-row { flex-wrap: nowrap; justify-content: space-between; }
+  .app.panel-open .replay-bar:not(.play-bar) .replay-row::before,
+  .app.panel-open .replay-bar:not(.play-bar) :is(.replay-title, .replay-speed, .replay-ghost-toggle, .replay-buttons > [aria-label='Restart']) { display: none; }
+  .app.panel-open .replay-bar:not(.play-bar) :is(.replay-count, .replay-buttons, .replay-stop) { order: 0; }
+  .app.panel-open .replay-bar:not(.play-bar) .replay-count { white-space: nowrap; }
+  .app.panel-open .replay-bar:not(.play-bar) .replay-buttons { display: flex; flex-wrap: nowrap; gap: 8px; }
+  .app.panel-open .replay-bar:not(.play-bar) .replay-sentence { max-height: 57px; overflow-y: auto; }
+}
+
 /* the board during a replay — Egon.io: the current activity's line thick, its verb bold, its number filled */
 .react-flow__node.replay-ghost, .react-flow__edge.replay-ghost { opacity: 0.13; pointer-events: none; }
 .ds-seq.replay-ghost, .edge-label.replay-ghost { opacity: 0.13; }

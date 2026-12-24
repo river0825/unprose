@@ -957,7 +957,7 @@ button.wire-pick { cursor: pointer; font: inherit; }
 .item-link.on-board:hover { text-decoration-thickness: 3px; }
 .item-link.missing { text-decoration-style: dashed; }
 /* zoomed out, a finger on a card means the card: iOS hands the press to a link nearby (BoardPage.tsx LINK_ZOOM) */
-@media (pointer: coarse) { .canvas-wrap.far-out .react-flow .item-link { pointer-events: none; } }
+@media (pointer: coarse) { .canvas-wrap.far-out .react-flow .item-link { pointer-events: none; text-decoration: none; background: none; } }
 .item-link:focus-visible { outline-color: currentColor; }
 .sticky { --link-wash: color-mix(in srgb, #fff 40%, transparent); }
 .todo-card.done { --link-wash: transparent; }

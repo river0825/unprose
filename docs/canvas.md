@@ -460,7 +460,8 @@ canvas that already sits behind an access proxy that does the job. Local-only ac
   offers two ways: (a) open it on the canvas machine — `http://localhost:4400/agents` — or from your computer forward
   the port, `ssh -L 4400:localhost:4400 <canvas host>`, and open that address; (b) **Request manage rights**: the page
   shows a pairing code, and a page that already manages agents (or the canvas machine) sees *“<browser> asks to manage
-  agents”* and allows it — on the canvas machine with one click, from another managing browser by typing the code. The
+  agents”* and allows it on that card — on the canvas machine with one click, from another managing browser by typing the
+  code. *Enter a code* and `canvas_approve` do not take this code: they do not show who asks. The
   same rules as a connect request: 10 minutes, five wrong codes lock it, at most 3 waiting per address; a browser can
   never approve its own request, and pages that do not manage are not shown it. Once allowed, that browser session
   manages agents until it is revoked (revoke it on the page to take the right back).
@@ -1032,9 +1033,9 @@ longest field is cut and ends in `… (cut)`. `<repo>` is `UNPROSE_ISSUES_REPO`,
 | GET/POST | `/api/access/agents` | `{ name, scope, projects?, boards?, allBoards?, publicUrl? }` | the agents, pending requests, `canManage`, `whyNotManage?`, `audit` (the access log, manage only) · make a token → `201 { agent, token, setup }` (token shown once). Without a board limit it needs `allBoards: true` (else `400`, `field: 'allBoards'`), unless `projects` limits it and `boards` is left out |
 | DELETE | `/api/access/agents/:id` | `?forget=1` | revoke (forget a revoked one); logged |
 | PATCH | `/api/access/agents/:id` | `{ name?, scope?, projects?, boards?, allBoards? }` | rename and / or change access in place (`[]` or `null` = no limit; taking away the last limit needs `allBoards: true`, else `400`) → `{ ok, from?, name, agent, changed }`; logged; boards naming a renamed agent follow |
-| POST/GET | `/api/access/manage-request` · `/api/access/manage-request/:id` | | a signed-in browser that may not manage asks for the right → `{ id, code, expiresAt }` · its status (`pending` / `approved` / `denied` / `expired`); approved with `/api/access/requests/:id` or `/api/access/approve` by a page that manages |
+| POST/GET | `/api/access/manage-request` · `/api/access/manage-request/:id` | | a signed-in browser that may not manage asks for the right → `{ id, code, expiresAt }` · its status (`pending` / `approved` / `denied` / `expired`); approved with `/api/access/requests/:id` by a page that manages (not with `/api/access/approve`: `409`) |
 | GET | `/api/access/feedback` | | `{ feedback }` — the agents page's *Feedback from agents* (manage only) |
-| GET/POST | `/api/access/requests` · `/api/access/requests/:id` · `/api/access/approve` | `{ allow, scope?, projects?, boards?, allBoards?, name?, code?, manage? }` · `{ code, … }` | pending requests · allow / deny one · allow the one whose code this is (→ `{ status, via }`, `via: 'manage'` when it asked for manage rights). Without a board limit, allowing needs `allBoards: true`, unless `projects` limits it and `boards` is left out (a request for manage rights does not need it). That, a project or board id that cannot be kept, or `projects` from a page limited to boards → `400 { error, field }`, the request keeps waiting |
+| GET/POST | `/api/access/requests` · `/api/access/requests/:id` · `/api/access/approve` | `{ allow, scope?, projects?, boards?, allBoards?, name?, code?, manage? }` · `{ code, … }` | pending requests · allow / deny one · allow the one whose code this is (→ `{ status, via }`; the code of a request for manage rights → `409`, it keeps waiting and no try is used up). Without a board limit, allowing needs `allBoards: true`, unless `projects` limits it and `boards` is left out (a request for manage rights does not need it). That, a project or board id that cannot be kept, or `projects` from a page limited to boards → `400 { error, field }`, the request keeps waiting |
 | WS | `/ws` | | the server socket: `access-request` / `access-resolved` (pages that may approve; a request for manage rights only to pages that may manage), `access-changed` |
 | WS | `/ws/:id` | | `{ type:'hello', board }` then `{ type:'change', change }` per change |
 
@@ -1529,6 +1530,12 @@ and *Docs*, and a blue dot while an agent is watching. A suggested responder, or
 below. One tap selects an element. With the panel open, *Fit view* and links in the panel show things above it, and what is
 selected takes the whole panel, as do *Chat* and *Chats*: the board's context, file handovers and TODOs are on the other
 tabs. An open thread has **Resolve** and **Fold** in the bottom-left corner, except while you type ([Resolved threads](#resolved-threads)).
+A tap on the empty board deselects. **Comment**, at the top of a selected element's panel, goes to the comment field.
+
+What shrinks with the board has a second way that does not. **Play story**, in the bottom-left corner, plays the board's
+domain story; with several it asks which. Zoomed out, a tap on a story's highlight legend, or just beside it, lists all its
+highlights in the panel, as does **⋯** → *Highlights*. Opening the panel while a story plays pauses it: the bar keeps the
+sentence, back, next, play and stop, and the sentence is shown between the bar and the panel. Buttons are at least 44 px.
 
 ### A phone on its side, a tablet
 

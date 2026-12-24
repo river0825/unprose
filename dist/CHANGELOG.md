@@ -6,6 +6,33 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.39.0] — 2026-12-24
+
+### Added
+- **On a phone, *Play story* has a button of its own** in the bottom-left corner; the one on the story shrinks with the
+  board. With several domain stories it asks which one.
+- **A story's highlights are listed in its panel**: select the story's frame. On a phone, zoomed out, a tap on the legend or
+  just beside it opens that list, and so does **⋯** → *Highlights*.
+- **On a phone, *Comment* at the top of a selected element's panel** goes straight to the comment field, with *Add comment*
+  above the field, where the keyboard does not cover it.
+
+### Changed
+- **On a phone, opening the panel pauses a story being played**, and the sentence stays in view between the bar and the
+  panel. The bar is one row there: the count, back, next, play and stop.
+- **On a touch screen the panel's buttons, links and menus are at least 44 px high**, and so are the replay bar's.
+- **A code that asks to manage agents is no longer taken by *Enter a code*.** The form does not show who asks, and the
+  boards chosen there did not count: managing reaches every board. The code is now refused with where to use it, its
+  card under *Waiting to connect*; the request keeps waiting and no try is used up. API: `POST /api/access/approve` and
+  `canvas_approve` answer `409` for such a code (before: approved, `via: "manage"`). Approving it on its card
+  (`POST /api/access/requests/:id`) is unchanged.
+
+### Fixed
+- **A tap on the empty board deselects on a touch screen.** It did nothing.
+- **Chat stays open when you pick another element of a diagram**, and with a comment picked it is about that comment's
+  thread. It went to *Selected*, or said nothing was selected.
+- **What is moved into view on a phone is clear of the corner buttons**, also an element drawn several times.
+- ***Handed to agent* stays while the phone's ⋯ menu is open.** It went away after a few seconds.
+
 ## [0.38.0] — 2026-12-24
 
 ### Changed
@@ -1438,7 +1465,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/river0825/unprose/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/river0825/unprose/compare/v0.37.2...v0.38.0
 [0.37.2]: https://github.com/river0825/unprose/compare/v0.37.1...v0.37.2
 [0.37.1]: https://github.com/river0825/unprose/compare/v0.37.0...v0.37.1

@@ -3,6 +3,7 @@
 // tap, only the title gives way (docs/canvas.md "On a phone"). The desktop's header is Header in BoardPage.tsx.
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { StudioControl } from './StudioControl'
+import type { Story } from '../flow/boardStories'
 import './phone-header.css'
 
 interface Menu {
@@ -13,14 +14,20 @@ interface Menu {
   handed: boolean
   onHandoff: () => void
   onGoTo?: () => void
+  /** the stories that have highlights, and the way to each one's list in the panel */
+  highlights?: Story[]
+  onHighlights?: (frameId: string) => void
   boardId: string
   navigate: (path: string) => void
 }
 
-function MoreMenu({ presence, watching, connected, handed, onHandoff, onGoTo, boardId, navigate }: Menu) {
+function MoreMenu({ presence, watching, connected, handed, onHandoff, onGoTo, highlights = [], onHighlights, boardId, navigate }: Menu) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
+  // said until the menu closes: the agent stops watching once it has the board, which must not read as a failure
+  const [sent, setSent] = useState(false)
+  useEffect(() => setSent((s) => open && (s || handed)), [open, handed])
   const close = () => {
     setOpen(false)
     button.current?.focus()
@@ -71,7 +78,7 @@ function MoreMenu({ presence, watching, connected, handed, onHandoff, onGoTo, bo
             <span>{presence}</span>
             <span className="muted">{connected ? 'live' : 'offline'}</span>
           </p>
-          {handed ? (
+          {handed || sent ? (
             <p className="more-status more-handed" role="status">
               Handed to agent
             </p>
@@ -97,6 +104,21 @@ function MoreMenu({ presence, watching, connected, handed, onHandoff, onGoTo, bo
               Go to…
             </button>
           ) : null}
+          {onHighlights
+            ? highlights.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="more-row"
+                  onClick={() => {
+                    close()
+                    onHighlights(s.id)
+                  }}
+                >
+                  {highlights.length > 1 ? `Highlights: ${s.title}` : 'Highlights'}
+                </button>
+              ))
+            : null}
           <StudioControl boardId={boardId} />
           <a
             className="more-row"

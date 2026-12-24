@@ -117,7 +117,7 @@ export const USM_ROLES: Record<string, RoleInfo> = {
 
 const DST = 'domainstorytelling.org'
 export const DOMAIN_STORY_ROLES: Record<string, RoleInfo> = {
-  actor: { name: 'Actor', colour: 'pictogram (person · group · system)', meaning: 'A person, a group of people, or a software system. Every actor appears only once in the story.', page: DST },
+  actor: { name: 'Actor', colour: 'pictogram (person · group · system)', meaning: 'A person, a group of people, or a software system. Drawn once, unless the story lets it repeat.', page: DST },
   'work-object': { name: 'Work object', colour: 'pictogram', meaning: 'What actors create, work with and exchange — a document, a physical thing, a digital object. Every activity gets its own work object.', page: DST },
   activity: { name: 'Activity', colour: 'arrow with a numbered circle', meaning: 'A verb from the domain language; the number in the circle at its origin orders the sentences. With no work object it runs straight from actor to actor.', page: DST },
   'activity-to': { name: 'Activity (onward)', colour: 'arrow', meaning: 'The work object going on to the receiving actor.', page: DST },
