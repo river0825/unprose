@@ -4,7 +4,7 @@
 // phone that drops the page in the background does not lose it; without storage it lives as long as the page.
 import { useCallback, useSyncExternalStore } from 'react'
 
-export type DraftKind = 'comment' | 'chat' | 'reply' | 'note'
+export type DraftKind = 'comment' | 'chat' | 'reply' | 'note' | 'edit'
 
 /** What a draft is about. Several elements are the same subject in any order; none = the whole board. */
 export const draftKey = (boardId: string, kind: DraftKind, about: string | readonly string[]): string =>
@@ -53,6 +53,9 @@ const drafts = new Drafts(() => (typeof sessionStorage === 'undefined' ? undefin
 /** The text as it is now, for a handler that must not act on the text of the last render. */
 export const draftNow = (boardId: string, kind: DraftKind, about: string | readonly string[]): string => drafts.get(draftKey(boardId, kind, about))
 
+/** Put a text back as the draft, e.g. when a discard is undone. */
+export const setDraftText = (boardId: string, kind: DraftKind, about: string | readonly string[], text: string): void => drafts.set(draftKey(boardId, kind, about), text)
+
 /** `sent` went out some other way than from its field: forget it, unless more was typed meanwhile. */
 export const dropDraft = (boardId: string, kind: DraftKind, about: string | readonly string[], sent: string): void => {
   const key = draftKey(boardId, kind, about)
@@ -76,4 +79,19 @@ export function useDraft(boardId: string, kind: DraftKind, about: string | reado
   const text = useSyncExternalStore(drafts.subscribe, () => drafts.get(key))
   const setText = useCallback((next: string) => drafts.set(key, next), [key])
   return [text, setText]
+}
+
+/** Which of these texts are typed and not sent, as one string: it changes when one is typed, sent or emptied. */
+export function useDrafted(boardId: string, kind: DraftKind, abouts: readonly string[]): string {
+  return useSyncExternalStore(drafts.subscribe, () => JSON.stringify(abouts.filter((a) => drafts.get(draftKey(boardId, kind, a)).trim())))
+}
+
+/** Is any of these texts typed and not sent? `differs`: the text each one starts from, which is no draft (an edit). */
+export function useAnyDraft(boardId: string, kind: DraftKind, abouts: readonly string[], differs?: (about: string) => string): boolean {
+  return useSyncExternalStore(drafts.subscribe, () =>
+    abouts.some((a) => {
+      const t = drafts.get(draftKey(boardId, kind, a))
+      return Boolean(t.trim()) && (!differs || t !== differs(a))
+    }),
+  )
 }

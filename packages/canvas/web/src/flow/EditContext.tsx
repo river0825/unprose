@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Op } from '../../../src/model'
+import type { Sent } from '../saveError'
 
 export interface Rect {
   x: number
@@ -28,8 +29,20 @@ export interface EditApi {
   bend: (id: string, points: Array<{ x: number; y: number }>) => void
   /** expand or fold a comment (a per-viewer preference); expanding marks it read */
   setCommentOpen: (id: string, open: boolean) => void
-  /** add a reply to a comment thread; empty text is ignored. False: it did not go through, and the person was told */
-  reply: (rootId: string, text: string) => Promise<boolean> | void
+  /** add a reply to a comment thread; empty text is ignored. Not ok: it did not go through, and why (saveError.ts) */
+  reply: (rootId: string, text: string) => Promise<Sent> | void
+  /** a new comment's Comment button: send its card's text (Q1093) */
+  sendComment?: (draftId: string, text: string) => Promise<Sent>
+  /** a new comment's Discard: drop its card and text, with Undo */
+  discardComment?: (draftId: string) => void
+  /** a new comment's card was left: it goes if it is empty */
+  leaveComment?: () => void
+  /** save a message of a thread edited in place (Save) */
+  saveMessage?: (id: string, text: string) => Promise<Sent>
+  /** new comments not sent yet: their cards are on this page only */
+  newComments?: ReadonlySet<string>
+  /** the page is connected to the canvas */
+  online?: boolean
   /** a click on a folded comment: open it; on a phone also select it, which brings up its actions (flow/ThreadBar.tsx) */
   openThread?: (rootId: string) => void
   /**
@@ -40,6 +53,8 @@ export interface EditApi {
   reopenThread?: (rootId: string, byKey: boolean) => Promise<boolean>
   /** is this item gone from the board? */
   isGone?: (id: string) => boolean
+  /** the first line of an item's text: how a label names it */
+  nameOf?: (id: string) => string | undefined
   /** a workflow script block: open its source in the large view (`edit`: straight in Edit mode) */
   openSource: (id: string, mode: 'view' | 'edit') => void
   /** apply ops made on a node itself, e.g. a UI mock table cell edited in place (a proposal, docs/diagrams.md §6c) */

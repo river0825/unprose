@@ -23,7 +23,7 @@ interface Props {
   board: Board
   selectedIds: string[]
   /** start a chat about these items */
-  onChat: (ids: string[], text: string, model: DiscussModel) => void
+  onChat: (ids: string[], text: string, model: DiscussModel) => Promise<boolean> | void
   /** a follow-up in an open chat: a plain comment on its root; false: it did not go through */
   onReply: (rootId: string, text: string) => Promise<boolean> | void
   onSelect: (id: string) => void
@@ -257,16 +257,12 @@ function Bubble({ m, tag }: { m: Item; tag?: string }) {
   )
 }
 
-function NewChat({ boardId, asks, about, onSend }: { boardId: string; asks: string[]; about: string[]; onSend: (text: string, model: DiscussModel) => void }) {
+function NewChat({ boardId, asks, about, onSend }: { boardId: string; asks: string[]; about: string[]; onSend: (text: string, model: DiscussModel) => Promise<boolean> | void }) {
   const count = about.length
   const [draft, setDraft] = useDraft(boardId, 'chat', about)
   const [model, pickModel] = useModelChoice()
-  const send = () => {
-    const t = draft.trim()
-    if (!t) return
-    onSend(t, model)
-    setDraft('')
-  }
+  // text that did not go through is put back (drafts.ts); a toast says why (BoardPage addComment)
+  const send = () => sendDraft(boardId, 'chat', about, (t) => onSend(t, model))
   return (
     <section className="chat-new" aria-labelledby="chat-new-title">
       <h3 id="chat-new-title">New chat{count === 0 ? ' about this board' : count > 1 ? ` about ${count} items` : ''}</h3>

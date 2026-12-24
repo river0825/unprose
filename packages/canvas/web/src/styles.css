@@ -180,7 +180,8 @@ button[aria-pressed='true'] {
   border-color: var(--marker);
   color: var(--ink);
 }
-button:disabled {
+button:disabled,
+button[aria-disabled='true'] {
   opacity: 0.45;
   cursor: default;
 }
@@ -1374,6 +1375,10 @@ textarea.selected-title:focus {
 .react-flow__node:not(.selected):has(.reply-box.has-draft) {
   z-index: 11 !important;
 }
+/* the card being typed in is above a selected one (1000) beside it; the class twice, to win over the rule above */
+.react-flow__node.react-flow__node.react-flow__node:has(.reply-box textarea:focus) {
+  z-index: 1100 !important;
+}
 /* a folded comment: a small bubble, author by colour, state by dot */
 .comment-badge {
   position: relative;
@@ -2467,3 +2472,25 @@ kbd {
   color: var(--ink);
   border-color: var(--ink-2);
 }
+
+/* ---------- not sent, not saved (Q1093, Q1113: docs/evidence/Q1093/design.md) ---------- */
+/* why the last press did not send: under the field, the whole width; once back online, a quiet "press … to send" */
+.comment .send-error { flex: 0 0 100%; order: 9; margin: 0; color: var(--danger); font-size: 12px; line-height: 1.35; }
+.comment .send-error.ready { color: var(--ink-2); }
+/* a message edited in place: Cancel and Save on a row of their own, Save on the right where Reply is */
+.comment .message-edit { margin-top: 2px; }
+.comment .message-edit .edit-actions { display: flex; flex-wrap: wrap; flex: 0 0 100%; justify-content: flex-end; gap: 8px; min-width: 0; }
+.comment .message-edit .edit-actions .reply-send { margin-left: 0; }
+.comment .message-edit .edit-cancel { min-height: var(--reply-h); padding: 2px 8px; font-size: var(--reply-font); }
+/* a new comment not sent yet */
+.comment .new-comment .unsent-label { flex: none; overflow: visible; color: var(--marker); }
+.comment .new-comment .discard { margin-left: auto; min-height: 28px; padding: 2px 8px; font-size: 12px; }
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .comment .new-comment .discard { min-height: calc(44px / max(var(--zoom, 1), 0.6)); min-width: calc(44px / max(var(--zoom, 1), 0.6)); }
+  .comment .message-edit .edit-actions { justify-content: flex-start; }
+}
+/* an edit the canvas has not got yet (offline): marked until it is saved; not blinking */
+.react-flow__node.unsaved > *:first-child,
+.react-flow__edge.unsaved .edge-label { outline: 2px dashed var(--danger); outline-offset: 2px; }
+.header .status.unsaved-count { min-height: 36px; padding: 0 10px; border: 1px solid var(--danger); border-radius: var(--radius); background: var(--paper); color: var(--danger); font: inherit; cursor: pointer; }
+.header.phone .status.unsaved-count { min-height: 44px; padding: 0 8px; font-size: 13px; }

@@ -119,7 +119,7 @@ function MoreMenu({ presence, watching, connected, handed, onHandoff, onGoTo, bo
 
 /** `narrow`: a phone held upright (≤720px) — only "‹" and "Panel"; wider (a tablet, a phone on its side, up to 1199px)
  * the back button says Boards, the panel's button says what it does, and the board's kind follows the title. */
-export function PhoneHeader({ back, title, editing, narrow = true, kind, answeredBy, menu, panelOpen, setPanelOpen }: { back: ReactNode; title: ReactNode; editing: boolean; narrow?: boolean; kind?: string; answeredBy: ReactNode; menu?: Menu; panelOpen: boolean; setPanelOpen: (open: boolean) => void }) {
+export function PhoneHeader({ back, title, editing, narrow = true, kind, answeredBy, menu, panelOpen, setPanelOpen, unsaved }: { back: ReactNode; title: ReactNode; editing: boolean; narrow?: boolean; kind?: string; answeredBy: ReactNode; menu?: Menu; panelOpen: boolean; setPanelOpen: (open: boolean) => void; unsaved?: ReactNode }) {
   return (
     <header className={`header phone${narrow ? '' : ' wide'}${editing ? ' editing' : ''}`}>
       {back}
@@ -136,6 +136,8 @@ export function PhoneHeader({ back, title, editing, narrow = true, kind, answere
       {menu ? (
         <>
           {answeredBy}
+          {/* edits made offline wait to be sent: out of the menu, where they are seen (Q1113) */}
+          {unsaved}
           <MoreMenu {...menu} />
           {narrow ? (
             <button type="button" className="ghost panel-btn" aria-pressed={panelOpen} aria-controls="board-panel" aria-label={panelOpen ? 'Hide panel' : 'Show panel'} onClick={() => setPanelOpen(!panelOpen)}>

@@ -5,6 +5,7 @@ import type { Board, Item } from '../../../src/model'
 import { displayName } from '../../../src/routing'
 import type { Resolved } from '../../../src/resolved'
 import { itemName, type Chat } from '../inspector/chat'
+import { because, type Why } from '../saveError'
 
 /** A thread by its first line of text. */
 export const threadTitle = (root: Item): string =>
@@ -27,5 +28,6 @@ export function aboutLine(board: Board, chat: Chat): string {
   return n ? `${about}, ${n} ${n === 1 ? 'reply' : 'replies'}` : about
 }
 
-export const couldNot = (what: 'resolve' | 'reopen', readOnly: boolean): string =>
-  `Could not ${what} the thread. ${readOnly ? 'You have read-only access to this board.' : 'Check your connection and try again.'}`
+/** `why`: what went wrong, when it is known (saveError.ts): a reason the canvas gave is said, not a guess at the network */
+export const couldNot = (what: 'resolve' | 'reopen', readOnly: boolean, why?: Why): string =>
+  `Could not ${what} the thread. ${readOnly ? 'You have read-only access to this board.' : why && why !== 'offline' ? because(why) : 'Check your connection and try again.'}`

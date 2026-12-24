@@ -20,7 +20,7 @@ import type { EditRequest } from '../inspector/diff'
 import { diagramData, diagramOf } from '../diagrams/frame'
 import { Linkified, LinksInText } from '../flow/Linkified'
 import { shownText } from '../../../src/boardLink'
-import { useDraft } from '../drafts'
+import { sendDraft, useDraft } from '../drafts'
 import { PanelNavContext, type PanelNav } from '../inspector/panelNav'
 import { BoardContextPanel } from './BoardAgents'
 import { BoardHandover } from './Handover'
@@ -47,7 +47,7 @@ interface Props {
   showSelected?: number
   onComment: (targetId: string, text: string) => void
   /** chat with the selection: a comment marked `data.discuss = { model, about }` (docs/studio.md §2b) */
-  onChat: (ids: string[], text: string, model: DiscussModel) => void
+  onChat: (ids: string[], text: string, model: DiscussModel) => Promise<boolean> | void
   /** a follow-up in a chat: a plain comment on its root; false: it did not go through */
   onReply: (rootId: string, text: string) => Promise<boolean> | void
   /** resolve a chat's thread, with what is typed as a last reply (docs/canvas.md "Resolved threads"); false: it did not go through */
@@ -438,18 +438,14 @@ function ItemDetail({
   wirePanel?: ReactNode
   /** a diagram frame, or an element inside one (docs/diagrams.md) */
   diagramPanel?: ReactNode
-  onComment: (targetId: string, text: string) => void
+  onComment: (targetId: string, text: string) => Promise<boolean> | void
   onMoveToContainer: (id: string, containerId: string | null) => void
   onToast: (text: string) => void
   onEditText: (id: string, text: string) => void
 }) {
   const [draft, setDraft] = useDraft(board.id, 'comment', item.id)
-  const submit = () => {
-    const t = draft.trim()
-    if (!t) return
-    onComment(item.id, t)
-    setDraft('')
-  }
+  // text that did not go through is put back (drafts.ts), and a toast says why (BoardPage addComment)
+  const submit = () => sendDraft(board.id, 'comment', item.id, (t) => onComment(item.id, t))
   const data = item.data ?? {}
   const containers = Object.values(board.items).filter((i) => isContainer(i) && i.id !== item.id)
   const canMove = !isContainer(item) && item.type !== 'arrow' && item.type !== 'ui' && containers.length > 0
@@ -461,7 +457,8 @@ function ItemDetail({
   return (
     <div>
       <div className="selected-head">
-        <TextField key={item.id} label={item.type === 'arrow' ? 'Arrow label' : 'Text'} value={(item.type === 'arrow' ? (item.label ?? item.text) : item.text) ?? ''} onSave={(t) => onEditText(item.id, t)} />
+        {/* a comment is said to the agent: it is edited on its card, with Save (Q1093), not saved on leaving a field here */}
+        {item.type !== 'comment' && <TextField key={item.id} label={item.type === 'arrow' ? 'Arrow label' : 'Text'} value={(item.type === 'arrow' ? (item.label ?? item.text) : item.text) ?? ''} onSave={(t) => onEditText(item.id, t)} />}
         <button type="button" className="ghost small" onClick={copyLink}>
           Copy link
         </button>

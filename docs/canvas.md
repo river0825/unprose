@@ -1510,6 +1510,17 @@ On a card, too, a reply is sent only by *Reply*, Enter (on a touch screen a new 
 Escape as well, keeps it. The card and the panel's Chat about the same thread share one text. A folded card with a reply not
 sent yet has a small pencil (a TODO, a draft annotation: *unsent reply*).
 
+A new comment and an edit of a message are sent only by *Comment* / *Save*, Enter (on a touch screen a new line) or
+⌘/Ctrl+Enter; leaving keeps them. A new comment left with text stays on the board as a card that says *Unsent*, with
+*Discard* (Undo in the toast); an edit has *Cancel* beside *Save*, and the folded card shows the same pencil. A selected
+comment has no *Text* field in the panel: it is edited on its card. Notes, cards and other text on the board are saved when
+you leave them; while you are offline they stay, marked *Not saved* (a dashed outline, and a count in the header that saves
+them on a press), and are saved when you are back.
+
+Whatever is said to the agent (a comment, a reply, a chat, an edit of a message) is drawn only once the canvas has it.
+Offline nothing is drawn: the text stays in its field with *Not sent — you're offline*, and once back online the field says
+to press the button again; it is not sent by itself (web/src/saveError.ts, web/src/unsaved.ts).
+
 ## On a phone
 
 Up to 720 px wide the panel is a sheet over the lower part of the board, and the header keeps to what is used all the time:

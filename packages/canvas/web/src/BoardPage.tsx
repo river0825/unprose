@@ -22,7 +22,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import './select.css'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react'
 import type { Board, ColorToken, Item, ItemPatch, Op } from '../../src/model'
 import { isUnread, markSeen, newId, ownLock, layoutLock, LAYOUT_LOCK } from '../../src/model'
 import { ContextMenu, type MenuState } from './components/ContextMenu'
@@ -46,7 +46,9 @@ import { annotateHint, annotateWhere, ANNOTATIONS_MODE_NAMES, besideItem, boardA
 import { checkOffOps, hasTodos, newTodo, reopenOps, todoSize, todoVisible, TODOS_MODE_NAMES, type TodosMode } from './flow/todoView'
 import { todoOf } from '../../src/annotations'
 import { notResolvable, resolvedMark, resolvedThreads } from '../../src/resolved'
-import { draftNow, dropDraft } from './drafts'
+import { draftNow, dropDraft, setDraftText, useDrafted } from './drafts'
+import { onControl } from './flow/onControl'
+import { notSent, type Sent } from './saveError'
 import { couldNot, threadTitle } from './flow/resolvedView'
 import { ThreadBar } from './flow/ThreadBar'
 import { Toasts } from './components/Toasts'
@@ -70,7 +72,7 @@ import { deletedOf, diagramRemoveOps, undoDeleteOps } from './diagrams/deletePro
 import { addWire, isFlowWire, pendingOf, pickEventOp, relabelOp, removeOps, rewireOp, undoOps } from './inspector/pending'
 import { StudioControl } from './components/StudioControl'
 import { PhoneHeader } from './components/PhoneHeader'
-import { canHover, isPhone, useCompactHeader, usePhone } from './usePhone'
+import { canHover, isPhone, isTouch, useCompactHeader, usePhone } from './usePhone'
 import { useRunsOff } from './headerFits'
 import { ResponderControl } from './components/BoardAgents'
 import { isWorkflowScope } from './diagrams/frame'
@@ -90,6 +92,7 @@ import { useLinkJumps } from './flow/useLinkJumps'
 import { BoardLinkContext } from './flow/Linkified'
 import { MISSING_MS, missingText } from './flow/linkJump'
 import { glide } from './flow/motion'
+import { moveIntoView } from './flow/moveIntoView'
 import { LinkBack } from './components/LinkBack'
 import { PlayBar } from './components/PlayBar'
 import { applyPlay, clickTargetOf, play, playFrameOf, playScreenOf, usePlay } from './flow/uiPlay'
@@ -146,6 +149,8 @@ const sameShown = (a: ReadonlyMap<string, CommentShown>, b: ReadonlyMap<string, 
   return true
 }
 const PRO_OPTIONS = { hideAttribution: true }
+/** A new comment's card with its buttons, before it is measured (board px; zoomed out it stays 165 px on the screen or more, its buttons do not shrink). */
+const DRAFT_H = 125
 const CROSSHAIR: CSSProperties = { cursor: 'crosshair' }
 const miniMapColor = (n: Node) => `var(--c-${(n.data as { item?: Item })?.item?.color ?? 'grey'})`
 
@@ -284,12 +289,28 @@ function BoardInner({ id }: { id: string }) {
   }, [board])
 
   // Derived flow graph; local `nodes` tracks in-progress drags/selection between board updates.
-  // a new comment stays local until it has text, so an abandoned empty box never reaches the agent
-  const [draftComment, setDraftComment] = useState<Item | null>(null)
-  useEffect(() => {
-    if (draftComment && editingId !== draftComment.id) setDraftComment(null)
-  }, [draftComment, editingId])
-  const shown = useMemo(() => (board && draftComment ? { ...board, items: { ...board.items, [draftComment.id]: draftComment } } : board), [board, draftComment])
+  // a new comment stays on this page until Comment sends it (Q1093): left with text, its card stays and its text is the
+  // item's comment draft (drafts.ts, shared with the panel); left empty, it goes
+  const [draftComments, setDraftComments] = useState<Record<string, Item>>({})
+  const discardRef = useRef<(draftId: string) => void>(() => {})
+  const sendingComments = useRef(new Set<string>()) // its text is out of the draft while it is on its way
+  const editingNow = useRef(editingId)
+  editingNow.current = editingId
+  // an empty card goes, unless it is being typed in or its text is on its way; a moment later, when focus and text have settled
+  const sweepComments = useCallback(() => {
+    setTimeout(() => {
+      const typing = document.activeElement?.closest('.new-comment')?.closest('.react-flow__node')?.getAttribute('data-id')
+      setDraftComments((all) => {
+        const kept = Object.fromEntries(Object.entries(all).filter(([did, d]) => did === editingNow.current || did === typing || sendingComments.current.has(did) || draftNow(id, 'comment', d.target ?? '').trim()))
+        return Object.keys(kept).length === Object.keys(all).length ? all : kept
+      })
+    })
+  }, [id])
+  // which cards have text: one emptied from the panel's field (sent, or cleared) goes as well
+  const withText = useDrafted(id, 'comment', Object.values(draftComments).map((d) => d.target ?? ''))
+  useEffect(sweepComments, [editingId, withText, sweepComments])
+  const newComments = useMemo(() => new Set(Object.keys(draftComments)), [draftComments])
+  const shown = useMemo(() => (board && Object.keys(draftComments).length ? { ...board, items: { ...board.items, ...draftComments } } : board), [board, draftComments])
   // kanban columns line up and grow to hold their cards, as shown (flow/kanbanAlign.ts); what a hidden frame holds is not
   // drawn at all, the frame collapsed to its header (flow/hiddenFrames.ts); geometry for drags, drops and resizes is read from this too
   const laid = useMemo(() => (shown ? drawnBoard(alignKanban(shown)) : shown), [shown])
@@ -399,10 +420,13 @@ function BoardInner({ id }: { id: string }) {
     return out
   }, [board, pulse])
   const shownNodes = useMemo(() => {
-    if (!panelHover.length && !flashIds.length && !traceBadges?.size && !sameObject.size && !pulsed.size && !litPins.size) return nodes
+    const unsaved = store.unsaved
+    if (!panelHover.length && !flashIds.length && !traceBadges?.size && !sameObject.size && !pulsed.size && !litPins.size && !unsaved.size) return nodes
     const on = new Set([...panelHover, ...flashIds])
     return nodes.map((n) => {
       const count = traceBadges?.get(n.id)
+      // an edit the canvas has not got yet (offline, Q1113): marked until it is saved
+      if (unsaved.has(n.id)) n = { ...n, className: `${n.className ?? ''} unsaved`, domAttributes: { ...n.domAttributes, title: 'Not saved yet' } }
       if (pulsed.has(n.id)) n = { ...n, data: { ...n.data, pulse: true } }
       const lit = litPins.get(n.id)
       if (lit !== undefined) n = { ...n, data: { ...n.data, markLit: lit.card, ...(lit.n !== undefined ? { calloutLit: lit.n } : {}) } }
@@ -411,7 +435,7 @@ function BoardInner({ id }: { id: string }) {
       // the badge is drawn by CSS from the count (styles.css .has-traces), so every kind of node gets it
       return { ...n, className: `${n.className ?? ''}${on.has(n.id) ? ' panel-hover' : ''}${count ? ' has-traces' : ''}`, ...(count ? { style: { ...n.style, '--trace-badge': `"↗ ${count}"` } as CSSProperties } : {}) }
     })
-  }, [nodes, panelHover, flashIds, traceBadges, sameObject, pulsed, litPins])
+  }, [nodes, panelHover, flashIds, traceBadges, sameObject, pulsed, litPins, store.unsaved])
 
   // owns / delegates wires are agent relations, not events: faint unless one of their ends is selected (docs/studio.md §7)
   const shownEdges = useMemo(() => {
@@ -423,12 +447,12 @@ function BoardInner({ id }: { id: string }) {
     const traced = hasTraces ? applyTraceView(edges, traceView, hoverId ? [...selectedIds, hoverId] : selectedIds, board, openBundles) : edges
     return applyWireMode(traced, wireView.mode, selectedIds, board).map((e) => {
       const role = board.items[e.id]?.role
-      const lit = hover.has(e.id) ? ' panel-hover' : ''
+      const lit = (hover.has(e.id) ? ' panel-hover' : '') + (store.unsaved.has(e.id) ? ' unsaved' : '')
       if (role !== 'owns' && role !== 'delegates') return lit ? { ...e, className: `${e.className ?? ''}${lit}` } : e
       const on = e.selected || sel.has(e.source) || sel.has(e.target)
       return { ...e, className: (on ? 'wire-agent on' : 'wire-agent') + lit }
     })
-  }, [board, edges, selectedIds, panelHover, flashIds, wireView.mode, hasTraces, traceView, hoverId, openBundles])
+  }, [board, edges, selectedIds, panelHover, flashIds, wireView.mode, hasTraces, traceView, hoverId, openBundles, store.unsaved])
 
   // a domain story being replayed (flow/replay.ts): only this viewer's view changes, nothing is stored
   const replayView = useReplay()
@@ -769,28 +793,77 @@ function BoardInner({ id }: { id: string }) {
     [board, laid, centre, color, commit, select],
   )
 
+  /**
+   * A comment on an item, or a reply in a thread. Said to the agent, so it is drawn only once the canvas has it: offline
+   * nothing is drawn, and the text is not lost (Q1113). Empty text: a new comment's card, sent by its Comment button.
+   * `quiet`: the caller says what went wrong where the text was typed; else a toast does, with Retry.
+   */
   const addComment = useCallback(
-    (targetId: string, text: string, data?: Item['data']) => {
+    (targetId: string, text: string, data?: Item['data'], quiet = false): { id: string; saved?: Promise<Sent> } | undefined => {
       if (!board) return
       const t = board.items[targetId]
       if (!t) return
-      const item = replyTo(board, t, text, data)
-      setOpenComment(item.id, true)
       if (!text.trim()) {
-        setDraftComment(item)
+        const had = Object.values(draftComments).find((d) => d.target === targetId && !d.data)
+        if (had) return { id: had.id }
+        const item = replyTo(board, t, '', data)
+        setOpenComment(item.id, true)
+        setDraftComments((all) => ({ ...all, [item.id]: item }))
         return { id: item.id }
       }
-      const saved = commit([{ kind: 'add', item }], `commented on '${(t.text ?? t.label ?? t.type).slice(0, 40)}'`)
+      const item = replyTo(board, t, text, data)
       // a reply in a resolved thread reopens it: its card stays, like any open one
       const root = threadRoot(board, targetId)
-      if (root && !notResolvable(root) && resolvedMark(root)) {
-        setOpenComment(root.id, true)
-        void saved.then((c) => c && store.toast(`Reopened “${threadTitle(root)}”`, 'user'))
+      const reopens = root && !notResolvable(root) && resolvedMark(root)
+      // the panel's field and the card on the board share one text: the card stays until the canvas has it, then goes
+      const cards = Object.values(draftComments).filter((d) => d.target === targetId).map((d) => d.id)
+      const send = (): Promise<Sent> => {
+        for (const c of cards) sendingComments.current.add(c)
+        return store.settle([{ kind: 'add', item }], `commented on '${(t.text ?? t.label ?? t.type).slice(0, 40)}'`).then((r): Sent => {
+          if (r.change) {
+            setOpenComment(item.id, true)
+            if (reopens) {
+              setOpenComment(root.id, true)
+              store.toast(`Reopened “${threadTitle(root)}”`, 'user')
+            }
+            return { ok: true }
+          }
+          const why = r.why ?? { message: 'the canvas did not take it' }
+          if (!quiet)
+            store.toast(notSent(why).replace(' Your text is kept here.', ''), 'error', {
+              hint: `“${text.trim().slice(0, 80)}”`,
+              ms: 20_000,
+              action: { label: 'Retry', name: 'Send it again', run: () => void send() },
+            })
+          return { ok: false, why }
+        }).finally(() => {
+          for (const c of cards) sendingComments.current.delete(c)
+          sweepComments()
+        })
       }
-      return { id: item.id, saved }
+      return { id: item.id, saved: send() }
     },
-    [board, commit, setOpenComment, store],
+    [board, draftComments, setOpenComment, store, sweepComments],
   )
+
+  // A new comment opens at its item's right edge: beside a frame as wide as a phone that is off the screen, with its
+  // field and its Comment button. The board moves just enough to show the card, before the field takes the focus: iOS
+  // Safari scrolls the board's boxes for a moment to reach a field off the screen, and the card's place on the screen
+  // says nothing then. So it is worked out from the board, not measured (Q1093).
+  const draftOpen = editingId && draftComments[editingId] ? editingId : null
+  const laidNow = useRef(laid)
+  laidNow.current = laid
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current
+    const it = draftOpen ? laidNow.current?.items[draftOpen] : undefined
+    if (!wrap || !it) return
+    const { x, y, zoom } = flow.getViewport()
+    const left = it.x * zoom + x
+    const top = it.y * zoom + y
+    const card = { left, top, right: left + it.w * zoom, bottom: top + Math.max(DRAFT_H * zoom, 165) }
+    const [dx, dy] = moveIntoView(card, { left: 0, top: 0, right: wrap.clientWidth, bottom: wrap.clientHeight }, covered())
+    if (dx || dy) void flow.setViewport({ x: x + dx, y: y + dy, zoom })
+  }, [draftOpen, flow, covered])
 
   /** A loose comment about the whole board (no target), placed near the top-left of the current view. */
   const addBoardComment = useCallback(
@@ -799,11 +872,19 @@ function BoardInner({ id }: { id: string }) {
       const rect = wrapRef.current?.getBoundingClientRect()
       const at = rect ? flow.screenToFlowPosition({ x: rect.left + 48, y: rect.top + 48 }) : { x: 0, y: 0 }
       const item = makeItem({ type: 'comment', x: at.x, y: at.y, w: 200, h: 64, text, ...(data ? { data } : {}) })
-      setOpenComment(item.id, true)
-      void commit([{ kind: 'add', item }], 'commented on the board')
-      return { id: item.id }
+      // said to the agent: drawn once the canvas has it (Q1113); the panel puts the text back when it does not
+      const saved = store.settle([{ kind: 'add', item }], 'commented on the board').then((r): Sent => {
+        if (r.change) {
+          setOpenComment(item.id, true)
+          return { ok: true }
+        }
+        const why = r.why ?? { message: 'the canvas did not take it' }
+        store.toast(notSent(why).replace(' Your text is kept here.', ''), 'error', { hint: `“${text.trim().slice(0, 80)}”`, ms: 20_000 })
+        return { ok: false, why }
+      })
+      return { id: item.id, saved }
     },
-    [board, commit, flow, setOpenComment],
+    [board, flow, setOpenComment, store],
   )
 
   // ---- annotations and TODOs (docs/canvas.md → "Notes"; flow/annotationsView.ts, flow/todoView.ts)
@@ -1019,7 +1100,7 @@ function BoardInner({ id }: { id: string }) {
       if (!root) return false
       const r = await store.settle([{ kind: 'update', id: rootId, patch: { data: { resolved: null } } }], `reopened '${threadTitle(root).slice(0, 40)}'`)
       if (!r.change) {
-        store.toast(couldNot('reopen', r.readOnly), 'error')
+        store.toast(couldNot('reopen', r.readOnly, r.why), 'error')
         return false
       }
       // a card open for now stays open, like any other
@@ -1041,7 +1122,7 @@ function BoardInner({ id }: { id: string }) {
       const r = await store.settle(ops, text ? `replied to and resolved '${name.slice(0, 40)}'` : `resolved '${name.slice(0, 40)}'`)
       if (!r.change) {
         store.resolvedHere.delete(rootId)
-        store.toast(couldNot('resolve', r.readOnly), 'error')
+        store.toast(couldNot('resolve', r.readOnly, r.why), 'error')
         return false
       }
       if (text) dropDraft(id, 'reply', rootId, text)
@@ -1058,7 +1139,7 @@ function BoardInner({ id }: { id: string }) {
           name: `Undo: reopen “${name}”`,
           run: () =>
             void store.settle([{ kind: 'update', id: rootId, patch: { data: { resolved: null } } }], `reopened '${name.slice(0, 40)}'`, { undoable: false }).then((u) => {
-              if (!u.change) return store.toast(couldNot('reopen', u.readOnly), 'error')
+              if (!u.change) return store.toast(couldNot('reopen', u.readOnly, u.why), 'error')
               store.forget(seq)
               cardWhenDrawn.current = rootId
               setOpenComment(rootId, true)
@@ -1169,7 +1250,11 @@ function BoardInner({ id }: { id: string }) {
     },
     [board, commit, select],
   )
-  const deleteSelection = useCallback(() => deleteItems(selectedIds), [deleteItems, selectedIds])
+  const deleteSelection = useCallback(() => {
+    // a new comment not sent yet is on this page only: deleting it is its Discard
+    for (const did of selectedIds) if (draftComments[did]) discardRef.current(did)
+    deleteItems(selectedIds.filter((did) => !draftComments[did]))
+  }, [deleteItems, selectedIds, draftComments])
 
   // "Copy as image": the given items (a frame with its contents, the wires between them) as a PNG on the clipboard
   const copyAsImage = useCallback(
@@ -1311,11 +1396,65 @@ function BoardInner({ id }: { id: string }) {
   // the comment created by "Ask agent" hands off once its text is saved
   const pendingAsk = useRef<string | null>(null)
 
+  /** A new comment's Comment button: the card's text goes out as the first message of a thread. */
+  const sendComment = useCallback(
+    async (draftId: string, text: string): Promise<Sent> => {
+      const d = draftComments[draftId]
+      if (!d) return { ok: false, why: { message: 'the comment is gone' } }
+      if (!text.trim()) return { ok: true }
+      sendingComments.current.add(draftId)
+      const r = await store.settle([{ kind: 'add', item: { ...d, text: text.trim(), updatedAt: new Date().toISOString() } }], `commented '${text.trim().slice(0, 40)}'`).finally(() => sendingComments.current.delete(draftId))
+      if (!r.change) return { ok: false, why: r.why ?? { message: 'the canvas did not take it' } }
+      setDraftComments(({ [draftId]: _sent, ...rest }) => rest)
+      setOpenComment(draftId, true)
+      if (editingId === draftId) setEditingId(null)
+      if (pendingAsk.current === draftId) {
+        pendingAsk.current = null
+        void handoff()
+      }
+      return { ok: true }
+    },
+    [draftComments, store, setOpenComment, editingId, handoff],
+  )
+
+  /** A new comment's Discard: the card and its text go; Undo puts both back. */
+  const discardComment = useCallback(
+    (draftId: string) => {
+      const d = draftComments[draftId]
+      if (!d) return
+      const target = d.target ?? ''
+      const text = draftNow(id, 'comment', target)
+      dropDraft(id, 'comment', target, text)
+      setDraftComments(({ [draftId]: _gone, ...rest }) => rest)
+      if (editingId === draftId) setEditingId(null)
+      if (pendingAsk.current === draftId) pendingAsk.current = null
+      if (text.trim())
+        store.toast('Comment discarded', 'user', {
+          action: {
+            label: 'Undo',
+            name: 'Undo: bring the comment back',
+            run: () => {
+              if (!draftNow(id, 'comment', target).trim()) setDraftText(id, 'comment', target, text)
+              setDraftComments((all) => ({ ...all, [draftId]: d }))
+              setOpenComment(draftId, true)
+            },
+          },
+        })
+    },
+    [draftComments, id, editingId, store, setOpenComment],
+  )
+  discardRef.current = discardComment
+
+
   // the current selection, read by openMenu without re-creating the edit API on every selection change
   const selectedRef = useRef<string[]>([])
   selectedRef.current = selectedIds
+  const draftIds = useRef(newComments)
+  draftIds.current = newComments
   const openMenu = useCallback(
     (iid: string, x: number, y: number) => {
+      // a new comment not sent yet is no item: a menu kept for it would come up once it is sent
+      if (draftIds.current.has(iid)) return
       // right-clicking inside a multi-selection keeps it, so the menu (e.g. "Copy 3 items as image") acts on all of it
       if (!selectedRef.current.includes(iid)) select([iid])
       setMenu({ itemId: iid, x, y, returnTo: document.activeElement as HTMLElement | null })
@@ -1344,22 +1483,22 @@ function BoardInner({ id }: { id: string }) {
     resolveThread,
     reopenThread,
     isGone: (iid: string) => !board?.items[iid],
+    nameOf: (iid: string) => board?.items[iid]?.text?.trim().split('\n')[0].slice(0, 60) || undefined,
     cancelEdit: () => {
-      pendingAsk.current = null
+      // a new comment left with text stays, and "Ask agent" still hands over once it is sent (Q1093)
+      const kept = editingId && draftComments[editingId] && draftNow(id, 'comment', draftComments[editingId].target ?? '').trim()
+      if (!kept) pendingAsk.current = null
       setEditingId(null)
     },
     commitText: (iid: string, text: string, andContinue?: boolean) => {
       setEditingId(null)
-      const draft = draftComment?.id === iid ? draftComment : undefined
-      const it = board?.items[iid] ?? draft
+      const it = board?.items[iid]
       if (!it) return
-      const changed = (it.text ?? '') !== text && (!draft || Boolean(text.trim()))
+      const changed = (it.text ?? '') !== text
       const patch: Partial<Item> = it.type === 'comment' && it.createdBy === 'user' ? { text, data: { ...it.data, seenBy: [] } } : { text }
       const saved = !changed
         ? Promise.resolve(undefined)
-        : draft
-          ? commit([{ kind: 'add', item: { ...draft, text } }], `commented '${text.slice(0, 40)}'`)
-          : isUiElement(it)
+        : isUiElement(it)
             ? // a UI mock element's words: a proposal until the AI applies it to the file (docs/diagrams.md §6c)
               commit([uiTextOp(it, text, new Date().toISOString())], `proposed '${text.slice(0, 40)}'`)
             : commit([{ kind: 'update', id: iid, patch }], `edited '${text.slice(0, 40)}'`)
@@ -1383,7 +1522,19 @@ function BoardInner({ id }: { id: string }) {
           }
         : null,
     openMenu,
-    reply: async (rootId: string, text: string) => Boolean(!text.trim() || (await addComment(rootId, text.trim())?.saved)),
+    reply: async (rootId: string, text: string): Promise<Sent> => (text.trim() ? ((await addComment(rootId, text.trim(), undefined, true)?.saved) ?? { ok: false, why: { message: 'the thread is gone' } }) : { ok: true }),
+    sendComment,
+    discardComment,
+    leaveComment: sweepComments,
+    // a message of a thread, edited in place: said to the agent, so drawn once the canvas has it (Q1093, Q1113)
+    saveMessage: async (iid: string, text: string): Promise<Sent> => {
+      const it = board?.items[iid]
+      if (!it) return { ok: false, why: { message: 'the message is gone' } }
+      if ((it.text ?? '') === text) return { ok: true }
+      const patch: Partial<Item> = it.createdBy === 'user' ? { text, data: { ...it.data, seenBy: [] } } : { text }
+      const r = await store.settle([{ kind: 'update', id: iid, patch }], `edited '${text.slice(0, 40)}'`)
+      return r.change ? { ok: true } : { ok: false, why: r.why ?? { message: 'the canvas did not take it' } }
+    },
     openSource: (iid: string, mode: 'view' | 'edit') => {
       select([iid])
       setSourceRequest({ id: iid, mode, n: Date.now() })
@@ -1435,11 +1586,18 @@ function BoardInner({ id }: { id: string }) {
       resolveThread: (id, byKey) => latest.current.resolveThread(id, byKey),
       reopenThread: (id) => latest.current.reopenThread(id),
       isGone: (id) => latest.current.isGone(id),
+      nameOf: (id) => latest.current.nameOf(id),
       cancelEdit: () => latest.current.cancelEdit(),
       commitText: (id, text, andContinue) => latest.current.commitText(id, text, andContinue),
       attachTarget: tool === 'comment' ? (id) => latest.current.attachTarget?.(id) : null,
       openMenu: (id, x, y) => latest.current.openMenu(id, x, y),
       reply: (rootId, text) => latest.current.reply(rootId, text),
+      sendComment: (draftId, text) => latest.current.sendComment(draftId, text),
+      leaveComment: sweepComments,
+      discardComment: (draftId) => latest.current.discardComment(draftId),
+      saveMessage: (iid, text) => latest.current.saveMessage(iid, text),
+      newComments,
+      online: store.online,
       openSource: (id, mode) => latest.current.openSource(id, mode),
       commitOps: (ops, label) => latest.current.commitOps(ops, label),
       hoverCallout: (elementId, n, on, from) => latest.current.hoverCallout(elementId, n, on, from),
@@ -1453,7 +1611,7 @@ function BoardInner({ id }: { id: string }) {
       setHidden: (iid, hide) => latest.current.setHidden(iid, hide),
       uiRemoved,
     }),
-    [id, editingId, tool, uiRemoved],
+    [id, editingId, tool, uiRemoved, newComments, store.online],
   )
 
   // ---- keyboard (capture phase so arrow keys reach us before React Flow's own handler)
@@ -1581,6 +1739,8 @@ function BoardInner({ id }: { id: string }) {
         if (key) setOpenBundles((prev) => { const next = new Set(prev); if (!next.delete(key)) next.add(key); return next })
       },
       onNodeContextMenu: (e: React.MouseEvent, n: Node) => {
+        // a finger held on a field selects its text (Android sends this for a long press)
+        if (isTouch() && onControl(e.target)) return
         e.preventDefault()
         // a mock being played is operated, not edited: no menu on its screens
         if ((n.data as { play?: unknown }).play) return
@@ -1797,7 +1957,7 @@ function BoardInner({ id }: { id: string }) {
         </BoardLinkContext.Provider>
         </EditContext.Provider>
         <LinkBack jumps={links} />
-        {Object.keys(board.items).length === 0 && !draftComment && <EmptyBoardHint />}
+        {Object.keys(board.items).length === 0 && !newComments.size && <EmptyBoardHint />}
         <RunOverlay board={board} />
         <FocusBanner
           board={board}
@@ -1843,8 +2003,8 @@ function BoardInner({ id }: { id: string }) {
             showSelected={showSelected}
             onHoverItems={onHoverItems}
             onReveal={reveal}
-            onComment={(tid, text) => void addComment(tid, text)}
-            onChat={(ids, text, model) => void (ids.length ? addComment(ids[0], text, { discuss: { model, about: ids } }) : addBoardComment(text, { discuss: { model, about: [] } }))}
+            onComment={async (tid, text) => Boolean((await addComment(tid, text)?.saved)?.ok)}
+            onChat={async (ids, text, model) => Boolean((await (ids.length ? addComment(ids[0], text, { discuss: { model, about: ids } }) : addBoardComment(text, { discuss: { model, about: [] } }))?.saved)?.ok)}
             onWireChat={(ids, text, model, proposal) => void addComment(ids[0], text, { discuss: { model, about: ids, proposal } })}
             onUndoWire={undoWire}
             onEditChat={(ids, text, model, edit) => void addComment(ids[0], text, { discuss: { model, about: ids, edit } })}
@@ -1860,7 +2020,7 @@ function BoardInner({ id }: { id: string }) {
             }}
             onDismiss={(id) => void commit([{ kind: 'remove', id }], 'dismissed a proposed story')}
             onPickWireEvent={pickWireEvent}
-            onReply={(rootId, text) => latest.current.reply(rootId, text)}
+            onReply={async (rootId, text) => (await latest.current.reply(rootId, text)).ok}
             onResolve={resolveThread}
             onReopenThread={reopenThread}
             onShowThread={showThread}
@@ -2043,6 +2203,13 @@ function Header({
       )
   const watching = watchingLabel(store.agentWatching, store.agentNames)
   const answeredBy = store.board ? <ResponderControl board={store.board} watching={store.agentNames} seen={store.agentSeen} onToast={store.toast} /> : null
+  // edits made offline wait to be sent: the count says so, and a press sends them now (Q1113)
+  const unsavedButton = store.pending ? (
+    <button type="button" className="status unsaved-count" aria-live="polite" aria-label={`${store.pending} change${store.pending === 1 ? '' : 's'} not saved. Retry now`} onClick={store.retry}>
+      <span className={`dot ${store.online ? 'on' : 'off'}`} aria-hidden="true" />
+      {store.online ? 'saving…' : phone ? `${store.pending} not saved` : `offline · ${store.pending} not saved`}
+    </button>
+  ) : null
   if (compact || runsOff)
     return (
       <PhoneHeader
@@ -2052,9 +2219,10 @@ function Header({
         narrow={phone}
         kind={kind}
         answeredBy={answeredBy}
-        menu={store.board ? { presence: watching, watching: store.agentWatching, connected: store.connected, handed, onHandoff, onGoTo, boardId: store.board.id, navigate } : undefined}
+        menu={store.board ? { presence: watching, watching: store.agentWatching, connected: store.online, handed, onHandoff, onGoTo, boardId: store.board.id, navigate } : undefined}
         panelOpen={panelOpen}
         setPanelOpen={setPanelOpen}
+        unsaved={unsavedButton}
       />
     )
   return (
@@ -2107,10 +2275,12 @@ function Header({
       <span className="status seq" title="Number of changes so far">
         <span className="mono">seq {store.board?.seq ?? 0}</span>
       </span>
-      <span className="status" role="status">
-        <span className={`dot ${store.connected ? 'on' : 'off'}`} aria-hidden="true" />
-        {store.connected ? 'live' : 'offline'}
-      </span>
+      {unsavedButton ?? (
+        <span className="status" role="status">
+          <span className={`dot ${store.online ? 'on' : 'off'}`} aria-hidden="true" />
+          {store.online ? 'live' : 'offline'}
+        </span>
+      )}
       <button className="ghost" aria-pressed={panelOpen} aria-controls="board-panel" onClick={() => setPanelOpen(!panelOpen)}>
         {panelOpen ? 'Hide panel' : 'Show panel'}
       </button>

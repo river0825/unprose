@@ -7,6 +7,7 @@ import { ReplyBox, useUnsentReply } from './ReplyBox'
 import { notResolvable, resolvedMark } from '../../../src/resolved'
 import { resolverName } from './resolvedView'
 import { Check } from './ThreadButton'
+import { MessageEdit, useUnsavedEdit } from './MessageEdit'
 
 const authorName = (it: Item) => (it.createdBy === 'agent' ? 'Agent' : 'You')
 
@@ -77,8 +78,8 @@ export function CommentBadge({ messages, pulse, done }: { messages: Item[]; puls
   const { unread, waiting, status } = threadState(messages)
   const preview = shownText(last.text ?? '').replace(/\s+/g, ' ').slice(0, 120)
   const count = messages.length > 1 ? `${messages.length} messages, ` : ''
-  const unsent = useUnsentReply(root.id)
-  const andUnsent = unsent ? ', unsent reply' : ''
+  const unsent = useUnsentReply(root.id, messages)
+  const andUnsent = unsent ? ', unsent reply or edit' : ''
   const open = (e: MouseEvent<HTMLButtonElement>) => {
     if (edit.attachTarget) return
     e.stopPropagation()
@@ -143,16 +144,63 @@ function Meta({ item, now, children }: { item: Item; now: number; children?: Rea
   )
 }
 
+/** A message: its text, or while it is edited (or a change to it is not saved) the field with Save and Cancel. */
 function Message({ item, placeholder }: { item: Item; placeholder?: string }) {
   const edit = useEdit()
+  const unsaved = useUnsavedEdit(edit.boardId ?? '', item)
+  if (edit.editingId === item.id || unsaved) return <MessageEdit item={item} />
+  return <EditableText text={item.text ?? ''} editing={false} onCommit={() => undefined} onCancel={edit.cancelEdit} placeholder={placeholder} />
+}
+
+/** A new comment on an item, not sent yet (Q1093): only Comment sends it; Discard drops it, with Undo. */
+function NewComment({ root }: { root: Item }) {
+  const edit = useEdit()
+  const about = root.target ? edit.nameOf?.(root.target) : undefined
   return (
-    <EditableText
-      text={item.text ?? ''}
-      editing={edit.editingId === item.id}
-      onCommit={(t) => edit.commitText(item.id, t)}
-      onCancel={edit.cancelEdit}
-      placeholder={placeholder}
-    />
+    <div
+      className="thread new-comment"
+      role="group"
+      aria-label={about ? `Unsent comment on ${about}` : 'Unsent comment'}
+      onBlur={(e) => {
+        // left: an empty card goes, one with text stays (BoardPage draftComments)
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+        if (edit.editingId === root.id) edit.cancelEdit()
+        edit.leaveComment?.()
+      }}
+    >
+      <div className="who">
+        <span className="author">You</span>
+        <span className="seen unsent-label">Unsent</span>
+        <button
+          type="button"
+          className="ghost small discard nodrag nopan"
+          data-no-board-keys
+          onMouseDown={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            edit.discardComment?.(root.id)
+          }}
+        >
+          Discard
+        </button>
+      </div>
+      <ReplyBox
+        rootId={root.id}
+        onFocus={() => undefined}
+        kind="comment"
+        about={root.target ?? root.id}
+        label="Comment"
+        ariaLabel="Comment on this item"
+        placeholder="Comment"
+        onSend={(text) => edit.sendComment?.(root.id, text)}
+        autoFocus={edit.editingId === root.id}
+      />
+    </div>
   )
 }
 
@@ -165,10 +213,11 @@ export function ThreadBody({ messages }: { messages: Item[] }) {
   const markRead = () => {
     if (unread) edit.setCommentOpen(root.id, true)
   }
-  const drafting = edit.editingId === root.id && !root.text?.trim()
+  const drafting = Boolean(edit.newComments?.has(root.id))
   const can = !drafting && !notResolvable(root)
   const resolved = can ? resolvedMark(root) : undefined
   const act = resolved ? edit.reopenThread : edit.resolveThread
+  if (drafting) return <NewComment root={root} />
   return (
     <div className="thread" onPointerDown={markRead}>
       {resolved && (

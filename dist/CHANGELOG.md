@@ -6,6 +6,25 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.38.0] — 2026-12-24
+
+### Changed
+- **A new comment and an edit of a message are sent only when you send them.** Clicking beside a new comment, or putting
+  the phone's keyboard away, sent what was typed so far, and the agent could read half a sentence; an edit of a message
+  was saved the same way. Now a new comment has a *Comment* button and an edit has *Save* and *Cancel*. Leaving keeps the
+  text: a new comment stays on the board as *Unsent* (with *Discard*, which you can undo), and a folded card shows
+  that an edit is not saved yet. Notes, cards and other text on the board are still saved when you leave them.
+
+### Fixed
+- **Nothing looks saved when it is not.** Offline, a reply or comment stayed on the card as if it were sent, and sending
+  it again once back online gave it twice. Now what is said to the agent appears only once the canvas has it; offline the
+  text stays in its field with *Not sent — you're offline*, ready to send again. Edits of notes and cards made offline stay
+  on the board marked *Not saved*, the header counts them (a press tries again), and they are saved by themselves once you
+  are back online. An edit the canvas refuses is taken off the board, and the toast shows what was typed.
+- Renaming a board offline says so and offers *Retry*.
+- On a phone, a new comment on a frame as wide as the screen opened off its right edge. The board now moves just enough to
+  show the whole card.
+
 ## [0.37.2] — 2026-12-24
 
 ### Fixed
@@ -1419,7 +1438,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.37.2...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.38.0...HEAD
+[0.38.0]: https://github.com/river0825/unprose/compare/v0.37.2...v0.38.0
 [0.37.2]: https://github.com/river0825/unprose/compare/v0.37.1...v0.37.2
 [0.37.1]: https://github.com/river0825/unprose/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/river0825/unprose/compare/v0.36.0...v0.37.0

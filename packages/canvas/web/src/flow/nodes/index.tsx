@@ -1,5 +1,5 @@
 import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/react'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ownLock, type ColorToken, type Item } from '../../../../src/model'
 import { hiddenCountOf } from '../../../../src/hidden'
 import type { ItemNode } from '../boardToFlow'
@@ -18,6 +18,7 @@ import { SCALES_FONT, fontOf } from '../font'
 import { draftStatus } from '../annotationsView'
 import { todoBy } from '../todoView'
 import { DsIconNode } from './DsIconNode'
+import { onControl } from '../onControl'
 import { UiNode } from './UiNode'
 import { CalloutPin, DraftGlyph, ItemMarksRow, withMarks } from './Marks'
 import { WireBadges } from '../WireControls'
@@ -81,6 +82,8 @@ export function Shell({
     if (press.current) clearTimeout(press.current)
     press.current = null
   }
+  // gone while pressed (a sent comment's card): no menu for it
+  useEffect(() => clearPress, [])
   return (
     <>
     {resizable && (
@@ -101,6 +104,8 @@ export function Shell({
       onPointerDown={(e) => {
         if (e.pointerType !== 'touch') return
         clearPress()
+        // a press on a button or a field in the card is that control's own, however long (Q1093)
+        if (onControl(e.target)) return
         const { clientX, clientY } = e
         press.current = setTimeout(() => edit.openMenu(item.id, clientX, clientY), 500)
       }}

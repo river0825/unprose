@@ -4,6 +4,8 @@ import { applyOps, isBookkeeping } from '../../src/model'
 import { api, connectBoard } from './api'
 import { drawnOps, invert } from './invert'
 import { resolvedMark } from '../../src/resolved'
+import { applyOptimistic, overlay, readOutbox, takeBack, unsavedIds, writeOutbox, type Applied, type Pending } from './unsaved'
+import { because, isOffline, whyNot, type Why } from './saveError'
 
 export interface Toast {
   id: number
@@ -29,7 +31,7 @@ const ACTION_TOAST_MS = 10_000
 const ACTION_TOASTS = 2
 
 /** What came of a change the page waited for: the change, or why there is none. */
-export type Settled = { change: Change } | { change?: undefined; readOnly: boolean }
+export type Settled = { change: Change } | { change?: undefined; readOnly: boolean; why?: Why }
 
 /** One entry on the undo/redo stack: the echoed change plus the note it was made with. */
 interface StackEntry {
@@ -43,6 +45,8 @@ export interface BoardStore {
   board: Board | null
   error: string | null
   connected: boolean
+  /** the page can reach the canvas: connected, and the device says it is online */
+  online: boolean
   /** true while an agent is blocked in canvas_wait on this board */
   agentWatching: boolean
   /** The names of the agents waiting on this board (docs/canvas.md "Remote agents"); 'agent' is the default local one. */
@@ -79,6 +83,12 @@ export interface BoardStore {
   resolvedHere: Set<string>
   /** Take a change off the undo stack: it was undone some other way. */
   forget: (seq: number) => void
+  /** Items with an edit the canvas has not got yet (offline): drawn marked, sent once the page is back online. */
+  unsaved: Set<string>
+  /** How many edits wait to be sent. */
+  pending: number
+  /** Send the edits that wait, now. */
+  retry: () => void
 }
 
 let toastSeq = 0
@@ -112,6 +122,21 @@ export function useBoard(id: string): BoardStore {
   redoRef.current = redoStack
 
   const resolvedHere = useRef(new Set<string>()).current
+  // an edit the canvas did not take was taken off the page: the next snapshot is the truth, even at the same seq
+  const staleRef = useRef(false)
+  // edits made while the canvas could not be reached, oldest first (unsaved.ts)
+  const [outbox, setOutboxState] = useState<Pending[]>([])
+  const outboxRef = useRef<Pending[]>([])
+  const setOutbox = useCallback(
+    (next: Pending[]) => {
+      outboxRef.current = next
+      setOutboxState(next)
+      writeOutbox(id, next)
+    },
+    [id],
+  )
+  const sending = useRef(false)
+  const offlineToast = useRef<number | null>(null)
 
   const dropToast = useCallback((tid: number) => setToasts((ts) => ts.filter((x) => x.id !== tid)), [])
   const toast = useCallback(
@@ -123,6 +148,7 @@ export function useBoard(id: string): BoardStore {
       })
       // one with a button counts its own time
       if (!t.action) setTimeout(() => dropToast(t.id), t.ms)
+      return t.id
     },
     [dropToast],
   )
@@ -173,7 +199,11 @@ export function useBoard(id: string): BoardStore {
       .then(([b, cs]) => {
         if (cancelled) return
         seqRef.current = b.seq
-        setBoard(b)
+        // edits this tab made offline before a reload are still to be sent
+        const kept = readOutbox(id)
+        outboxRef.current = kept
+        setOutboxState(kept)
+        setBoard(overlay(b, kept))
         setChanges(cs.sort((a, z) => z.seq - a.seq))
       })
       .catch((e: Error) => !cancelled && setError(e.message))
@@ -189,10 +219,13 @@ export function useBoard(id: string): BoardStore {
       onMessage: (m: WsMessage) => {
         if (cancelled) return
         if (m.type === 'hello') {
+          if (outboxRef.current.length) setTimeout(() => retryRef.current())
           // reconnect: adopt the server snapshot if it is ahead of us
-          if (m.board.seq > seqRef.current) {
+          if (m.board.seq > seqRef.current || staleRef.current) {
+            staleRef.current = false
             seqRef.current = m.board.seq
-            setBoard(m.board)
+            setBoard(overlay(m.board, outboxRef.current))
+            setTimeout(() => retryRef.current())
             api.recentChanges(id).then((cs) => {
               if (cancelled) return
               setChanges(cs.sort((a, z) => z.seq - a.seq))
@@ -224,34 +257,137 @@ export function useBoard(id: string): BoardStore {
     }
   }, [id, foldChange, toast])
 
+  /** Offline: the edit waits, drawn and marked; one toast says so and offers to try again. */
+  const sayOffline = useCallback(() => {
+    if (offlineToast.current !== null) dropToast(offlineToast.current)
+    offlineToast.current = toast("Not saved — you're offline", 'error', {
+      hint: "Your changes stay on this page and are saved when you're back online.",
+      ms: 24 * 3600_000,
+      action: { label: 'Retry', name: 'Retry saving', run: () => retryRef.current() },
+    })
+  }, [toast, dropToast])
+  const hold = useCallback(
+    (p: Pending) => {
+      setOutbox([...outboxRef.current, p])
+      sayOffline()
+    },
+    [setOutbox, sayOffline],
+  )
+
   const post = useCallback(
-    async (ops: Op[], note: string): Promise<Change | undefined> => {
+    async (ops: Op[], note: string, undoable = true): Promise<Change | undefined> => {
       const cur = boardRef.current
       if (!cur) return undefined
       for (const op of drawnOps(cur, ops)) if (op.kind === 'update' && resolvedMark({ type: 'comment', data: op.patch.data })) resolvedHere.add(op.id)
       // optimistic apply; seq stays put until the server echoes
-      if (ops.length) setBoard((b) => (b ? applyOps(b, drawnOps(b, ops), 'user').board : b))
+      let applied: Applied = {}
+      if (ops.length)
+        setBoard((b) => {
+          if (!b) return b
+          const shown = applyOptimistic(b, drawnOps(b, ops))
+          applied = shown.applied
+          return shown.board
+        })
+      // edits wait their turn behind those still to be sent: the canvas gets them in the order they were made
+      if (ops.length && outboxRef.current.length) {
+        setOutbox([...outboxRef.current, { ops, note, undoable }])
+        void retryRef.current()
+        return undefined
+      }
       try {
         const res = await api.postOps(id, ops, note)
         if (res.change) foldChange(res.change)
         return res.change
       } catch (e) {
-        toast(`Could not save: ${(e as Error).message}`, 'error')
+        if (ops.length && isOffline(e)) {
+          // not reached: kept on the page, marked, and sent when the page is back online (Q1113)
+          hold({ ops, note, undoable })
+          return undefined
+        }
+        // refused: not saved, so not shown (offline the resync below fails as well)
+        setBoard((b) => (b ? takeBack(b, applied) : b))
+        staleRef.current = true
+        toast(`Not saved: ${because(whyNot(e))}`, 'error')
         // resync from the server rather than guess
         api.getBoard(id).then((b) => {
+          staleRef.current = false
           seqRef.current = b.seq
-          setBoard(b)
+          setBoard(overlay(b, outboxRef.current))
         }).catch(() => undefined)
         return undefined
       }
     },
-    [id, foldChange, toast, resolvedHere],
+    [id, foldChange, toast, resolvedHere, hold, setOutbox],
   )
+
+  /** Sends what waits, oldest first; stops at the first that still cannot reach the canvas. */
+  const retry = useCallback(async () => {
+    if (sending.current || !outboxRef.current.length) return
+    sending.current = true
+    let saved = 0
+    try {
+      while (outboxRef.current.length) {
+        const [p, ...rest] = outboxRef.current
+        try {
+          const res = await api.postOps(id, p.ops, p.note)
+          setOutbox(outboxRef.current.filter((x) => x !== p))
+          saved++
+          if (res.change) {
+            foldChange(res.change)
+            if (p.undoable) {
+              setUndoStack((s) => [...s, { change: res.change!, label: p.note }].slice(-100))
+              setRedoStack([])
+            }
+          }
+        } catch (e) {
+          if (isOffline(e)) {
+            if (saved) toast(`Saved ${saved} change${saved === 1 ? '' : 's'} made offline`)
+            sayOffline()
+            return
+          }
+          // refused now that it arrived: undone on the page, the words kept in the toast
+          setOutbox(rest)
+          const words = p.ops.map((op) => (op.kind === 'add' ? op.item.text : op.kind === 'update' ? op.patch.text : undefined)).find((t) => typeof t === 'string' && t.trim())
+          toast(`1 change could not be saved and was undone: ${because(whyNot(e))}`, 'error', words ? { hint: `Your text: “${words.slice(0, 80)}”`, ms: 20_000 } : {})
+          staleRef.current = true
+          api.getBoard(id).then((b) => {
+            staleRef.current = false
+            seqRef.current = b.seq
+            setBoard(overlay(b, outboxRef.current))
+          }).catch(() => undefined)
+        }
+      }
+      if (offlineToast.current !== null) dropToast(offlineToast.current)
+      offlineToast.current = null
+      if (saved) toast(`Saved ${saved} change${saved === 1 ? '' : 's'} made offline`)
+    } finally {
+      sending.current = false
+    }
+  }, [id, foldChange, toast, dropToast, sayOffline, setOutbox])
+  const retryRef = useRef<() => void>(() => {})
+  retryRef.current = () => void retry()
+
+  // the device back online: what waits goes now (a websocket may have stayed open through the gap, so no hello comes)
+  const [netOnline, setNetOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false)
+  useEffect(() => {
+    const on = () => {
+      setNetOnline(true)
+      if (outboxRef.current.length) retryRef.current()
+    }
+    const off = () => setNetOnline(false)
+    window.addEventListener('online', on)
+    window.addEventListener('offline', off)
+    return () => {
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+    }
+  }, [])
+  const online = connected && netOnline
 
   const commit = useCallback(
     async (ops: Op[], note: string, opts?: { undoable?: boolean }) => {
       if (!ops.length) return undefined
-      const change = await post(ops, note)
+      const change = await post(ops, note, opts?.undoable !== false)
       if (change && opts?.undoable !== false) {
         setUndoStack((s) => [...s, { change, label: note }].slice(-100))
         setRedoStack([])
@@ -273,7 +409,8 @@ export function useBoard(id: string): BoardStore {
         }
         return { change }
       } catch (e) {
-        return { readOnly: (e as Error).message.startsWith('403') }
+        const why = whyNot(e)
+        return { readOnly: why === 'readOnly', why }
       }
     },
     [id, foldChange],
@@ -292,7 +429,7 @@ export function useBoard(id: string): BoardStore {
       const setTo = from === 'undo' ? setRedoStack : setUndoStack
       setFrom((s) => s.slice(0, -1))
       if (!ops.length) return
-      const change = await post(ops, `${from}: ${entry.label}`)
+      const change = await post(ops, `${from}: ${entry.label}`, false)
       if (change) setTo((s) => [...s, { change, label: entry.label }].slice(-100))
     },
     [post, toast],
@@ -313,19 +450,25 @@ export function useBoard(id: string): BoardStore {
         const b = await api.updateBoard(id, { title: t })
         setBoard((cur) => (cur ? { ...cur, title: b.title } : cur))
       } catch (e) {
-        toast(`Could not rename: ${(e as Error).message}`, 'error')
+        // offline: the name typed is kept in the toast, with Retry (Q1093)
+        if (isOffline(e)) toast("Not renamed — you're offline.", 'error', { hint: `“${t.slice(0, 80)}”`, ms: 20_000, action: { label: 'Retry', name: 'Rename again', run: () => void setTitleRef.current(t) } })
+        else toast(`Could not rename: ${because(whyNot(e))}`, 'error')
       }
     },
     [id, toast],
   )
+  const setTitleRef = useRef(setTitle)
+  setTitleRef.current = setTitle
 
   const clearFocus = useCallback(() => setFocusRequest(null), [])
+  const unsaved = useMemo(() => unsavedIds(outbox), [outbox])
+  const retryNow = useCallback(() => void retry(), [retry])
   const canUndo = undoStack.length > 0
   const canRedo = redoStack.length > 0
   // the same object until something in it changes, so callbacks (and the edit context every node and wire reads) that depend on it stay put
   return useMemo(
-    () => ({ board, error, connected, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere }),
-    [board, error, connected, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere],
+    () => ({ unsaved, pending: outbox.length, retry: retryNow, board, error, connected, online, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere }),
+    [unsaved, outbox.length, retryNow, board, error, connected, online, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere],
   )
 }
 
