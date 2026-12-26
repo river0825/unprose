@@ -5,6 +5,8 @@ import { parse } from 'yaml'
 import type { Board, Item } from '../../../src/model'
 import { checkEventStorming } from '../../../src/diagrams/grammar'
 import { checkDomainStory } from '../../../src/diagrams/domainStory'
+import { checkStructure } from '../../../src/diagrams/structure'
+import { diagramTitles } from '../../../src/structureCard'
 import { esFindings, type Finding } from './es'
 import { membersOf } from './frame'
 
@@ -36,7 +38,7 @@ export function itemOfElement(board: Board, frameId: string, element: string | u
   return membersOf(board, frameId).find((it) => it.data?.element === element || it.id.endsWith(`.${element}`))
 }
 
-/** Grammar findings for an EventStorming or Domain Storytelling frame. */
+/** Findings for an EventStorming, Domain Storytelling or structure frame. */
 export function frameFindings(board: Board, frame: Item, key: string, level?: string, source?: string, kind = 'event-storming'): Finding[] {
   const content = diagramContent(board, key, source)
   if (kind === 'domain-story') {
@@ -45,6 +47,15 @@ export function frameFindings(board: Board, frame: Item, key: string, level?: st
       return checkDomainStory(content as Parameters<typeof checkDomainStory>[0])
         .filter((f) => f.severity === 'warning')
         .map((f) => ({ elementId: itemOfElement(board, frame.id, f.element)?.id ?? frame.id, message: f.message, page: f.page }))
+    } catch {
+      return []
+    }
+  }
+  if (kind === 'structure') {
+    if (!content || typeof content !== 'object') return []
+    try {
+      return checkStructure(content as Parameters<typeof checkStructure>[0], { title: frame.text, key, boardKeys: Object.keys(diagramTitles(board)) })
+        .map((f) => ({ elementId: itemOfElement(board, frame.id, f.element)?.id ?? frame.id, message: f.message, page: '', severity: f.severity }))
     } catch {
       return []
     }

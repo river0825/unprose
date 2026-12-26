@@ -5,12 +5,14 @@ import { EditableText } from './EditableText'
 import { useEdit } from './EditContext'
 import { linkLines, shownText } from '../../../src/boardLink'
 import { useWireFocus } from './wireFocus'
-import { bend, bestLoop, bestTurn, bestTurnY, isHorizontal, type Side } from './route'
+import { plainRuns, type Port } from '../../../src/plainWires'
 import { EDGE_LABEL, labelControl, labelLines, placeEdgeLabel, pointAlong } from '../../../src/edgeLabel'
 import { highlightsOf, sayHighlights } from '../../../src/diagrams/dsHighlights'
 import { HighlightSeqTabs, highlightFill } from './Highlights'
 import { floatingEnd, floatingEndTo, foldedPath, foldsOf } from '../../../src/wireGeometry'
-import type { DsWirePlan } from './boardToFlow'
+import type { DsWirePlan, StructureWirePlan } from './boardToFlow'
+import { STRUCTURE_HEADS, trimmed } from '../../../src/structureCard'
+import { lineStyle } from './nodes/StructureNode'
 import { foldsKey, nearestRun, removeFold, roundFolds, runMiddles, snapFold, withFold } from './folds'
 import { useBoxesNear } from './obstacleBoxes'
 import { useReplay } from './replay'
@@ -20,7 +22,6 @@ type Point = { x: number; y: number }
 type NodeBox = { x: number; y: number; w: number; h: number }
 const centre = (b: NodeBox): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 })
 
-type Port = { s?: number; t?: number; si?: number; ti?: number; sn?: number; tn?: number }
 const portOf = (data: unknown): Port => ((data as { port?: Port } | undefined)?.port ?? {})
 const shift = (x: number, y: number, side: string | undefined, d = 0): [number, number] => (side === 'left' || side === 'right' ? [x, y + d] : [x + d, y])
 
@@ -65,10 +66,14 @@ export function ItemEdge(props: EdgeProps) {
   const dsPlan = (data as { dsPlan?: DsWirePlan } | undefined)?.dsPlan
   const near = (a: NodeBox | undefined, b: NodeBox) => !!a && Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.w - b.w) < 0.5 && Math.abs(a.h - b.h) < 0.5
   const planned = ds && dsPlan && !live && near(srcBox, dsPlan.from) && near(tgtBox, dsPlan.to) && dsPlan.folds === foldsKey(saved) ? dsPlan : undefined
+  // A structure diagram's line is routed with the others of its diagram: drawn exactly as planned while its two cards are
+  // where that plan was made for; else (mid-drag) a plain line, until the cards are put down.
+  const line = (data as { structure?: StructureWirePlan } | undefined)?.structure
+  const course = line?.course && !live && !saved.length && near(srcBox, line.course.from) && near(tgtBox, line.course.to) ? line.course : undefined
   // where the wire is folded: being dragged, else as planned (a domain story: the person's folds or the board's detour), else the person's
-  const drawnVia = planned?.via ?? saved
+  const drawnVia = course ? course.points.slice(1, -1) : (planned?.via ?? saved)
   const via = live ?? drawnVia
-  const folded = via.length > 0 && !!srcBox && !!tgtBox
+  const folded = !course && via.length > 0 && !!srcBox && !!tgtBox
   if (folded) {
     // a folded wire floats: each end aimed at its neighbouring fold and cut at the box
     const [f, g] = [floatingEndTo(srcBox!, via[0]), floatingEndTo(tgtBox!, via[via.length - 1])]
@@ -83,68 +88,33 @@ export function ItemEdge(props: EdgeProps) {
     ;[sourceX, sourceY] = shift(sourceX, sourceY, sourcePosition, port.s)
     ;[targetX, targetY] = shift(targetX, targetY, targetPosition, port.t)
   }
-  // A long forward wire runs along its source's row and turns just before its target, in the gap in front
-  // of it, instead of turning halfway — where a column of boxes usually stands. Wires into one side turn at
-  // staggered distances so they do not cross each other on the way in.
-  const forward = sourcePosition === 'right' && targetPosition === 'left'
-  const late = !ds && forward && targetX - sourceX > 300
-  const fromAbove = sourceY < targetY
   // the boxes this wire can meet (flow/obstacleBoxes.ts): the same list again while none of them has moved
   const xs = [sourceX, targetX, ...(folded ? via.map((p) => p.x) : [])]
   const ys = [sourceY, targetY, ...(folded ? via.map((p) => p.y) : [])]
   const allBoxes = useBoxesNear(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys))
   const routeBoxes = useMemo(() => allBoxes.filter((b) => b.id !== source && b.id !== target), [allBoxes, source, target])
-  const prefer = late ? targetX - 22 - 7 * (fromAbove ? (port.ti ?? 0) : (port.tn ?? 1) - 1 - (port.ti ?? 0)) : (sourceX + targetX) / 2
-  const free = !ds && !folded
-  // among the turns that cross the fewest boxes, the one nearest the preferred turn (a backward
-  // left → right wire, which planSides picks to stay clear of boxes, turns the same way mirrored)
-  const backward = sourcePosition === 'left' && targetPosition === 'right'
-  const turning = free && ((forward && targetX - sourceX > 24) || (backward && sourceX - targetX > 24))
-  const turnAt = useMemo(() => (turning ? bestTurn(sourceX, sourceY, targetX, targetY, routeBoxes, prefer) : undefined), [turning, sourceX, sourceY, targetX, targetY, routeBoxes, prefer])
-  // a vertical wire (bottom → top, top → bottom) makes its horizontal run in the best gap too
-  const vertical = free && ((sourcePosition === 'bottom' && targetPosition === 'top' && targetY - sourceY > 24) || (sourcePosition === 'top' && targetPosition === 'bottom' && sourceY - targetY > 24))
-  const turnY = useMemo(() => (vertical ? bestTurnY(sourceX, sourceY, targetX, targetY, routeBoxes, (sourceY + targetY) / 2) : undefined), [vertical, sourceX, sourceY, targetX, targetY, routeBoxes])
-  // one side into a perpendicular one (right → top …): a single bend
-  const corner = free && isHorizontal(sourcePosition) !== isHorizontal(targetPosition) ? bend({ x: sourceX, y: sourceY }, sourcePosition as Side, { x: targetX, y: targetY }, targetPosition as Side) : undefined
-  // A loop under (or over) both boxes (a fix round going back): the one going furthest back runs outermost,
-  // and it drops below any box in its way rather than through it.
-  const loop = (sourcePosition === 'bottom' && targetPosition === 'bottom') || (sourcePosition === 'top' && targetPosition === 'top')
-  const looping = loop && free && !!srcBox && !!tgtBox
-  const loopMin = 22 + 9 * ((port.sn ?? 1) - 1 - (port.si ?? 0))
-  const chosen = useMemo(
-    () => (looping ? bestLoop(srcBox!, tgtBox!, routeBoxes, loopMin, port.s, port.t) : undefined),
+  // A plain wire's runs: src/plainWires.ts, the same as the layout check's.
+  const free = !ds && !folded && !course
+  const plain = useMemo(
+    () => (free ? plainRuns({ x: sourceX, y: sourceY }, sourcePosition, { x: targetX, y: targetY }, targetPosition, srcBox, tgtBox, port, routeBoxes) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [looping, srcBox?.x, srcBox?.y, srcBox?.w, srcBox?.h, tgtBox?.x, tgtBox?.y, tgtBox?.w, tgtBox?.h, routeBoxes, loopMin, port.s, port.t],
+    [free, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, srcBox?.x, srcBox?.y, srcBox?.w, srcBox?.h, tgtBox?.x, tgtBox?.y, tgtBox?.w, tgtBox?.h, routeBoxes, port.s, port.t, port.si, port.ti, port.sn, port.tn],
   )
-  if (chosen) [sourceX, sourceY, targetX, targetY] = [chosen.sx, chosen.sy, chosen.tx, chosen.ty]
-  const loopY = chosen?.y
   // The wire's runs, as points: the path is drawn from them and the label is placed along them.
-  const S = { x: sourceX, y: sourceY }
-  const T = { x: targetX, y: targetY }
-  const runs: Point[] = folded
-    ? [S, ...via, T]
-    : ds
-    ? [S, T]
-    : loopY !== undefined
-    ? [S, { x: sourceX, y: loopY }, { x: targetX, y: loopY }, T]
-    : turnAt !== undefined
-    ? [S, { x: turnAt, y: sourceY }, { x: turnAt, y: targetY }, T]
-    : turnY !== undefined
-    ? [S, { x: sourceX, y: turnY }, { x: targetX, y: turnY }, T]
-    : corner
-    ? corner
-    : isHorizontal(sourcePosition) && isHorizontal(targetPosition)
-    ? [S, { x: (sourceX + targetX) / 2, y: sourceY }, { x: (sourceX + targetX) / 2, y: targetY }, T]
-    : !isHorizontal(sourcePosition) && !isHorizontal(targetPosition)
-    ? [S, { x: sourceX, y: (sourceY + targetY) / 2 }, { x: targetX, y: (sourceY + targetY) / 2 }, T]
-    : [S, { x: targetX, y: sourceY }, T]
-  const [path] = folded
+  const runs: Point[] = course?.points ?? plain?.points ?? [{ x: sourceX, y: sourceY }, ...(folded ? via : []), { x: targetX, y: targetY }]
+  const T = runs[runs.length - 1]
+  ;[sourceX, sourceY, targetX, targetY] = [runs[0].x, runs[0].y, T.x, T.y]
+  const [path] = course
+    ? [course.d]
+    : line
+    ? [foldedPath(trimmed(runs, line.kind))]
+    : folded
     ? [foldedPath(runs, ds ? 4 : 8)]
     : ds
     ? getStraightPath({ sourceX, sourceY, targetX, targetY })
-    : loopY !== undefined || (backward && turnAt !== undefined) || turnY !== undefined || corner
+    : plain!.rounded
     ? [foldedPath(runs, 8)]
-    : getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, centerX: turnAt, borderRadius: 8 })
+    : getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, centerX: plain!.turnAt, borderRadius: 8 })
   // the circle sits a little along the first run, clear of the actor icon and its name
   const first = runs[1] ?? T
   const len = Math.hypot(first.x - sourceX, first.y - sourceY) || 1
@@ -167,11 +137,11 @@ export function ItemEdge(props: EdgeProps) {
   const font = ds && own?.role !== 'annotation-link' ? EDGE_LABEL.dsFont : EDGE_LABEL.font
   const ctl = labelControl(own?.data)
   const auto = useMemo(
-    () => (labelText && !planned ? placeEdgeLabel(labelText, runs, allBoxes, { font, at: ctl.at, short: ctl.short, prefer: ds && own?.role === 'activity' ? [dsVerbAt()] : undefined }) : undefined),
+    () => (labelText && !planned && !course ? placeEdgeLabel(labelText, runs, allBoxes, { font, at: ctl.at, short: ctl.short, prefer: ds && own?.role === 'activity' ? [dsVerbAt()] : undefined }) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [labelText, JSON.stringify(runs), allBoxes, font, ctl.at, ctl.short, ds, !!planned],
+    [labelText, JSON.stringify(runs), allBoxes, font, ctl.at, ctl.short, ds, !!planned, !!course],
   )
-  const placed = planned && labelText ? planned.label : auto
+  const placed = labelText && course ? course.label : planned && labelText ? planned.label : auto
   const whole = useMemo(() => (labelText ? labelLines(labelText, EDGE_LABEL.maxW, font).lines : []), [labelText, font])
   const at = placed ? { x: placed.x, y: placed.y } : pointAlong(runs, 0.5)
   // a workflow wire changed on the board and not yet in the file (docs/studio.md §7)
@@ -237,7 +207,8 @@ export function ItemEdge(props: EdgeProps) {
 
   return (
     <>
-      <BaseEdge id={id} path={path} markerEnd={markerEnd} interactionWidth={16} style={style} className={focus ? `wire-focus-${focus}` : undefined} />
+      <BaseEdge id={id} path={path} markerEnd={markerEnd} interactionWidth={16} style={line ? lineStyle(line.kind) : style} className={`${line ? `st-line st-${line.kind}` : ''}${focus ? ` wire-focus-${focus}` : ''}`.trim() || undefined} />
+      {line && <LineEnds kind={line.kind} runs={runs} focus={focus} />}
       {seq !== undefined && (
         <EdgeLabelRenderer>
           <div className={`ds-seq nodrag nopan${marks.length ? ' has-hl' : ''}${rc}`} role={marks.length ? 'img' : undefined} aria-label={`activity ${seq}${marks.length ? `, ${sayHighlights(marks).replace(/^H/, 'h')}` : ''}`} style={{ transform: `translate(-50%, -50%) translate(${seqAt.x}px, ${seqAt.y}px)`, ...(marks.length ? highlightFill(marks) : {}) }}>
@@ -301,7 +272,7 @@ export function ItemEdge(props: EdgeProps) {
           ) : text || editing || tag ? (
             <div
               data-edge-id={id}
-              className={`edge-label nodrag nopan${rc} ${ds ? 'ds-verb' : ''} ${(data as { item?: Item } | undefined)?.item?.role === 'trace' ? 'trace' : ''} ${selected ? 'selected' : ''} ${editing ? 'editing' : ''} ${live ? 'dragging' : ''} ${revealed ? 'revealed' : ''}`}
+              className={`edge-label nodrag nopan${rc} ${ds ? 'ds-verb' : ''}${line ? `st-label${focus === 'on' ? ' on' : ''}` : ''} ${(data as { item?: Item } | undefined)?.item?.role === 'trace' ? 'trace' : ''} ${selected ? 'selected' : ''} ${editing ? 'editing' : ''} ${live ? 'dragging' : ''} ${revealed ? 'revealed' : ''}`}
               style={{ transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y}px)` }}
               title={shortened ? `${text}\n— drag to fold the line there, double-click to edit` : 'Drag to fold the line there, double-click to edit'}
               onPointerLeave={() => setReveal(false)}
@@ -330,6 +301,19 @@ export function ItemEdge(props: EdgeProps) {
           )}
         </EdgeLabelRenderer>
       )}
+    </>
+  )
+}
+
+/** A structure line's head, and for an event the open ring it starts from (the snapshot's structureLine draws the same). */
+function LineEnds({ kind, runs, focus }: { kind: StructureWirePlan['kind']; runs: Point[]; focus?: 'on' | 'off' }) {
+  const [before, tip] = runs.slice(-2)
+  const turn = (Math.atan2(tip.y - before.y, tip.x - before.x) * 180) / Math.PI
+  const c = focus ? ` wire-focus-${focus}` : ''
+  return (
+    <>
+      <path className={`st-head st-${kind}${c}`} d={kind === 'control' ? STRUCTURE_HEADS.control : STRUCTURE_HEADS.open} transform={`translate(${tip.x} ${tip.y}) rotate(${turn})`} />
+      {kind === 'event' && <circle className={`st-ring${c}`} cx={runs[0].x} cy={runs[0].y} r={3.5} />}
     </>
   )
 }

@@ -12,6 +12,9 @@ const KIND_NAMES: Record<string, string> = {
   wireframe: 'Wireframe',
   'ui-mock': 'UI mock',
   workflow: 'Workflow',
+  kanban: 'Kanban',
+  'domain-story': 'Domain story',
+  structure: 'Structure',
   freeform: 'Freeform',
 }
 

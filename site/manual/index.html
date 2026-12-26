@@ -211,6 +211,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
         <tr><td><code>/unprose:help</code></td><td>What Unprose can do, and the command that fits your project</td></tr>
         <tr><td><code>/unprose:eventstorm &lt;process&gt;</code></td><td>An EventStorming of a process</td></tr>
         <tr><td><code>/unprose:domain-story &lt;process&gt;</code></td><td>A process told as a domain story: who does what with what</td></tr>
+        <tr><td><code>/unprose:structure &lt;topic&gt;</code></td><td>Who is involved, what each is responsible for and what they send each other</td></tr>
         <tr><td><code>/unprose:storymap</code></td><td>A story map from the EventStorming, with a first release</td></tr>
         <tr><td><code>/unprose:kanban</code></td><td>A kanban of a release's stories, traced to the story map</td></tr>
         <tr><td><code>/unprose:mockup &lt;screen&gt;</code></td><td>A screen as real-looking UI, to discuss on the canvas</td></tr>
@@ -291,6 +292,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
       <tbody>
         <tr><td>How the system behaves over time, and what does not happen and why</td><td>EventStorming</td><td><code>&lt;name&gt;.es.yaml</code></td></tr>
         <tr><td>One concrete case of who does what with what</td><td>Domain story</td><td><code>&lt;name&gt;.domain-story.yaml</code></td></tr>
+        <tr><td>Who and what is involved, what each is responsible for, what they send each other (no order)</td><td>Structure</td><td><code>&lt;name&gt;.structure.yaml</code></td></tr>
         <tr><td>What to build first</td><td>Story map</td><td><code>&lt;name&gt;.story-map.yaml</code></td></tr>
         <tr><td>The work, column by column</td><td>Kanban</td><td><code>&lt;name&gt;.kanban.yaml</code></td></tr>
         <tr><td>A page or a screen</td><td>UI mock or wireframe</td><td><code>&lt;name&gt;.ui.yaml</code>, <code>&lt;name&gt;.wireframe.yaml</code></td></tr>
@@ -299,6 +301,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
       </tbody>
     </table>
   </div>
+  <p id="structure">In a <strong>structure</strong>, select a card to see what it is responsible for and what it sends and gets; its lines come forward and the rest fades. On a phone, tap the card. A card with a row at its foot opens another diagram: click the row, or <kbd>⌥</kbd> click the card, and <kbd>⌥</kbd> <kbd>←</kbd> comes back. You can move the cards; the lines find their way again.</p>
   <p>A rule or a comparison ("only once per contact") is not a story: it belongs in a definition, a policy or a hotspot. The file format of each kind: <a href="https://github.com/river0825/unprose/blob/main/docs/diagrams.md">docs/diagrams.md</a>.</p>
 </section>
 

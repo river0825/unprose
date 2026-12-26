@@ -2,7 +2,7 @@
 // frame item itself, a frame's members, and kind names.
 import { diagramOf as modelDiagramOf, diagramSpecOf, type Board, type Item } from '../../../src/model'
 
-export type DiagramKind = 'event-storming' | 'user-story-map' | 'kanban' | 'wireframe' | 'workflow' | 'domain-story' | 'user-journey' | 'ui-mock'
+export type DiagramKind = 'event-storming' | 'user-story-map' | 'kanban' | 'wireframe' | 'workflow' | 'domain-story' | 'user-journey' | 'ui-mock' | 'structure'
 
 export interface DiagramInfo {
   kind: DiagramKind | string
@@ -48,6 +48,7 @@ export const KIND_NAMES: Record<string, string> = {
   wireframe: 'Wireframe',
   workflow: 'Workflow',
   'domain-story': 'Domain story',
+  structure: 'Structure',
   'user-journey': 'User journey',
   'ui-mock': 'UI mock',
 }

@@ -145,3 +145,19 @@ export function sizeToText(it: Pick<Item, 'type' | 'role' | 'fontSize'>, text: s
   const { needH } = fitText({ ...it, w, h: 0, text })
   return { w, h: Math.max(o.minH ?? 0, needH + 4) }
 }
+
+/** `wrap`, with no line starting with closing Chinese punctuation: the character before it comes down with it. */
+export function wrapCjk(text: string, width: number, font: number, weight = 400): string[] {
+  const lines = wrap(text, width, font, weight)
+  for (let i = 1; i < lines.length; i++) {
+    while (/^[，。、；：！？）」』》】…]/.test(lines[i]) && [...lines[i - 1]].length > 1) {
+      const before = [...lines[i - 1]]
+      const last = before.pop()!
+      const [kept, ...over] = wrap(last + lines[i], width, font, weight)
+      lines[i - 1] = before.join('').trimEnd()
+      lines[i] = kept
+      if (over.length) lines.splice(i + 1, 0, over.join(''))
+    }
+  }
+  return lines
+}

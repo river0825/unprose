@@ -41,7 +41,7 @@ export function registerDesignTools(server: Server, o: DesignToolOptions = {}): 
     'design_lint',
     {
       title: 'Check a diagram file',
-      description: 'Check a diagram file (design/<name>.<kind>.yaml): its schema, unknown fields, and the EventStorming / Domain Storytelling grammar, with book page references. It checks the grammar and the drawing, not whether this is the right diagram or a true story: a domain story\'s result ends with the story read back for you to tell the person. Run it before design_draw.',
+      description: 'Check a diagram file (design/<name>.<kind>.yaml): its schema, unknown fields, and the EventStorming / Domain Storytelling grammar, with book page references (a structure: who is unlinked, unlabelled or out of date). It checks the grammar and the drawing, not whether this is the right diagram or a true story: a domain story\'s result ends with the story read back for you to tell the person. Run it before design_draw.',
       inputSchema: { file: z.string().describe('Path to the diagram file, relative to the project') },
     },
     async ({ file }) =>

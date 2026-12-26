@@ -120,7 +120,7 @@ export function useLinkJumps(args: Args): LinkJumps {
       if (pressed.current.href === href && t - pressed.current.at < TWICE_MS) return
       if (!keyboard && settling()) return
       pressed.current = { href, at: t }
-      if (!hit.item) return toast(deadLinkText(label), 'error', { ms: MISSING_MS })
+      if (!hit.item) return toast(label === hit.ref ? missingText(label) : deadLinkText(label), 'error', { ms: MISSING_MS })
       jumpedAt.current = t
       const target = hit.item
       const source = sourceOf(el) ?? (selectedIds.length === 1 ? selectedIds[0] : undefined)

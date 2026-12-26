@@ -12,6 +12,7 @@ test('the ask hints name every Unprose slash command once', () => {
     '/unprose:mockup',
     '/unprose:review',
     '/unprose:storymap',
+    '/unprose:structure',
     '/unprose:wireframe',
   ])
   for (const h of [...ASK_HINTS, HELP_HINT]) assert.ok(h.title && h.what && h.prompt, h.id)

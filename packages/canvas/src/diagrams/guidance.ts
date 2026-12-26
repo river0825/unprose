@@ -8,6 +8,7 @@ import { normalizeDomainStory, readSentence, type DomainStoryContent } from './d
 export const WHICH_DIAGRAM = `Which diagram for which content:
 - what happens over time, how the system reacts, what does NOT happen and why → EventStorming (events, policies, hotspots)
 - one concrete case of who does what with what, and hands it to whom → domain story (one scenario, no conditions, no "not")
+- who and what is involved, what each is responsible for, and what they send each other → structure (no order: for order use a workflow or EventStorming; for one case told step by step, a domain story)
 - a rule, an invariant, a comparison ("only once per contact", "A vs B") → a definition / policy / hotspot sticky, or a note — not a story
 - scope and order of delivery → story map; the work → kanban; one page → wireframe / UI mock; a persona's feelings → journey`
 

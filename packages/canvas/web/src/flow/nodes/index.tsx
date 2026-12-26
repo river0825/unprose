@@ -18,6 +18,7 @@ import { SCALES_FONT, fontOf } from '../font'
 import { draftStatus } from '../annotationsView'
 import { todoBy } from '../todoView'
 import { DsIconNode } from './DsIconNode'
+import { structureNode } from './StructureNode'
 import { onControl } from '../onControl'
 import { UiNode } from './UiNode'
 import { CalloutPin, DraftGlyph, ItemMarksRow, withMarks } from './Marks'
@@ -565,14 +566,20 @@ export function CommentNode({ data, selected }: NodeProps<ItemNode>) {
   )
 }
 
+/** A structure diagram's cards, groups and legend are cards, frames and texts drawn its own way (./StructureNode.tsx). */
+const orStructure = (Plain: (props: NodeProps<ItemNode>) => ReactNode) =>
+  function OrStructure(props: NodeProps<ItemNode>) {
+    return structureNode(props) ?? <Plain {...props} />
+  }
+
 // every kind of item can carry annotation pins and TODO markers (its node data `marks`); a comment never does
 export const nodeTypes = {
   dsIcon: withMarks(DsIconNode),
   sticky: withMarks(StickyNode),
-  text: withMarks(TextNode),
-  frame: withMarks(FrameNode),
+  text: withMarks(orStructure(TextNode)),
+  frame: withMarks(orStructure(FrameNode)),
   lane: withMarks(LaneNode),
-  card: withMarks(CardNode),
+  card: withMarks(orStructure(CardNode)),
   wireframe: withMarks(WireframeNode),
   ui: withMarks(UiNode),
   comment: CommentNode,

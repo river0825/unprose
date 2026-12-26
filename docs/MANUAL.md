@@ -58,7 +58,7 @@ agent 收到的是像這樣的摘要，不是截圖：
 
 | 工具 | 用途 |
 |---|---|
-| `canvas_create_board` | 從結構化內容畫一張新圖（七種：event-storming / user-story-map / user-journey / wireframe / workflow / kanban / freeform）並開瀏覽器 |
+| `canvas_create_board` | 從結構化內容畫一張新圖（event-storming / user-story-map / user-journey / domain-story / structure / wireframe / ui-mock / workflow / kanban / freeform）並開瀏覽器 |
 | `canvas_add_items` | 在既有 board 上再畫一塊；同樣內容重畫會原地更新，不會疊兩份 |
 | `canvas_read_board` | 讀 board：`outline` 是精簡文字版（給模型看的），`json` 是原始項目 |
 | `canvas_wait` | 等你改東西（安靜 2.5 s 或按 Hand to agent 才回）；預設只被「有意義」的改動叫醒（留言、新增、刪除、改名、連線），純搬動會摺成一行 `moved N items` 一起回 |

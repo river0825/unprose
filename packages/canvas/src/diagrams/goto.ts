@@ -24,6 +24,7 @@ const KIND_NAMES: Record<string, string> = {
   wireframe: 'Wireframe',
   'ui-mock': 'UI mock',
   workflow: 'Workflow',
+  structure: 'Structure',
 }
 
 const firstLine = (s: string | undefined) => shownText(s ?? '').split('\n')[0].trim()

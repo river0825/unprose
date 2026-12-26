@@ -103,6 +103,8 @@ export interface RenderOpts {
   author?: Author
   /** The design file the drawing comes from (`data.diagram.source`): annotation cards name it in `data.annotation.file`. */
   source?: string
+  /** the diagrams on the board, title by key: a structure's cards are as high as the title of what they open needs */
+  titles?: Record<string, string>
 }
 
 export function offsetAll(items: Item[], at?: { x: number; y: number }): Item[] {

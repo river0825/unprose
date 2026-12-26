@@ -6,6 +6,8 @@ export type Padding = { top: `${number}px`; right: `${number}px`; bottom: `${num
 
 /** The margin around a fitted board, as React Flow reads a number: this share of the pane, half on each side. */
 export const FIT_PADDING = 0.15
+/** a phone's screen with a structure on it: the hint and the button over the top (components/structure-hint.css) take 99 px */
+export const HINT_PADDING: Padding = { top: '110px', right: '16px', bottom: '16px', left: '16px' }
 /** How near the minimap an item may come before room is made for it, and the clear space it then gets. */
 const NEAR = 8
 const GAP = 12

@@ -1,6 +1,6 @@
 ---
 name: unprose
-description: Discuss a design with the person on a shared visual canvas instead of long prose — EventStorming, user story maps, kanban, wireframes and workflows, each backed by a YAML file you edit. Use when the person wants to explore a system's flow, decide scope, plan work, sketch pages, or understand/change an agent workflow, or says "draw it", "put it on the board", "let's EventStorm this", "story map", "wireframe", "show me the workflow".
+description: Discuss a design with the person on a shared visual canvas instead of long prose — EventStorming, user story maps, structures, kanban, wireframes and workflows, each backed by a YAML file you edit. Use when the person wants to explore a system's flow, decide scope, plan work, sketch pages, or understand/change an agent workflow, or says "draw it", "put it on the board", "let's EventStorm this", "story map", "wireframe", "show me the workflow".
 ---
 
 # Unprose — talk designs through on a canvas
@@ -77,7 +77,7 @@ and annotate, and a rule set that keeps it honest:
   (agents have `canvas_snapshot` to see a board as an image, and the local agent on the canvas machine has
   `canvas_approve` for pairing codes).
 - Slash commands the person can type: `/unprose:help`, `/unprose:eventstorm <topic>`, `/unprose:storymap`,
-  `/unprose:kanban`, `/unprose:wireframe <page>`, `/unprose:domain-story <topic>`, `/unprose:review`. Suggest the
+  `/unprose:kanban`, `/unprose:wireframe <page>`, `/unprose:domain-story <topic>`, `/unprose:structure <topic>`, `/unprose:review`. Suggest the
   one that fits when someone is unsure how to start.
   It needs a running canvas server. As a plugin, it is started for you at the start of each session (and
   restarted on the new version after a plugin update); a note in the session says so if it had to act. If
@@ -111,7 +111,7 @@ credential serves every tool: after pairing, `design_draw` and the `awd` CLI use
 calling the canvas behind Cloudflare must send a `User-Agent` (Python's default one gets a 403).
 - CLI `awd` (`node <root>/scripts/awd.mjs …`):
   - `awd design draw design/<name>.<kind>.yaml --board "title:<board>"` — draw/refresh one diagram frame
-    (kinds: `es`, `story-map`, `kanban`, `wireframe`, `domain-story`, `journey`, `*.workflow.yaml`).
+    (kinds: `es`, `story-map`, `kanban`, `wireframe`, `domain-story`, `structure`, `journey`, `*.workflow.yaml`).
     For a domain story load the `domain-storytelling` skill (the method with the book's pages, examples, checklists).
     A domain story tells one concrete scenario as sentences (actor → verb → work object → receiver) — no
     conditions, no "not": what does not happen, and why, is an EventStorming timeline or a note. Ask who acts
@@ -128,7 +128,8 @@ calling the canvas behind Cloudflare must send a `User-Agent` (Python's default 
 1. Pick the diagram that fits: **EventStorming** for a system's flow (left → right in time; a system
    between a command and its event, a policy between an event and the next command), **story map** to
    decide scope (backbone → steps → stories, release cut lines), **kanban** for the work, **wireframe**
-   for a page, **workflow** for an agent pipeline. Several can share one board; link them with
+   for a page, **structure** for who and what is involved and what they send each other (no order in it),
+   **workflow** for an agent pipeline. Several can share one board; link them with
    `traces` (來自 derived-from / 組成 groups / 畫面 shows).
 2. Write or edit the `design/*.yaml` file, `awd design lint` it, `awd design draw` it. Give the person
    the board URL and say what to look at.

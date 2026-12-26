@@ -421,6 +421,7 @@ const GRAMMAR: Record<string, string> = {
   workflow: 'Workflow: the board is a projection of the workflow yaml; wires are events (docs/studio.md §7).',
   wireframe: 'Wireframe: screens on a 12-column grid; elements inside their screen.',
   'domain-story': 'Domain Storytelling: actors, work objects and numbered activities that read as sentences.',
+  structure: 'Structure: who and what is involved, what each is responsible for and what they send each other (docs/diagrams.md §6d); no order in it; the canvas places the cards and runs the lines, so the file holds no positions; opens: <key> on a node leads to another diagram.',
   'ui-mock': 'UI mock: screens as a component tree in design/<name>.ui.yaml (docs/diagrams.md §6c); the selected element is data.element = <screen>/<element>, its place in the file is data.ui.path; words edited on the board (also a table cell or list item), elements deleted on the board (data.pending.kind remove) and elements added there (kind add, with the id to use) are proposals until you apply them; data.ui.findings are awd design lint\'s findings; positions on the board are the person\'s layout, not the file\'s.',
 }
 

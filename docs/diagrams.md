@@ -13,7 +13,7 @@ A board is a space. A **diagram frame** is a `frame` item whose `data.diagram` s
 
 ```ts
 data.diagram = {
-  kind: 'event-storming' | 'user-story-map' | 'kanban' | 'wireframe' | 'workflow' | 'domain-story' | 'user-journey' | 'ui-mock',
+  kind: 'event-storming' | 'user-story-map' | 'kanban' | 'wireframe' | 'workflow' | 'domain-story' | 'user-journey' | 'ui-mock' | 'structure',
   key: string,        // stable, human-readable, unique on the board: 'studio-es'. Made once, survives renames.
   source?: string,    // repo-relative file behind it: 'design/studio.es.yaml' (workflow: the workflow yaml)
   level?: string,     // event-storming: 'big-picture' | 'process' | 'software'
@@ -38,7 +38,7 @@ Each non-workflow diagram frame is backed by one YAML file under `design/` in th
 content is the template's schema (zod-validated), extended with **stable element ids** and **trace links**.
 
 - The filename names the diagram: `<kind>` is `es`, `story-map` (or `usm`), `kanban`, `wireframe`,
-  `domain-story`, `journey`, `ui` (or `mockup`, §6c); the **key is `<name>-<kind>`** — `design/studio.es.yaml` → `studio-es`,
+  `domain-story`, `journey`, `ui` (or `mockup`, §6c), `structure` (§6d); the **key is `<name>-<kind>`** — `design/studio.es.yaml` → `studio-es`,
   `design/studio.story-map.yaml` → `studio-story-map` — so the diagrams of one topic never clash on a board.
   Top-level `key:`, `kind:` and `title:` in the file win over the filename and are not template content.
 - A **workflow** file (`<name>.workflow.yaml`, or any file with top-level `steps:`) is drawn with the
@@ -176,6 +176,7 @@ Recommended maximum length of the **text on the card**, per language (CJK charac
 | Story map | activity, step, story (150 px card) | 40 chars | 15 字 |
 | Kanban | card title (240 px card) | 50 chars | 20 字 |
 | Domain story | actor, work object, verb | 20 chars | 8 字 |
+| Structure | name / `does` / link label | 40 / 80 / 40 chars | 20 / 40 / 20 字 |
 | Wireframe / UI mock | heading, button, label | as the real UI would — one language per screen is usually clearer; a second screen per language if both matter |
 | Workflow | block label | 24 chars | 10 字 |
 
@@ -210,12 +211,13 @@ annotations:
   | Wireframe | a screen `home` (the slug of its name) or an element `home/sign-up` (the slug of its text, else its role), or the text |
   | UI mock | a screen `home` or an element `home/new-board` — `<screen>/<element>`, as flows and traces (a stack, row or grid is not drawn: name an element in it) |
   | Workflow | a step or trigger id: `plan` (the runner ignores `annotations:`) |
+  | Structure | a node or a group by its id: `register`, `office` |
   | Domain story | an actor, work object or sentence (§6b — Egon.io's notes) |
 
   Also, in every kind: the board item's id (`shop-es.event.paid`) or its id inside the diagram (`event.paid`) — what
   the canvas writes for a draft on an item that has no element id.
 - **Drawn** as a numbered card beside the drawing, never on it: in a **band below** an EventStorming, story map,
-  journey, kanban or workflow — numbered along the drawing, left to right, a column top to bottom — and in a
+  journey, kanban, workflow or structure — numbered along the drawing, left to right, a column top to bottom — and in a
   **gutter right of the screen** for a wireframe and a UI mock (§6c), numbered top to bottom. Each card sits under
   (beside) what it is about when that is free, else next to the card before; the frame grows to hold them. The page
   puts a pin with the same number on the item and shows or hides both with the Notes switch. A card is a comment with
@@ -835,6 +837,71 @@ button: **Clickable** on a UI-mock frame's header (after Play), *Show clickable*
   (`awd.canvas.clickable`); nothing is stored. Copy as image draws it; while a frame plays, Play's own look wins there.
 - **So write where a click goes as `goto` / `flows`, never as a note** — lint flags a note that only says it
   (`ui-note-says-where-a-click-goes`, above); keep notes for why an element is there.
+
+## 6d. Structure
+
+Answers one question: **who and what is involved, what is each responsible for, and what do they send each other?** It
+has no order: for order use a workflow or an EventStorming; one case told step by step is a domain story.
+
+`design/<name>.structure.yaml` → key `<name>-structure`:
+
+```yaml
+title: Town library
+as_of: 2026-03-02                 # the day the facts are from, unless a node or a fact says another
+nodes:
+  - { id: librarian, name: Librarian, kind: person, does: Buys books and decides who may borrow }
+  - { id: assistant, name: Shelf assistant, kind: agent, does: Answers readers and proposes what to buy }
+  - id: register
+    name: Loan register
+    kind: store
+    does: "One line per loan: who, what, until when"
+    facts: [{ label: Open loans, value: 412 }]
+    opens: lending-workflow       # the key of another diagram on the same board
+  - { id: room, name: Reading room, kind: resource, does: Quiet seats for readers, limit: "12 seats, 3 hours each" }
+groups:
+  - { id: office, name: Back office, members: [register] }
+links:
+  - from: librarian
+    to: assistant
+    kind: control
+    label: asks for a buying list
+    back: { kind: data, label: proposed titles }
+  - { from: assistant, to: register, kind: data, label: new loans }
+  - { from: assistant, to: room, kind: control, label: books a seat }
+```
+
+- **A node** has an `id`, a `name`, a `kind` and `does`: one sentence saying what it is responsible for. Kinds: `person`,
+  `agent` (an AI agent), `program`, `store` (a record or database), `resource` (something shared that runs out; `limit`
+  says how much there is), `outside` (not yours). Up to four `facts` (`label`, `value`), always with a date (`as_of` on
+  the fact, the node or the file).
+- **A link** has a `kind` and a `label` naming what is sent. `control` asks or approves (solid line), `data` hands
+  something over (dashed), `event` tells (dotted, with a ring where it starts). When something comes back, write `back` on
+  the same link, not a second link.
+- **A group** holds nodes, or groups one level deep. A node is in one group. Links go to nodes, not to groups.
+- **`opens`** leads to another diagram on the board, of any kind: click the row at the foot of the card, or ⌥ click the
+  card. ⌥ ← comes back. When that diagram is not on the board, the card says so. The opened diagram's panel lists who
+  opens it.
+- **`labels`** replaces the board's words, for another language: `{ person: 人, control: 請求或核准, as_of: 資料日期 }`
+  (the kinds, the link kinds, `limit` and `as_of`).
+- **`annotations`** (§2b) name a node or a group by its id.
+
+**The file holds no positions.** The canvas places the cards and runs every line, clear of the cards, of the other lines
+and of the labels. The page, `canvas_snapshot` and the layout check run them alike. Move a card and its lines are run
+again; the card stays where you put it over a redraw. Cards moved too close together can leave no room: the layout check
+then names the line that runs through a card (`wire-through`) or on another line (`wire-overlap`).
+
+**On the board**: selecting a card brings its lines and the cards at their other ends forward. Its panel says what it is
+responsible for, its facts and their age, its groups, and what it sends and gets. The frame's panel lists every card in
+the diagram. On a phone a tap on a card opens that panel. On a touch screen a swipe that starts on a card moves the view: select a card
+first to drag it.
+
+**`awd design lint`** says what to fix:
+
+| Severity | What |
+|---|---|
+| error | no title or no nodes; an id used twice; a link or member that names nothing; a link to a group or to itself; a link or `back` without a label; a node without links; a `limit` on anything but a `resource`; facts without a date; a node in two groups, or groups more than one level deep; `opens` naming its own diagram |
+| warning | a label that starts with a step number; two links that say the same, or that should be one link with `back`; more than 15 nodes (40 is the most that is drawn): draw the whole, then one structure per part, joined with `opens`; text too long for its card; a date in the future; on a board, `opens` naming a diagram that is not there |
+| hint | one node alone; facts more than 30 days old |
 
 ## 7. Board triggers point at a frame key
 

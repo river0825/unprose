@@ -64,6 +64,7 @@ const ON_NAMES: Partial<Record<DiagramKind, string>> = {
   'ui-mock': 'a screen (`<screen>`) or an element (`<screen>/<element>`) — a stack, row or grid is not drawn: name an element in it',
   kanban: 'a card by its id (else the slug of its title) or its title, or a column by the slug of its name',
   workflow: 'a step or a trigger by its id',
+  structure: 'a node by its id',
 }
 
 /**

@@ -2,6 +2,7 @@
 // grammar findings) and a selected element inside one (what it means in the book, who it should sit
 // next to, and the trace links to other diagrams). A proposed story (pending) can be accepted — asked of
 // the AI, which writes the story-map file — or dismissed.
+import { diagramContent } from '../diagrams/content'
 import { useMemo, useState } from 'react'
 import type { Board, Item } from '../../../src/model'
 import { shownText } from '../../../src/boardLink'
@@ -28,6 +29,7 @@ import { PlayStoryButton } from './ReplayBar'
 import { PlayMockButton } from './PlayBar'
 import { ClickableList, ClickableToggle } from './Clickable'
 import { isHiddenFrame } from '../../../src/hidden'
+import { OpenedFrom, StructureCards } from './StructurePanel'
 
 const nameOf = (it: Item | undefined) => shownText(it?.text ?? it?.id ?? 'missing').split('\n')[0].slice(0, 60)
 
@@ -52,6 +54,8 @@ export function DiagramFramePanel({ board, diagram, onSelect, onOpenFile }: { bo
       <div className="insp-head">
         <span className={`insp-kind dg-kind k-${diagram.kind}`}>{KIND_NAMES[diagram.kind] ?? diagram.kind}</span>
       </div>
+      {/* first: on a phone, and by ear, the diagram is read from this list */}
+      {!hidden && diagram.kind === 'structure' ? <StructureCards board={board} diagramKey={diagram.key} onSelect={onSelect} /> : null}
       <dl className="kv">
         <dt>Key</dt>
         <dd className="mono">{diagram.key}</dd>
@@ -71,8 +75,13 @@ export function DiagramFramePanel({ board, diagram, onSelect, onOpenFile }: { bo
             <span className="muted">not backed by a file yet</span>
           )}
         </dd>
-        <dt>Elements</dt>
-        <dd>{count}</dd>
+        {/* a structure's list above says how many: its groups and legend are not among them */}
+        {diagram.kind === 'structure' && !hidden ? null : (
+          <>
+            <dt>Elements</dt>
+            <dd>{count}</dd>
+          </>
+        )}
       </dl>
       <HolderLine holder={holderOfItem(board, diagram.frame)}>
         <FrameHandover board={board} diagramKey={diagram.key} />
@@ -97,16 +106,17 @@ export function DiagramFramePanel({ board, diagram, onSelect, onOpenFile }: { bo
       {hidden ? null : (
         <>
           <FreezeToggle board={board} diagramKey={diagram.key} />
-          {FINDING_KINDS.has(diagram.kind) ? <Findings findings={findings} board={board} onSelect={onSelect} kind={diagram.kind} /> : null}
+          {FINDING_KINDS.has(diagram.kind) ? <Findings findings={findings} board={board} onSelect={onSelect} kind={diagram.kind} unread={diagram.kind === 'structure' && !diagramContent(board, diagram.key, diagram.source)} /> : null}
           <LayoutFindings board={board} diagramKey={diagram.key} onSelect={onSelect} />
           {diagram.kind === 'ui-mock' ? <ClickableList board={board} frameId={diagram.frame.id} onSelect={onSelect} /> : null}
         </>
       )}
+      <OpenedFrom board={board} diagramKey={diagram.key} onSelect={onSelect} />
     </section>
   )
 }
 
-const LAYOUT_TAGS: Record<LayoutKind, string> = { overlap: 'overlap', clipped: 'cut off', group: 'groups overlap', label: 'wire label', 'outside-parent': 'outside', 'off-lane': 'off lane', oversized: 'too big', 'moved-by-layout': 'drawn elsewhere', 'comment-covers': 'comment covers', 'comment-outside': 'comment outside', 'wire-through': 'line through', 'dead-link': 'broken link' }
+const LAYOUT_TAGS: Record<LayoutKind, string> = { overlap: 'overlap', clipped: 'cut off', group: 'groups overlap', label: 'wire label', 'outside-parent': 'outside', 'off-lane': 'off lane', oversized: 'too big', 'moved-by-layout': 'drawn elsewhere', 'comment-covers': 'comment covers', 'comment-outside': 'comment outside', 'wire-through': 'line through', 'wire-overlap': 'lines overlap', 'dead-link': 'broken link' }
 
 /** The layout check (src/layoutCheck.ts): what overlaps, is cut off, sticks out or is far too big in this frame — the same findings agents get. */
 function LayoutFindings({ board, diagramKey, onSelect }: { board: Board; diagramKey: string; onSelect: (id: string) => void }) {
@@ -166,14 +176,16 @@ function FreezeToggle({ board, diagramKey }: { board: Board; diagramKey: string 
 
 const ALL_CLEAR: Record<string, string> = {
   'domain-story': 'Every actor takes part, every work object is in a sentence, and every reference resolves.',
+  structure: 'awd design lint finds nothing: everyone has a link, every line says what it passes on, and every fact has a date.',
   'ui-mock': 'awd design lint finds nothing: every field is known, every goto and flow has its screen, tables are even.',
 }
 
-function Findings({ findings, board, onSelect, kind }: { findings: Finding[]; board: Board; onSelect: (id: string) => void; kind: string }) {
+/** `unread`: the board has no copy of the file, so there was nothing to check — which is not the same as nothing to fix. */
+function Findings({ findings, board, onSelect, kind, unread }: { findings: Finding[]; board: Board; onSelect: (id: string) => void; kind: string; unread?: boolean }) {
   return (
-    <section className="insp-sec">
+    <section className="insp-sec dg-checks">
       <h3>
-        {kind === 'ui-mock' ? 'Checks' : 'Grammar'} <span className="muted">({findings.length ? `${findings.length} to look at` : 'nothing to fix'})</span>
+        {kind === 'ui-mock' || kind === 'structure' ? 'Checks' : 'Grammar'} <span className="muted">({findings.length ? `${findings.length} to look at` : unread ? 'not checked' : 'nothing to fix'})</span>
       </h3>
       {findings.length ? (
         <ul className="dg-findings">
@@ -181,7 +193,7 @@ function Findings({ findings, board, onSelect, kind }: { findings: Finding[]; bo
             const it = board.items[f.elementId]
             return (
               <li key={`${f.elementId}-${i}`}>
-                {f.severity === 'info' ? <span className="dg-sev info">info</span> : kind === 'ui-mock' ? <span className="dg-sev warning">warning</span> : null}{' '}
+                {f.severity === 'info' || f.severity === 'error' ? <span className={`dg-sev ${f.severity}`}>{f.severity}</span> : kind === 'ui-mock' || kind === 'structure' ? <span className="dg-sev warning">warning</span> : null}{' '}
                 {it ? (
                   // a click shows the element on the board (the panel stays on the frame); › opens its details
                   <PanelLink id={it.id} name={nameOf(it)} className="link dg-finding" onSelect={onSelect}>
@@ -196,7 +208,7 @@ function Findings({ findings, board, onSelect, kind }: { findings: Finding[]; bo
           })}
         </ul>
       ) : (
-        <p className="muted">{ALL_CLEAR[kind] ?? 'Every command has its system, every event→command its policy, and no hotspot is open.'}</p>
+        <p className="muted">{unread ? 'This board has no copy of the diagram’s file, so there is nothing to check. Ask your agent to write the diagram to a file and draw it from there.' : ALL_CLEAR[kind] ?? 'Every command has its system, every event→command its policy, and no hotspot is open.'}</p>
       )}
     </section>
   )

@@ -39,18 +39,19 @@ export function sameNode(prev: ItemNode, next: ItemNode): boolean {
   return sameList(p.wireBadges, n.wireBadges, sameBadge) && sameMarks(p.marks, n.marks)
 }
 
-type EdgeData = { item?: unknown; port?: Record<string, number>; dsPlan?: unknown; bundle?: unknown }
+type EdgeData = { item?: unknown; port?: Record<string, number>; dsPlan?: unknown; structure?: unknown; bundle?: unknown }
 
 /** Does the earlier edge say the same as the new one, in every field boardToFlow sets? */
 export function sameEdge(prev: Edge, next: Edge): boolean {
   if (prev.id !== next.id || prev.source !== next.source || prev.target !== next.target || prev.sourceHandle !== next.sourceHandle || prev.targetHandle !== next.targetHandle) return false
-  if (prev.type !== next.type || prev.label !== next.label || prev.hidden !== next.hidden || prev.className !== next.className || prev.reconnectable !== next.reconnectable) return false
+  if (prev.type !== next.type || prev.label !== next.label || prev.hidden !== next.hidden || prev.className !== next.className || prev.reconnectable !== next.reconnectable || prev.ariaLabel !== next.ariaLabel) return false
   if (prev.selectable !== next.selectable || prev.focusable !== next.focusable || prev.deletable !== next.deletable) return false
   if (!sameRecord(prev.style as Record<string, unknown> | undefined, next.style as Record<string, unknown> | undefined)) return false
   if (!sameRecord(prev.markerEnd as Record<string, unknown> | undefined, next.markerEnd as Record<string, unknown> | undefined)) return false
   const [p, n] = [(prev.data ?? {}) as EdgeData, (next.data ?? {}) as EdgeData]
   if (p.item !== n.item || !sameRecord(p.port, n.port) || p.bundle !== n.bundle) return false
-  return p.dsPlan === n.dsPlan || JSON.stringify(p.dsPlan) === JSON.stringify(n.dsPlan)
+  const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
+  return same(p.dsPlan, n.dsPlan) && same(p.structure, n.structure)
 }
 
 /** `next` with every element replaced by its earlier self where `same` says nothing changed. */

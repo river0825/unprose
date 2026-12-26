@@ -15,6 +15,7 @@ import { timeAgo } from '../time'
 import type { DiscussArg } from '../inspector/diff'
 import { ignoreSecondTap } from '../secondTap'
 import { DiagramElementPanel, DiagramFramePanel } from './DiagramInspector'
+import { StructurePanel } from './StructurePanel'
 import { UiMockPanel } from './UiMockPanel'
 import { isUiElement } from '../diagrams/uiProposal'
 import type { EditRequest } from '../inspector/diff'
@@ -47,7 +48,7 @@ interface Props {
   /** counts up when the board asks for the Selected tab (a tap on a legend's category, on a phone) */
   showSelected?: number
   /** a story's highlights were asked for (n counts up): its frame is selected, and its list comes to the panel's top */
-  showHighlights?: { id: string; n: number }
+  showHighlights?: { id: string; n: number; checks?: boolean }
   onComment: (targetId: string, text: string) => void
   /** chat with the selection: a comment marked `data.discuss = { model, about }` (docs/studio.md §2b) */
   onChat: (ids: string[], text: string, model: DiscussModel) => Promise<boolean> | void
@@ -100,7 +101,7 @@ function linkIds(target: EventTarget | null): string[] {
 /** Shown by the Event section already, or drawing detail: not repeated as raw data rows. */
 const WIRE_KEYS = new Set(['event', 'pending', 'fromSide', 'toSide', 'bend'])
 /** Shown by the diagram panels (frame spec, proposal, traces): not repeated as raw data rows. */
-const DIAGRAM_KEYS = new Set(['diagram', 'pending', 'trace', 'traces', 'icon', 'ui', 'element', 'highlights'])
+const DIAGRAM_KEYS = new Set(['diagram', 'pending', 'trace', 'traces', 'icon', 'ui', 'element', 'highlights', 'structure', 'locked'])
 
 const who = (a: Author) => (a === 'agent' ? 'Agent' : 'You')
 
@@ -154,7 +155,7 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
   const selectedDiagram = diagramFrameOf(selected)
   const inFrame = selected && selected.type !== 'comment' ? diagramOf(board, selected) : undefined
   // only inside a diagram frame: legacy diagram boards keep their old tab behaviour
-  const inDiagram = Boolean(inFrame?.frame && ['event-storming', 'user-story-map', 'domain-story', 'ui-mock'].includes(inFrame.kind))
+  const inDiagram = Boolean(inFrame?.frame && ['event-storming', 'user-story-map', 'domain-story', 'ui-mock', 'structure'].includes(inFrame.kind))
   useEffect(() => {
     // in Chat, picking another item changes what the chat is about, not the tab
     if (isBlock || isWire || selectedDiagram || inDiagram) setTab((t) => (t === 'chat' ? t : 'item'))
@@ -178,7 +179,7 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
   useEffect(() => {
     if (!showHighlights || asked.current === showHighlights.n || activeTab !== 'item' || selectedId !== showHighlights.id) return
     asked.current = showHighlights.n
-    toTop(body.current?.querySelector('.dg-story-highlights'))
+    toTop(body.current?.querySelector(showHighlights.checks ? '.dg-checks' : '.dg-story-highlights'))
   }, [showHighlights, selectedId, activeTab])
   /** scrolls the panel's text only: scrollIntoView moves what is around it too, the tabs with it */
   function toTop(el: Element | null | undefined) {
@@ -387,7 +388,10 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
                   <DiagramElementPanel board={board} item={{ ...selected, data: { ...selected.data, pending: undefined } }} onSelect={(id) => onSelect(id)} onProposalChat={onWireChat} onDismiss={onDismiss} />
                 </>
               ) : (
-                <DiagramElementPanel board={board} item={selected} onSelect={(id) => onSelect(id)} onProposalChat={onWireChat} onDismiss={onDismiss} onUndo={onUndoWire} />
+                <>
+                  <StructurePanel board={board} item={selected} onSelect={(id) => onSelect(id)} />
+                  <DiagramElementPanel board={board} item={selected} onSelect={(id) => onSelect(id)} onProposalChat={onWireChat} onDismiss={onDismiss} onUndo={onUndoWire} />
+                </>
               )
             }
             wirePanel={

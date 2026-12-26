@@ -104,7 +104,7 @@ export function registerContentDesignTools(server: McpServer, client: CanvasClie
     }
   }
   const fileArgs = {
-    name: z.string().max(200).describe('The file name, which says the kind: <name>.<kind>.yaml — es, story-map, kanban, wireframe, ui, domain-story, journey (e.g. "checkout.es.yaml")'),
+    name: z.string().max(200).describe('The file name, which says the kind: <name>.<kind>.yaml — es, story-map, kanban, wireframe, ui, domain-story, structure, journey (e.g. "checkout.es.yaml")'),
     content: z.string().max(MAX).describe('The whole file, as text (YAML)'),
   }
 
@@ -112,7 +112,7 @@ export function registerContentDesignTools(server: McpServer, client: CanvasClie
     'design_lint',
     {
       title: 'Check a diagram file',
-      description: `Check a diagram file (design/<name>.<kind>.yaml): its schema, unknown fields, and the EventStorming / Domain Storytelling grammar, with book page references. It checks the grammar and the drawing, not whether this is the right diagram or a true story: a domain story's result ends with the story read back for you to tell the person. This canvas is not on your machine, so pass the file's text as \`content\` and its file name as \`name\`. Run it before design_draw.`,
+      description: `Check a diagram file (design/<name>.<kind>.yaml): its schema, unknown fields, and the EventStorming / Domain Storytelling grammar, with book page references (a structure: who is unlinked, unlabelled or out of date). It checks the grammar and the drawing, not whether this is the right diagram or a true story: a domain story's result ends with the story read back for you to tell the person. This canvas is not on your machine, so pass the file's text as \`content\` and its file name as \`name\`. Run it before design_draw.`,
       inputSchema: fileArgs,
     },
     async ({ name, content }) =>

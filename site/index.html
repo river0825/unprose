@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unprose: design with your AI agent on a shared board</title>
-<meta name="description" content="Unprose is an open-source board where you and your AI coding agent (Claude Code, Codex or any MCP agent) talk designs through: EventStorming, domain stories, story maps, kanban, UI mocks and agent workflows, drawn from design files in your repo.">
+<meta name="description" content="Unprose is an open-source board where you and your AI coding agent (Claude Code, Codex or any MCP agent) talk designs through: EventStorming, domain stories, structures, story maps, kanban, UI mocks and agent workflows, drawn from design files in your repo.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f0f1f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161b" media="(prefers-color-scheme: dark)">
@@ -46,7 +46,7 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap">
       <h1 id="hero-title">Talk designs through with your AI agent on a shared board.</h1>
-      <p class="lede">In Unprose, your coding agent draws <strong>EventStorming, domain stories, story maps, kanban, UI mocks and agent workflows</strong> from design files in your repo. Point at a box and ask; it answers in the thread, and changes files only after you agree.</p>
+      <p class="lede">In Unprose, your coding agent draws <strong>EventStorming, domain stories, structures, story maps, kanban, UI mocks and agent workflows</strong> from design files in your repo. Point at a box and ask; it answers in the thread, and changes files only after you agree.</p>
       <p class="works-with">For people who build software with Claude Code, Codex or any MCP agent. Open source, Apache-2.0, runs on your machine.</p>
       <div class="cta">
         <a class="btn btn-primary" href="#start">Get started</a>
@@ -137,6 +137,14 @@
         </article>
         <article class="diagram">
           <div class="diagram-text">
+            <h3><span class="swatch" style="--c: var(--c-blue)" aria-hidden="true"></span>Structure</h3>
+            <p>Who and what is involved, what each one is responsible for, and what they send each other. The canvas places the cards and runs the lines. A card can open another diagram.</p>
+            <p class="file">design/&lt;name&gt;.structure.yaml</p>
+          </div>
+          <a class="frame" href="assets/structure.webp"><img src="assets/structure.webp" width="1600" height="1241" loading="lazy" alt="Structure of a town library: Librarian asks Shelf assistant for a buying list and gets proposed titles back; a Back office group holds Reminder job and Loan register; Book supplier and Reading room stand outside it; a legend names the kinds of card and line."></a>
+        </article>
+        <article class="diagram">
+          <div class="diagram-text">
             <h3><span class="swatch" style="--c: var(--c-orange)" aria-hidden="true"></span>EventStorming</h3>
             <p>How the system behaves over time, as <em>Introducing EventStorming</em> draws it: events, commands, policies, read models and hotspots, left to right, with a grammar check.</p>
             <p class="file">design/&lt;name&gt;.es.yaml</p>
@@ -176,7 +184,7 @@
           <a class="frame" href="assets/workflow.webp"><img src="assets/workflow.webp" width="1800" height="755" loading="lazy" alt="Workflow board for issue triage: trigger, fetch, the AI step triage run by @triager, a route gate, ask-reporter, confirm and park steps. The Inspector on the right shows the triage step: its agent, model, prompt, input, output outcomes and limits."></a>
         </article>
       </div>
-      <p class="note">With the Claude Code plugin, type <code>/unprose:</code> to start one: <code>/unprose:eventstorm</code>, <code>/unprose:domain-story</code>, <code>/unprose:storymap</code>, <code>/unprose:kanban</code>, <code>/unprose:mockup</code>, <code>/unprose:wireframe</code>, or <code>/unprose:help</code> for the one that fits. Codex and other MCP agents get the same as MCP prompts. User journeys are a diagram kind as well.</p>
+      <p class="note">With the Claude Code plugin, type <code>/unprose:</code> to start one: <code>/unprose:eventstorm</code>, <code>/unprose:domain-story</code>, <code>/unprose:structure</code>, <code>/unprose:storymap</code>, <code>/unprose:kanban</code>, <code>/unprose:mockup</code>, <code>/unprose:wireframe</code>, or <code>/unprose:help</code> for the one that fits. Codex and other MCP agents get the same as MCP prompts. User journeys are a diagram kind as well.</p>
     </div>
   </section>
 

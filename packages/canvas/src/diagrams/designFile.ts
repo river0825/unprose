@@ -7,6 +7,7 @@ import { annotationsIn, diagramKinds, render, unresolvedAnnotations } from '../t
 import { contentSchemaFor, unknownContentFields } from './check.js'
 import { checkDomainStory } from './domainStory.js'
 import { domainStoryLayoutFindings } from './domainStoryLayout.js'
+import { checkStructure } from './structure.js'
 import { attachUiFindings, clickNoteFindings, isUiScreen, lintUiMock, uiGutterOf } from './uiMock.js'
 import { checkEventStorming } from './grammar.js'
 import type { StoryCandidate } from './proposeStories.js'
@@ -29,6 +30,7 @@ export const KIND_ALIASES: Record<string, string> = {
   mockup: 'ui-mock',
   'ui-mock': 'ui-mock',
   workflow: 'workflow',
+  structure: 'structure',
 }
 
 export interface DesignFile {
@@ -117,6 +119,7 @@ export function lintDesignContent(d: DesignFile): DesignFinding[] {
   if (!parsed.success) return [...parsed.error.issues.map((i) => ({ severity: 'error' as const, message: `${i.path.map((p) => (typeof p === 'number' ? `[${p}]` : `.${String(p)}`)).join('').replace(/^\./, '') || '(root)'}: ${i.message}` })), ...unknown]
   if (d.kind === 'domain-story') return [...unknown, ...[...checkDomainStory(d.content as never), ...domainStoryLayoutFindings(d.content as never, d.key)].map((f) => ({ severity: f.severity, message: f.message, element: f.element, page: f.page }))]
   const notes = annotationFindings(d.kind, parsed.data, d.key)
+  if (d.kind === 'structure') return [...unknown, ...checkStructure(d.content as never, { title: d.title, key: d.key }).map((f) => ({ severity: f.severity, message: f.message, element: f.element })), ...notes]
   // the board shows the same findings on the frame (lintUiMock includes the unknown fields); how a note is written, the lint alone
   if (d.kind === 'ui-mock') return [...[...lintUiMock(d.content as never), ...clickNoteFindings(d.content as never)].map((f) => ({ severity: f.severity, message: f.message, element: f.element })), ...notes]
   if (d.kind !== 'event-storming') return [...unknown, ...notes]

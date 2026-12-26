@@ -1062,6 +1062,9 @@ button.ui-pin:focus-visible {
 .dg-sev.warning {
   color: #b45309;
 }
+.dg-sev.error {
+  color: var(--red, #c02626);
+}
 .dg-sev.info {
   color: var(--ink-3);
 }

@@ -11,8 +11,8 @@
 .capturing .edge-grip {
   display: none !important;
 }
-.capturing .react-flow__edge.selected .react-flow__edge-path,
-.capturing .react-flow__edge:focus .react-flow__edge-path {
+.capturing .react-flow__edge.selected .react-flow__edge-path:not(.st-line),
+.capturing .react-flow__edge:focus .react-flow__edge-path:not(.st-line) {
   stroke: var(--ink-2) !important;
   stroke-width: 1.5 !important;
 }

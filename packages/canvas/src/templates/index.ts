@@ -8,6 +8,7 @@ import { workflowSchema, renderWorkflow } from './workflow.js'
 import { kanbanSchema, renderKanban } from './kanban.js'
 import { domainStorySchema, renderDomainStory } from './domain-story.js'
 import { uiMockSchema, renderUiMock } from './ui-mock.js'
+import { structureSchema, renderStructure } from './structure.js'
 import { make, offsetAll, stableId, type RenderOpts } from './util.js'
 import { withAnnotationBand } from './annotations.js'
 
@@ -21,6 +22,7 @@ export { workflowSchema, renderWorkflow } from './workflow.js'
 export { frameOrigin, placeInFrame, traceWires, resolveTraces, traceTarget, type FrameRequest, type UnresolvedTrace } from './frame.js'
 export { domainStorySchema, renderDomainStory, sentenceOf, countCrossings, ICON_W, ICON_H } from './domain-story.js'
 export { uiMockSchema, renderUiMock, SCREEN_LABEL } from './ui-mock.js'
+export { structureSchema, renderStructure } from './structure.js'
 export { kanbanSchema, renderKanban, cardHeight, columnsOf, cardsIn, bottomOf, columnId, cardId, CARD_SIZES, CARD_W, COLUMN_W } from './kanban.js'
 
 const itemTypes = ['sticky', 'text', 'frame', 'lane', 'arrow', 'comment', 'wireframe', 'card'] as const
@@ -90,6 +92,7 @@ export const contentSchemas = {
   kanban: kanbanSchema,
   'domain-story': domainStorySchema,
   'ui-mock': uiMockSchema,
+  structure: structureSchema,
   freeform: freeformSchema,
 } as const satisfies Record<DiagramKind, z.ZodTypeAny>
 
@@ -105,11 +108,12 @@ export const DEFAULT_SCOPE: Record<DiagramKind, string> = {
   kanban: 'kb',
   'domain-story': 'ds',
   'ui-mock': 'ui',
+  structure: 'st',
   freeform: 'ff',
 }
 
 /** The kinds whose annotations go in a band below the drawing (a wireframe and a UI mock draw theirs beside each screen). */
-const BAND_KINDS = new Set<DiagramKind>(['event-storming', 'user-story-map', 'user-journey', 'kanban', 'workflow'])
+const BAND_KINDS = new Set<DiagramKind>(['event-storming', 'user-story-map', 'user-journey', 'kanban', 'workflow', 'structure'])
 
 /**
  * Render any diagram kind from its structured content, with its annotations (docs/diagrams.md "Annotations": numbered
@@ -139,6 +143,8 @@ function renderKind(kind: DiagramKind, content: unknown, opts: RenderOpts): Item
       return renderDomainStory(content as never, opts)
     case 'ui-mock':
       return renderUiMock(content as never, opts)
+    case 'structure':
+      return renderStructure(content as never, opts)
     case 'freeform':
       return renderFreeform(content as never, opts)
     default: {

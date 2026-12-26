@@ -4219,9 +4219,9 @@ var require_anchors = __commonJS({
     "use strict";
     var identity = require_identity();
     var visit2 = require_visit();
-    function anchorIsValid(anchor3) {
-      if (/[\x00-\x19\s,[\]{}]/.test(anchor3)) {
-        const sa = JSON.stringify(anchor3);
+    function anchorIsValid(anchor4) {
+      if (/[\x00-\x19\s,[\]{}]/.test(anchor4)) {
+        const sa = JSON.stringify(anchor4);
         const msg = `Anchor must not contain whitespace or control characters: ${sa}`;
         throw new Error(msg);
       }
@@ -4252,9 +4252,9 @@ var require_anchors = __commonJS({
         onAnchor: (source) => {
           aliasObjects.push(source);
           prevAnchors ?? (prevAnchors = anchorNames(doc));
-          const anchor3 = findNewAnchor(prefix, prevAnchors);
-          prevAnchors.add(anchor3);
-          return anchor3;
+          const anchor4 = findNewAnchor(prefix, prevAnchors);
+          prevAnchors.add(anchor4);
+          return anchor4;
         },
         /**
          * With circular references, the source node is only resolved after all
@@ -4395,8 +4395,8 @@ var require_Node = __commonJS({
         };
         const res = toJS.toJS(this, "", ctx);
         if (typeof onAnchor === "function")
-          for (const { count, res: res2 } of ctx.anchors.values())
-            onAnchor(res2, count);
+          for (const { count: count2, res: res2 } of ctx.anchors.values())
+            onAnchor(res2, count2);
         return typeof reviver === "function" ? applyReviver.applyReviver(reviver, { "": res }, "", res) : res;
       }
     };
@@ -4501,16 +4501,16 @@ var require_Alias = __commonJS({
     function getAliasCount(doc, node4, anchors2) {
       if (identity.isAlias(node4)) {
         const source = node4.resolve(doc);
-        const anchor3 = anchors2 && source && anchors2.get(source);
-        return anchor3 ? anchor3.count * anchor3.aliasCount : 0;
+        const anchor4 = anchors2 && source && anchors2.get(source);
+        return anchor4 ? anchor4.count * anchor4.aliasCount : 0;
       } else if (identity.isCollection(node4)) {
-        let count = 0;
+        let count2 = 0;
         for (const item of node4.items) {
           const c = getAliasCount(doc, item, anchors2);
-          if (c > count)
-            count = c;
+          if (c > count2)
+            count2 = c;
         }
-        return count;
+        return count2;
       } else if (identity.isPair(node4)) {
         const kc = getAliasCount(doc, node4.key, anchors2);
         const vc = getAliasCount(doc, node4.value, anchors2);
@@ -5287,10 +5287,10 @@ var require_stringify = __commonJS({
       if (!doc.directives)
         return "";
       const props = [];
-      const anchor3 = (identity.isScalar(node4) || identity.isCollection(node4)) && node4.anchor;
-      if (anchor3 && anchors.anchorIsValid(anchor3)) {
-        anchors$1.add(anchor3);
-        props.push(`&${anchor3}`);
+      const anchor4 = (identity.isScalar(node4) || identity.isCollection(node4)) && node4.anchor;
+      if (anchor4 && anchors.anchorIsValid(anchor4)) {
+        anchors$1.add(anchor4);
+        props.push(`&${anchor4}`);
       }
       const tag = node4.tag ?? (tagObj.default ? null : tagObj.tag);
       if (tag)
@@ -6919,15 +6919,15 @@ var require_timestamp = __commonJS({
           throw new Error("!!timestamp expects a date, starting with yyyy-mm-dd");
         const [, year, month, day, hour, minute, second] = match.map(Number);
         const millisec = match[7] ? Number((match[7] + "00").substr(1, 3)) : 0;
-        let date5 = Date.UTC(year, month - 1, day, hour || 0, minute || 0, second || 0, millisec);
+        let date6 = Date.UTC(year, month - 1, day, hour || 0, minute || 0, second || 0, millisec);
         const tz = match[8];
         if (tz && tz !== "Z") {
           let d = parseSexagesimal(tz, false);
           if (Math.abs(d) < 30)
             d *= 60;
-          date5 -= 6e4 * d;
+          date6 -= 6e4 * d;
         }
-        return new Date(date5);
+        return new Date(date6);
       },
       stringify: ({ value }) => value?.toISOString().replace(/(T00:00:00)?\.000Z$/, "") ?? ""
     };
@@ -7463,8 +7463,8 @@ var require_Document = __commonJS({
         };
         const res = toJS.toJS(this.contents, jsonArg ?? "", ctx);
         if (typeof onAnchor === "function")
-          for (const { count, res: res2 } of ctx.anchors.values())
-            onAnchor(res2, count);
+          for (const { count: count2, res: res2 } of ctx.anchors.values())
+            onAnchor(res2, count2);
         return typeof reviver === "function" ? applyReviver.applyReviver(reviver, { "": res }, "", res) : res;
       }
       /**
@@ -7541,12 +7541,12 @@ var require_errors = __commonJS({
         lineStr = prev + lineStr;
       }
       if (/[^ ]/.test(lineStr)) {
-        let count = 1;
+        let count2 = 1;
         const end = error62.linePos[1];
         if (end?.line === line && end.col > col) {
-          count = Math.max(1, Math.min(end.col - col, 80 - ci));
+          count2 = Math.max(1, Math.min(end.col - col, 80 - ci));
         }
-        const pointer = " ".repeat(ci) + "^".repeat(count);
+        const pointer = " ".repeat(ci) + "^".repeat(count2);
         error62.message += `:
 
 ${lineStr}
@@ -7574,7 +7574,7 @@ var require_resolve_props = __commonJS({
       let hasNewline = false;
       let reqSpace = false;
       let tab = null;
-      let anchor3 = null;
+      let anchor4 = null;
       let tag = null;
       let newlineAfterProp = null;
       let comma = null;
@@ -7621,16 +7621,16 @@ var require_resolve_props = __commonJS({
               commentSep += token.source;
             atNewline = true;
             hasNewline = true;
-            if (anchor3 || tag)
+            if (anchor4 || tag)
               newlineAfterProp = token;
             hasSpace = true;
             break;
           case "anchor":
-            if (anchor3)
+            if (anchor4)
               onError(token, "MULTIPLE_ANCHORS", "A node can have at most one anchor");
             if (token.source.endsWith(":"))
               onError(token.offset + token.source.length - 1, "BAD_ALIAS", "Anchor ending in : is ambiguous", true);
-            anchor3 = token;
+            anchor4 = token;
             start ?? (start = token.offset);
             atNewline = false;
             hasSpace = false;
@@ -7647,7 +7647,7 @@ var require_resolve_props = __commonJS({
             break;
           }
           case indicator:
-            if (anchor3 || tag)
+            if (anchor4 || tag)
               onError(token, "BAD_PROP_ORDER", `Anchors and tags must be after the ${token.source} indicator`);
             if (found)
               onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.source} in ${flow ?? "collection"}`);
@@ -7684,7 +7684,7 @@ var require_resolve_props = __commonJS({
         spaceBefore,
         comment,
         hasNewline,
-        anchor: anchor3,
+        anchor: anchor4,
         tag,
         newlineAfterProp,
         end,
@@ -8193,8 +8193,8 @@ var require_compose_collection = __commonJS({
       const tagToken = props.tag;
       const tagName = !tagToken ? null : ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg));
       if (token.type === "block-seq") {
-        const { anchor: anchor3, newlineAfterProp: nl } = props;
-        const lastProp = anchor3 && tagToken ? anchor3.offset > tagToken.offset ? anchor3 : tagToken : anchor3 ?? tagToken;
+        const { anchor: anchor4, newlineAfterProp: nl } = props;
+        const lastProp = anchor4 && tagToken ? anchor4.offset > tagToken.offset ? anchor4 : tagToken : anchor4 ?? tagToken;
         if (lastProp && (!nl || nl.offset < lastProp.offset)) {
           const message = "Missing newline after block sequence props";
           onError(lastProp, "MISSING_CHAR", message);
@@ -8760,13 +8760,13 @@ var require_compose_node = __commonJS({
     var CN = { composeNode, composeEmptyNode };
     function composeNode(ctx, token, props, onError) {
       const atKey = ctx.atKey;
-      const { spaceBefore, comment, anchor: anchor3, tag } = props;
+      const { spaceBefore, comment, anchor: anchor4, tag } = props;
       let node4;
       let isSrcToken = true;
       switch (token.type) {
         case "alias":
           node4 = composeAlias(ctx, token, onError);
-          if (anchor3 || tag)
+          if (anchor4 || tag)
             onError(token, "ALIAS_PROPS", "An alias node must not specify any properties");
           break;
         case "scalar":
@@ -8774,16 +8774,16 @@ var require_compose_node = __commonJS({
         case "double-quoted-scalar":
         case "block-scalar":
           node4 = composeScalar.composeScalar(ctx, token, tag, onError);
-          if (anchor3)
-            node4.anchor = anchor3.source.substring(1);
+          if (anchor4)
+            node4.anchor = anchor4.source.substring(1);
           break;
         case "block-map":
         case "block-seq":
         case "flow-collection":
           try {
             node4 = composeCollection.composeCollection(CN, ctx, token, props, onError);
-            if (anchor3)
-              node4.anchor = anchor3.source.substring(1);
+            if (anchor4)
+              node4.anchor = anchor4.source.substring(1);
           } catch (error62) {
             const message = error62 instanceof Error ? error62.message : String(error62);
             onError(token, "RESOURCE_EXHAUSTION", message);
@@ -8796,8 +8796,8 @@ var require_compose_node = __commonJS({
         }
       }
       node4 ?? (node4 = composeEmptyNode(ctx, token.offset, void 0, null, props, onError));
-      if (anchor3 && node4.anchor === "")
-        onError(anchor3, "BAD_ALIAS", "Anchor cannot be an empty string");
+      if (anchor4 && node4.anchor === "")
+        onError(anchor4, "BAD_ALIAS", "Anchor cannot be an empty string");
       if (atKey && ctx.options.stringKeys && (!identity.isScalar(node4) || typeof node4.value !== "string" || node4.tag && node4.tag !== "tag:yaml.org,2002:str")) {
         const msg = "With stringKeys, all keys must be strings";
         onError(tag ?? token, "NON_STRING_KEY", msg);
@@ -8814,7 +8814,7 @@ var require_compose_node = __commonJS({
         node4.srcToken = token;
       return node4;
     }
-    function composeEmptyNode(ctx, offset, before, pos, { spaceBefore, comment, anchor: anchor3, tag, end }, onError) {
+    function composeEmptyNode(ctx, offset, before, pos, { spaceBefore, comment, anchor: anchor4, tag, end }, onError) {
       const token = {
         type: "scalar",
         offset: utilEmptyScalarPosition.emptyScalarPosition(offset, before, pos),
@@ -8822,10 +8822,10 @@ var require_compose_node = __commonJS({
         source: ""
       };
       const node4 = composeScalar.composeScalar(ctx, token, tag, onError);
-      if (anchor3) {
-        node4.anchor = anchor3.source.substring(1);
+      if (anchor4) {
+        node4.anchor = anchor4.source.substring(1);
         if (node4.anchor === "")
-          onError(anchor3, "BAD_ALIAS", "Anchor cannot be an empty string");
+          onError(anchor4, "BAD_ALIAS", "Anchor cannot be an empty string");
       }
       if (spaceBefore)
         node4.spaceBefore = true;
@@ -13344,25 +13344,25 @@ var require_resolve = __commonJS({
       return false;
     }
     function countKeys(schema) {
-      let count = 0;
+      let count2 = 0;
       for (const key in schema) {
         if (key === "$ref")
           return Infinity;
-        count++;
+        count2++;
         if (SIMPLE_INLINED.has(key))
           continue;
         if (typeof schema[key] == "object") {
-          (0, util_1.eachItem)(schema[key], (sch) => count += countKeys(sch));
+          (0, util_1.eachItem)(schema[key], (sch) => count2 += countKeys(sch));
         }
-        if (count === Infinity)
+        if (count2 === Infinity)
           return Infinity;
       }
-      return count;
+      return count2;
     }
-    function getFullPath(resolver, id = "", normalize) {
+    function getFullPath(resolver, id2 = "", normalize) {
       if (normalize !== false)
-        id = normalizeId(id);
-      const p = resolver.parse(id);
+        id2 = normalizeId(id2);
+      const p = resolver.parse(id2);
       return _getFullPath(resolver, p);
     }
     exports.getFullPath = getFullPath;
@@ -13372,13 +13372,13 @@ var require_resolve = __commonJS({
     }
     exports._getFullPath = _getFullPath;
     var TRAILING_SLASH_HASH = /#\/?$/;
-    function normalizeId(id) {
-      return id ? id.replace(TRAILING_SLASH_HASH, "") : "";
+    function normalizeId(id2) {
+      return id2 ? id2.replace(TRAILING_SLASH_HASH, "") : "";
     }
     exports.normalizeId = normalizeId;
-    function resolveUrl(resolver, baseId, id) {
-      id = normalizeId(id);
-      return resolver.resolve(baseId, id);
+    function resolveUrl(resolver, baseId, id2) {
+      id2 = normalizeId(id2);
+      return resolver.resolve(baseId, id2);
     }
     exports.resolveUrl = resolveUrl;
     var ANCHOR = /^[a-z_][-a-z0-9._]*$/i;
@@ -13422,11 +13422,11 @@ var require_resolve = __commonJS({
           }
           return ref2;
         }
-        function addAnchor(anchor3) {
-          if (typeof anchor3 == "string") {
-            if (!ANCHOR.test(anchor3))
-              throw new Error(`invalid anchor "${anchor3}"`);
-            addRef.call(this, `#${anchor3}`);
+        function addAnchor(anchor4) {
+          if (typeof anchor4 == "string") {
+            if (!ANCHOR.test(anchor4))
+              throw new Error(`invalid anchor "${anchor4}"`);
+            addRef.call(this, `#${anchor4}`);
           }
         }
       });
@@ -14148,8 +14148,8 @@ var require_compile = __commonJS({
       if (Object.keys(root.schema).length > 0 && refPath === baseId) {
         return getJsonPointer.call(this, p, root);
       }
-      const id = (0, resolve_1.normalizeId)(refPath);
-      const schOrRef = this.refs[id] || this.schemas[id];
+      const id2 = (0, resolve_1.normalizeId)(refPath);
+      const schOrRef = this.refs[id2] || this.schemas[id2];
       if (typeof schOrRef == "string") {
         const sch = resolveSchema.call(this, root, schOrRef);
         if (typeof (sch === null || sch === void 0 ? void 0 : sch.schema) !== "object")
@@ -14160,7 +14160,7 @@ var require_compile = __commonJS({
         return;
       if (!schOrRef.validate)
         compileSchema.call(this, schOrRef);
-      if (id === (0, resolve_1.normalizeId)(ref2)) {
+      if (id2 === (0, resolve_1.normalizeId)(ref2)) {
         const { schema } = schOrRef;
         const { schemaId } = this.opts;
         const schId = schema[schemaId];
@@ -15587,15 +15587,15 @@ var require_core = __commonJS({
             this.addSchema(sch, void 0, _meta, _validateSchema);
           return this;
         }
-        let id;
+        let id2;
         if (typeof schema === "object") {
           const { schemaId } = this.opts;
-          id = schema[schemaId];
-          if (id !== void 0 && typeof id != "string") {
+          id2 = schema[schemaId];
+          if (id2 !== void 0 && typeof id2 != "string") {
             throw new Error(`schema ${schemaId} must be string`);
           }
         }
-        key = (0, resolve_1.normalizeId)(key || id);
+        key = (0, resolve_1.normalizeId)(key || id2);
         this._checkUnique(key);
         this.schemas[key] = this._addSchema(schema, _meta, key, _validateSchema, true);
         return this;
@@ -15674,11 +15674,11 @@ var require_core = __commonJS({
           case "object": {
             const cacheKey2 = schemaKeyRef;
             this._cache.delete(cacheKey2);
-            let id = schemaKeyRef[this.opts.schemaId];
-            if (id) {
-              id = (0, resolve_1.normalizeId)(id);
-              delete this.schemas[id];
-              delete this.refs[id];
+            let id2 = schemaKeyRef[this.opts.schemaId];
+            if (id2) {
+              id2 = (0, resolve_1.normalizeId)(id2);
+              delete this.schemas[id2];
+              delete this.refs[id2];
             }
             return this;
           }
@@ -15785,10 +15785,10 @@ var require_core = __commonJS({
         }
       }
       _addSchema(schema, meta3, baseId, validateSchema = this.opts.validateSchema, addSchema = this.opts.addUsedSchema) {
-        let id;
+        let id2;
         const { schemaId } = this.opts;
         if (typeof schema == "object") {
-          id = schema[schemaId];
+          id2 = schema[schemaId];
         } else {
           if (this.opts.jtd)
             throw new Error("schema must be object");
@@ -15798,7 +15798,7 @@ var require_core = __commonJS({
         let sch = this._cache.get(schema);
         if (sch !== void 0)
           return sch;
-        baseId = (0, resolve_1.normalizeId)(id || baseId);
+        baseId = (0, resolve_1.normalizeId)(id2 || baseId);
         const localRefs = resolve_1.getSchemaRefs.call(this, schema, baseId);
         sch = new compile_1.SchemaEnv({ schema, schemaId, meta: meta3, baseId, localRefs });
         this._cache.set(sch.schema, sch);
@@ -15811,9 +15811,9 @@ var require_core = __commonJS({
           this.validateSchema(schema, true);
         return sch;
       }
-      _checkUnique(id) {
-        if (this.schemas[id] || this.refs[id]) {
-          throw new Error(`schema with key or id "${id}" already exists`);
+      _checkUnique(id2) {
+        if (this.schemas[id2] || this.refs[id2]) {
+          throw new Error(`schema with key or id "${id2}" already exists`);
         }
       }
       _compileSchemaEnv(sch) {
@@ -16839,8 +16839,8 @@ var require_contains = __commonJS({
         cxt.result(valid, () => cxt.reset());
         function validateItemsWithCount() {
           const schValid = gen.name("_valid");
-          const count = gen.let("count", 0);
-          validateItems(schValid, () => gen.if(schValid, () => checkLimits(count)));
+          const count2 = gen.let("count", 0);
+          validateItems(schValid, () => gen.if(schValid, () => checkLimits(count2)));
         }
         function validateItems(_valid, block) {
           gen.forRange("i", 0, len2, (i) => {
@@ -16853,16 +16853,16 @@ var require_contains = __commonJS({
             block();
           });
         }
-        function checkLimits(count) {
-          gen.code((0, codegen_1._)`${count}++`);
+        function checkLimits(count2) {
+          gen.code((0, codegen_1._)`${count2}++`);
           if (max === void 0) {
-            gen.if((0, codegen_1._)`${count} >= ${min}`, () => gen.assign(valid, true).break());
+            gen.if((0, codegen_1._)`${count2} >= ${min}`, () => gen.assign(valid, true).break());
           } else {
-            gen.if((0, codegen_1._)`${count} > ${max}`, () => gen.assign(valid, false).break());
+            gen.if((0, codegen_1._)`${count2} > ${max}`, () => gen.assign(valid, false).break());
             if (min === 1)
               gen.assign(valid, true);
             else
-              gen.if((0, codegen_1._)`${count} >= ${min}`, () => gen.assign(valid, true));
+              gen.if((0, codegen_1._)`${count2} >= ${min}`, () => gen.assign(valid, true));
           }
         }
       }
@@ -18017,7 +18017,7 @@ var require_formats = __commonJS({
     }
     exports.fullFormats = {
       // date: http://tools.ietf.org/html/rfc3339#section-5.6
-      date: fmtDef(date5, compareDate),
+      date: fmtDef(date6, compareDate),
       // date-time: http://tools.ietf.org/html/rfc3339#section-5.6
       time: fmtDef(getTime(true), compareTime),
       "date-time": fmtDef(getDateTime(true), compareDateTime),
@@ -18083,7 +18083,7 @@ var require_formats = __commonJS({
     }
     var DATE2 = /^(\d\d\d\d)-(\d\d)-(\d\d)$/;
     var DAYS = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    function date5(str3) {
+    function date6(str3) {
       const matches = DATE2.exec(str3);
       if (!matches)
         return false;
@@ -18152,7 +18152,7 @@ var require_formats = __commonJS({
       const time3 = getTime(strictTimeZone);
       return function date_time(str3) {
         const dateTime = str3.split(DATE_TIME_SEPARATOR);
-        return dateTime.length === 2 && date5(dateTime[0]) && time3(dateTime[1]);
+        return dateTime.length === 2 && date6(dateTime[0]) && time3(dateTime[1]);
       };
     }
     function compareDateTime(dt1, dt2) {
@@ -18479,15 +18479,15 @@ function isBookkeeping(change) {
 }
 var LAYOUT_LOCK = "layout";
 var ownLock = (it) => it?.data?.lock === LAYOUT_LOCK;
-function layoutLock(items, id) {
-  const it = items[id];
+function layoutLock(items, id2) {
+  const it = items[id2];
   if (!it)
     return void 0;
   if (ownLock(it))
     return "item";
   if (it.type === "comment")
     return void 0;
-  const seen = /* @__PURE__ */ new Set([id]);
+  const seen = /* @__PURE__ */ new Set([id2]);
   for (let p = it.parent ? items[it.parent] : void 0; p && !seen.has(p.id); p = p.parent ? items[p.parent] : void 0) {
     seen.add(p.id);
     if (p.type === "frame" && ownLock(p))
@@ -18578,12 +18578,12 @@ var BoardRepositoryBase = class {
     return () => void this.storageSubs.delete(fn);
   }
   /** Rebuild a board from its log alone (a missing or torn snapshot). */
-  rebuild(id) {
-    const changes = this.readLog(id);
+  rebuild(id2) {
+    const changes = this.readLog(id2);
     if (changes.length === 0)
       return null;
     const first = changes[0];
-    let board = { id, title: (first.note ?? id).replace(/^create: /, ""), kind: "freeform", seq: 0, createdAt: first.ts, updatedAt: first.ts, items: {} };
+    let board = { id: id2, title: (first.note ?? id2).replace(/^create: /, ""), kind: "freeform", seq: 0, createdAt: first.ts, updatedAt: first.ts, items: {} };
     for (const c of changes)
       board = { ...applyOps(board, c.ops, c.author, c.ts).board, seq: c.seq, ...c.meta ? { meta: mergeMeta(board.meta, c.meta) } : {} };
     return board;
@@ -18591,37 +18591,37 @@ var BoardRepositoryBase = class {
   list() {
     return [...this.boards.values()].sort((a, b2) => a.updatedAt < b2.updatedAt ? 1 : -1);
   }
-  get(id) {
-    return this.boards.get(id);
+  get(id2) {
+    return this.boards.get(id2);
   }
   create(input2, author = "agent") {
     const now = (/* @__PURE__ */ new Date()).toISOString();
-    const id = input2.id ?? newId("b");
-    if (this.boards.has(id))
-      throw new Error(`board ${id} already exists`);
-    let board = { id, title: input2.title, kind: input2.kind, seq: 0, createdAt: now, updatedAt: now, items: {}, meta: input2.meta };
-    this.save(id, () => this.persist(board));
-    this.boards.set(id, board);
+    const id2 = input2.id ?? newId("b");
+    if (this.boards.has(id2))
+      throw new Error(`board ${id2} already exists`);
+    let board = { id: id2, title: input2.title, kind: input2.kind, seq: 0, createdAt: now, updatedAt: now, items: {}, meta: input2.meta };
+    this.save(id2, () => this.persist(board));
+    this.boards.set(id2, board);
     if (input2.items?.length) {
-      this.apply(id, input2.items.map((item) => ({ kind: "add", item })), author, `create: ${input2.title}`, input2.by);
-      board = this.boards.get(id);
+      this.apply(id2, input2.items.map((item) => ({ kind: "add", item })), author, `create: ${input2.title}`, input2.by);
+      board = this.boards.get(id2);
     }
     return board;
   }
-  apply(id, ops, author, note, by) {
-    const board = this.boards.get(id);
+  apply(id2, ops, author, note, by) {
+    const board = this.boards.get(id2);
     if (!board)
-      throw new NotFound(`board ${id} not found`);
+      throw new NotFound(`board ${id2} not found`);
     const now = (/* @__PURE__ */ new Date()).toISOString();
     const { board: next, before } = applyOps(board, ops, author, now);
-    const change = { seq: board.seq + 1, ts: now, author, boardId: id, ops, before, note, ...by ? { by } : {} };
+    const change = { seq: board.seq + 1, ts: now, author, boardId: id2, ops, before, note, ...by ? { by } : {} };
     const updated = { ...next, seq: change.seq };
-    this.save(id, () => {
+    this.save(id2, () => {
       this.appendLog(change);
       this.persist(updated);
     });
-    this.boards.set(id, updated);
-    for (const fn of this.subs.get(id) ?? []) {
+    this.boards.set(id2, updated);
+    for (const fn of this.subs.get(id2) ?? []) {
       try {
         fn(change);
       } catch {
@@ -18629,28 +18629,28 @@ var BoardRepositoryBase = class {
     }
     return change;
   }
-  updateBoard(id, patch) {
-    const board = this.boards.get(id);
+  updateBoard(id2, patch) {
+    const board = this.boards.get(id2);
     if (!board)
-      throw new NotFound(`board ${id} not found`);
+      throw new NotFound(`board ${id2} not found`);
     const updated = { ...board, ...patch, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
-    this.save(id, () => this.persist(updated));
-    this.boards.set(id, updated);
+    this.save(id2, () => this.persist(updated));
+    this.boards.set(id2, updated);
     return updated;
   }
-  setMeta(id, patch, author, note, by) {
-    const board = this.boards.get(id);
+  setMeta(id2, patch, author, note, by) {
+    const board = this.boards.get(id2);
     if (!board)
-      throw new NotFound(`board ${id} not found`);
+      throw new NotFound(`board ${id2} not found`);
     const now = (/* @__PURE__ */ new Date()).toISOString();
-    const change = { seq: board.seq + 1, ts: now, author, boardId: id, ops: [], before: {}, note, meta: patch, ...by ? { by } : {} };
+    const change = { seq: board.seq + 1, ts: now, author, boardId: id2, ops: [], before: {}, note, meta: patch, ...by ? { by } : {} };
     const updated = { ...board, seq: change.seq, updatedAt: now, meta: mergeMeta(board.meta, patch) };
-    this.save(id, () => {
+    this.save(id2, () => {
       this.appendLog(change);
       this.persist(updated);
     });
-    this.boards.set(id, updated);
-    for (const fn of this.subs.get(id) ?? []) {
+    this.boards.set(id2, updated);
+    for (const fn of this.subs.get(id2) ?? []) {
       try {
         fn(change);
       } catch {
@@ -18658,29 +18658,29 @@ var BoardRepositoryBase = class {
     }
     return change;
   }
-  changes(id, q2 = {}) {
-    if (!this.boards.has(id))
-      throw new NotFound(`board ${id} not found`);
+  changes(id2, q2 = {}) {
+    if (!this.boards.has(id2))
+      throw new NotFound(`board ${id2} not found`);
     const since = q2.since ?? 0;
-    return this.readLog(id, since).filter((c) => c.seq > since && (!q2.author || c.author === q2.author) && (!q2.match || q2.match(c)));
+    return this.readLog(id2, since).filter((c) => c.seq > since && (!q2.author || c.author === q2.author) && (!q2.match || q2.match(c)));
   }
-  subscribe(id, fn) {
-    if (!this.subs.has(id))
-      this.subs.set(id, /* @__PURE__ */ new Set());
-    this.subs.get(id).add(fn);
-    return () => this.subs.get(id)?.delete(fn);
+  subscribe(id2, fn) {
+    if (!this.subs.has(id2))
+      this.subs.set(id2, /* @__PURE__ */ new Set());
+    this.subs.get(id2).add(fn);
+    return () => this.subs.get(id2)?.delete(fn);
   }
-  waitFor(id, since, timeoutMs, author, opts = {}) {
+  waitFor(id2, since, timeoutMs, author, opts = {}) {
     const quietMs = opts.quietMs ?? 2500;
     const wake = opts.wake ?? "meaningful";
     const who3 = opts.who || "agent";
-    const matching = () => this.changes(id, { since, author, match: opts.match }).filter((c) => !isBookkeeping(c));
+    const matching = () => this.changes(id2, { since, author, match: opts.match }).filter((c) => !isBookkeeping(c));
     const existing = matching();
     if (existing.some((c) => c.note === HANDOFF_NOTE))
       return Promise.resolve(existing);
     if (opts.signal?.aborted)
       return Promise.resolve([]);
-    this.setWatching(id, who3, 1);
+    this.setWatching(id2, who3, 1);
     return new Promise((resolve) => {
       let woke = existing.some((c) => wakes(c, wake));
       let quiet;
@@ -18695,7 +18695,7 @@ var BoardRepositoryBase = class {
           clearTimeout(quiet);
         off();
         opts.signal?.removeEventListener("abort", onAbort);
-        this.setWatching(id, who3, -1);
+        this.setWatching(id2, who3, -1);
         resolve(result);
       };
       const armQuiet = () => {
@@ -18703,7 +18703,7 @@ var BoardRepositoryBase = class {
           clearTimeout(quiet);
         quiet = setTimeout(() => finish(matching()), quietMs);
       };
-      const off = this.subscribe(id, (c) => {
+      const off = this.subscribe(id2, (c) => {
         if (author && c.author !== author || opts.match && !opts.match(c) || !wakes(c, wake))
           return;
         woke = true;
@@ -18718,48 +18718,48 @@ var BoardRepositoryBase = class {
         armQuiet();
     });
   }
-  watchers(id) {
+  watchers(id2) {
     let n4 = 0;
-    for (const c of this.watching.get(id)?.values() ?? [])
+    for (const c of this.watching.get(id2)?.values() ?? [])
       n4 += c;
     return n4;
   }
-  watcherNames(id) {
-    return [...this.watching.get(id)?.entries() ?? []].filter(([, c]) => c > 0).map(([name]) => name).sort();
+  watcherNames(id2) {
+    return [...this.watching.get(id2)?.entries() ?? []].filter(([, c]) => c > 0).map(([name]) => name).sort();
   }
-  watcherSeen(id) {
-    return Object.fromEntries(this.lastSeen.get(id) ?? []);
+  watcherSeen(id2) {
+    return Object.fromEntries(this.lastSeen.get(id2) ?? []);
   }
   onPresence(fn) {
     this.presenceSubs.add(fn);
     return () => void this.presenceSubs.delete(fn);
   }
-  setWatching(id, who3, delta) {
-    let per = this.watching.get(id);
+  setWatching(id2, who3, delta) {
+    let per = this.watching.get(id2);
     if (!per)
-      this.watching.set(id, per = /* @__PURE__ */ new Map());
+      this.watching.set(id2, per = /* @__PURE__ */ new Map());
     const c = Math.max(0, (per.get(who3) ?? 0) + delta);
     if (c)
       per.set(who3, c);
     else
       per.delete(who3);
-    let seen = this.lastSeen.get(id);
+    let seen = this.lastSeen.get(id2);
     if (!seen)
-      this.lastSeen.set(id, seen = /* @__PURE__ */ new Map());
+      this.lastSeen.set(id2, seen = /* @__PURE__ */ new Map());
     seen.set(who3, (/* @__PURE__ */ new Date()).toISOString());
-    const n4 = this.watchers(id);
-    const names = this.watcherNames(id);
+    const n4 = this.watchers(id2);
+    const names = this.watcherNames(id2);
     for (const fn of this.presenceSubs) {
       try {
-        fn(id, n4, names);
+        fn(id2, n4, names);
       } catch {
       }
     }
   }
-  delete(id) {
-    if (!this.boards.delete(id))
+  delete(id2) {
+    if (!this.boards.delete(id2))
       return false;
-    this.remove(id);
+    this.remove(id2);
     return true;
   }
 };
@@ -19003,12 +19003,12 @@ var MemoryBoardRepository = class extends BoardRepositoryBase {
       this.logs.set(change.boardId, []);
     this.logs.get(change.boardId).push(change);
   }
-  readLog(id, since) {
-    const log = this.logs.get(id) ?? [];
+  readLog(id2, since) {
+    const log = this.logs.get(id2) ?? [];
     return since === void 0 ? log.slice() : log.filter((c) => c.seq > since);
   }
-  remove(id) {
-    this.logs.delete(id);
+  remove(id2) {
+    this.logs.delete(id2);
   }
 };
 
@@ -19063,10 +19063,10 @@ var ProjectsBoardRepository = class extends BoardRepositoryBase {
     if (!p) {
       const taken = /* @__PURE__ */ new Set([PERSONAL_PROJECT, ...this.registered.map((r2) => r2.id)]);
       const base = projectSlug(path3.basename(real));
-      let id = base;
-      for (let n4 = 2; taken.has(id); n4++)
-        id = `${base}-${n4}`;
-      p = { id, root: real };
+      let id2 = base;
+      for (let n4 = 2; taken.has(id2); n4++)
+        id2 = `${base}-${n4}`;
+      p = { id: id2, root: real };
       this.registered.push(p);
       this.writeRegistry();
       this.loadDir(boardsDirOf(real));
@@ -19079,16 +19079,16 @@ var ProjectsBoardRepository = class extends BoardRepositoryBase {
   }
   create(input2, author = "agent") {
     const dir = this.dirForProject(input2.project ?? PERSONAL_PROJECT);
-    const id = input2.id ?? newId("b");
-    if (this.get(id))
-      throw new Error(`board ${id} already exists`);
+    const id2 = input2.id ?? newId("b");
+    if (this.get(id2))
+      throw new Error(`board ${id2} already exists`);
     this.prepare(dir);
-    this.dirOf.set(id, dir);
+    this.dirOf.set(id2, dir);
     try {
-      return super.create({ ...input2, id }, author);
+      return super.create({ ...input2, id: id2 }, author);
     } catch (e) {
-      if (!this.get(id))
-        this.dirOf.delete(id);
+      if (!this.get(id2))
+        this.dirOf.delete(id2);
       throw e;
     }
   }
@@ -19123,11 +19123,11 @@ var ProjectsBoardRepository = class extends BoardRepositoryBase {
     if (!p || !info)
       throw new NotFound(`project ${projectId} is not registered`);
     const dir = boardsDirOf(p.root);
-    const boards = [...this.dirOf.entries()].filter(([, d]) => d === dir).map(([id]) => id);
+    const boards = [...this.dirOf.entries()].filter(([, d]) => d === dir).map(([id2]) => id2);
     if (boards.length && !opts.force)
       throw new ProjectInUse(projectId, boards);
-    for (const id of boards)
-      this.moveBoard(id, PERSONAL_PROJECT);
+    for (const id2 of boards)
+      this.moveBoard(id2, PERSONAL_PROJECT);
     this.registered = this.registered.filter((r2) => r2 !== p);
     this.writeRegistry();
     return { project: info, moved: boards };
@@ -19139,16 +19139,16 @@ var ProjectsBoardRepository = class extends BoardRepositoryBase {
   appendLog(change) {
     this.logs.append(this.logPath(change.boardId), change);
   }
-  readLog(id, since) {
-    return this.logs.read(this.logPath(id), since);
+  readLog(id2, since) {
+    return this.logs.read(this.logPath(id2), since);
   }
-  remove(id) {
-    const dir = this.dirFor(id);
-    for (const p of [path3.join(dir, `${id}.json`), this.logPath(id)])
+  remove(id2) {
+    const dir = this.dirFor(id2);
+    for (const p of [path3.join(dir, `${id2}.json`), this.logPath(id2)])
       if (fs2.existsSync(p))
         fs2.unlinkSync(p);
-    this.logs.forget(this.logPath(id));
-    this.dirOf.delete(id);
+    this.logs.forget(this.logPath(id2));
+    this.dirOf.delete(id2);
   }
   /** A directory vanished (a plugin reinstall, a `git clean`): make it again so the retry can write. */
   recover(error62) {
@@ -19160,11 +19160,11 @@ var ProjectsBoardRepository = class extends BoardRepositoryBase {
     return true;
   }
   // ---- internals ----
-  dirFor(id) {
-    return this.dirOf.get(id) ?? this.dir;
+  dirFor(id2) {
+    return this.dirOf.get(id2) ?? this.dir;
   }
-  logPath(id) {
-    return path3.join(this.dirFor(id), `${id}${LOG}`);
+  logPath(id2) {
+    return path3.join(this.dirFor(id2), `${id2}${LOG}`);
   }
   dirForProject(projectId) {
     if (projectId === PERSONAL_PROJECT)
@@ -19207,15 +19207,15 @@ var ProjectsBoardRepository = class extends BoardRepositoryBase {
     for (const f of files) {
       if (!f.endsWith(LOG))
         continue;
-      const id = f.slice(0, -LOG.length);
-      if (this.boards.has(id))
+      const id2 = f.slice(0, -LOG.length);
+      if (this.boards.has(id2))
         continue;
-      this.dirOf.set(id, dir);
-      const rebuilt = this.rebuild(id);
+      this.dirOf.set(id2, dir);
+      const rebuilt = this.rebuild(id2);
       if (rebuilt)
-        this.boards.set(id, rebuilt);
+        this.boards.set(id2, rebuilt);
       else
-        this.dirOf.delete(id);
+        this.dirOf.delete(id2);
     }
   }
   readRegistry() {
@@ -19309,7 +19309,7 @@ async function projectsRoute(store, req, method, readBody) {
   }
   throw new ProjectHttpError(405, "method not allowed");
 }
-async function moveRoute(store, req, id, readBody) {
+async function moveRoute(store, req, id2, readBody) {
   if (!isLocalRequest(req))
     throw new ProjectHttpError(403, "boards can only be moved from this machine");
   if (!hasProjects(store))
@@ -19319,19 +19319,19 @@ async function moveRoute(store, req, id, readBody) {
   if (!project)
     throw new ProjectHttpError(400, "project (an id) or projectRoot (a directory) required");
   try {
-    store.moveBoard(id, project);
+    store.moveBoard(id2, project);
   } catch (e) {
     throw new ProjectHttpError(e instanceof NotFound ? 404 : 500, e.message);
   }
-  return { status: 200, body: { board: id, project } };
+  return { status: 200, body: { board: id2, project } };
 }
-async function unregisterRoute(store, req, id, force) {
+async function unregisterRoute(store, req, id2, force) {
   if (!isLocalRequest(req))
     throw new ProjectHttpError(403, "projects can only be removed from this machine");
   if (!hasProjects(store))
     throw new ProjectHttpError(400, "this canvas store has no projects");
   try {
-    const r2 = store.unregisterProject(id, { force });
+    const r2 = store.unregisterProject(id2, { force });
     return { status: 200, body: { removed: projectView(r2.project, true, 0), moved: r2.moved } };
   } catch (e) {
     if (e instanceof ProjectInUse)
@@ -20743,14 +20743,14 @@ function codePointLength(str3) {
   const units = str3.length;
   if (!highSurrogate.test(str3))
     return units;
-  let count = units;
+  let count2 = units;
   for (let i = 0; i < units - 1; i++) {
     if ((str3.charCodeAt(i) & 64512) === 55296 && (str3.charCodeAt(i + 1) & 64512) === 56320) {
-      count--;
+      count2--;
       i++;
     }
   }
-  return count;
+  return count2;
 }
 function getLengthableOrigin(input2) {
   if (Array.isArray(input2))
@@ -22317,23 +22317,23 @@ function canParseURL(input2) {
     return false;
   }
 }
-function validateURL(trimmed, def2) {
+function validateURL(trimmed2, def2) {
   if (!("normalize" in def2) && !("hostname" in def2) && !("protocol" in def2)) {
-    return canParseURL(trimmed) || URL_UNPARSEABLE;
+    return canParseURL(trimmed2) || URL_UNPARSEABLE;
   }
-  return parseURLObject(trimmed, def2);
+  return parseURLObject(trimmed2, def2);
 }
-function parseURLObject(trimmed, def2) {
-  if (!def2.normalize && def2.protocol?.source === httpProtocol.source && !/^https?:\/\//i.test(trimmed)) {
+function parseURLObject(trimmed2, def2) {
+  if (!def2.normalize && def2.protocol?.source === httpProtocol.source && !/^https?:\/\//i.test(trimmed2)) {
     return URL_BAD_FORMAT;
   }
   try {
     if (typeof URL !== "undefined") {
       const URLStatic = URL;
       if (typeof URLStatic.parse === "function")
-        return URLStatic.parse(trimmed) ?? URL_UNPARSEABLE;
+        return URLStatic.parse(trimmed2) ?? URL_UNPARSEABLE;
     }
-    return new URL(trimmed);
+    return new URL(trimmed2);
   } catch {
     return URL_UNPARSEABLE;
   }
@@ -22354,8 +22354,8 @@ var $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def2) => {
   $ZodStringFormat.init(inst, def2);
   inst._zod.check = (payload) => {
     try {
-      const trimmed = payload.value.trim();
-      const url2 = validateURL(trimmed, def2);
+      const trimmed2 = payload.value.trim();
+      const url2 = validateURL(trimmed2, def2);
       if (url2 === URL_BAD_FORMAT) {
         payload.issues.push({
           code: "invalid_format",
@@ -22378,7 +22378,7 @@ var $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def2) => {
         return;
       }
       if (url2 === true) {
-        payload.value = stripTabAndNewline(trimmed);
+        payload.value = stripTabAndNewline(trimmed2);
         return;
       }
       if (def2.hostname && !urlHostnameOk(url2, def2.hostname)) {
@@ -22403,7 +22403,7 @@ var $ZodURL = /* @__PURE__ */ $constructor("$ZodURL", (inst, def2) => {
           continue: !def2.abort
         });
       }
-      payload.value = def2.normalize ? url2.href : stripTabAndNewline(trimmed);
+      payload.value = def2.normalize ? url2.href : stripTabAndNewline(trimmed2);
       return;
     } catch (_2) {
       payload.issues.push({
@@ -22883,8 +22883,8 @@ function handleArrayResult(result, final, index) {
 }
 var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def2) => {
   $ZodType.init(inst, def2);
-  const memo2 = globalConfig.memoizer;
-  memo2?.attach(inst);
+  const memo3 = globalConfig.memoizer;
+  memo3?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
     const input2 = payload.value;
     if (!Array.isArray(input2)) {
@@ -22896,7 +22896,7 @@ var $ZodArray = /* @__PURE__ */ $constructor("$ZodArray", (inst, def2) => {
       });
       return payload;
     }
-    payload.value = memo2 ? memo2.alloc(inst, payload, Array(input2.length), ctx) : Array(input2.length);
+    payload.value = memo3 ? memo3.alloc(inst, payload, Array(input2.length), ctx) : Array(input2.length);
     const proms = [];
     const abortEarly = ctx?.abortEarly;
     for (let i = 0; i < input2.length; i++) {
@@ -23055,8 +23055,8 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def2) => {
   const isObject3 = isObject2;
   const catchall = def2.catchall;
   let value;
-  const memo2 = globalConfig.memoizer;
-  memo2?.attach(inst);
+  const memo3 = globalConfig.memoizer;
+  memo3?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
     value ?? (value = _normalized.value);
     const input2 = payload.value;
@@ -23069,7 +23069,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def2) => {
       });
       return payload;
     }
-    payload.value = memo2 ? memo2.alloc(inst, payload, {}, ctx) : {};
+    payload.value = memo3 ? memo3.alloc(inst, payload, {}, ctx) : {};
     const proms = [];
     const shape = value.shape;
     const abortEarly = ctx?.abortEarly;
@@ -23102,62 +23102,62 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def2) =
   $ZodObject.init(inst, def2);
   const superParse = inst._zod.parse;
   const _normalized = cached(() => normalizeDef(def2));
-  const memo2 = globalConfig.memoizer;
+  const memo3 = globalConfig.memoizer;
   const generateFastpass = (shape) => {
     const normalized = _normalized.value;
     const syms = normalized.symbolKeys;
-    const doc = new Doc(["payload", "ctx"], { shape, inst, memo: memo2, syms });
+    const doc = new Doc(["payload", "ctx"], { shape, inst, memo: memo3, syms });
     const parseStr = (k2) => `shape[${k2}]._zod.run({ value: input[${k2}], issues: [] }, ctx)`;
-    const prefixStr = (id, k2) => `
-          let ${id}_ab = false;
-          for (let i = 0; i < ${id}.issues.length; i++) {
-            const iss = ${id}.issues[i];
+    const prefixStr = (id2, k2) => `
+          let ${id2}_ab = false;
+          for (let i = 0; i < ${id2}.issues.length; i++) {
+            const iss = ${id2}.issues[i];
             iss.path = iss.path ? [${k2}, ...iss.path] : [${k2}];
             payload.issues.push(iss);
-            if (iss.continue !== true) ${id}_ab = true;
+            if (iss.continue !== true) ${id2}_ab = true;
           }
-          if (${id}_ab && ctx && ctx.abortEarly) {
+          if (${id2}_ab && ctx && ctx.abortEarly) {
             payload.value = newResult;
             return payload;
           }`;
     doc.write(`const input = payload.value;`);
     const ids = /* @__PURE__ */ Object.create(null);
-    let counter2 = 0;
+    let counter3 = 0;
     for (const key of normalized.allKeys) {
-      ids[key] = `key_${counter2++}`;
+      ids[key] = `key_${counter3++}`;
     }
-    doc.write(memo2 ? `const newResult = memo.alloc(inst, payload, {}, ctx);` : `const newResult = {};`);
+    doc.write(memo3 ? `const newResult = memo.alloc(inst, payload, {}, ctx);` : `const newResult = {};`);
     for (const key of normalized.allKeys) {
       if (key === "__proto__")
         continue;
-      const id = ids[key];
+      const id2 = ids[key];
       const k2 = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc(key);
       const isPresent = `${k2} in input`;
       const schema = shape[key];
       const optin = schema?._zod?.optin;
       const isOptionalIn = optin !== void 0;
       const isOptionalOut = schema?._zod?.optout === "optional";
-      doc.write(`const ${id} = ${parseStr(k2)};`);
+      doc.write(`const ${id2} = ${parseStr(k2)};`);
       if (isOptionalIn && isOptionalOut) {
-        const assign = optin === "optional" ? `${id}_present` : `${id}.value !== undefined || ${id}_present`;
+        const assign = optin === "optional" ? `${id2}_present` : `${id2}.value !== undefined || ${id2}_present`;
         doc.write(`
-        const ${id}_present = ${isPresent};
-        if (!${id}.issues.length || ${id}_present) {
-          if (${id}.issues.length) {${prefixStr(id, k2)}
+        const ${id2}_present = ${isPresent};
+        if (!${id2}.issues.length || ${id2}_present) {
+          if (${id2}.issues.length) {${prefixStr(id2, k2)}
           }
 
           if (${assign}) {
-            newResult[${k2}] = ${id}.value;
+            newResult[${k2}] = ${id2}.value;
           }
         }
 
       `);
       } else if (!isOptionalIn) {
         doc.write(`
-        const ${id}_present = ${isPresent};
-        if (${id}.issues.length) {${prefixStr(id, k2)}
+        const ${id2}_present = ${isPresent};
+        if (${id2}.issues.length) {${prefixStr(id2, k2)}
         }
-        if (!${id}_present && !${id}.issues.length) {
+        if (!${id2}_present && !${id2}.issues.length) {
           payload.issues.push({
             code: "invalid_type",
             expected: "nonoptional",
@@ -23170,22 +23170,22 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def2) =
           }
         }
 
-        if (${id}_present) {
-          newResult[${k2}] = ${id}.value;
+        if (${id2}_present) {
+          newResult[${k2}] = ${id2}.value;
         }
 
       `);
       } else {
         doc.write(`
-        if (${id}.issues.length) {${prefixStr(id, k2)}
+        if (${id2}.issues.length) {${prefixStr(id2, k2)}
         }
       `);
         if (optin === "defaulted") {
-          doc.write(`newResult[${k2}] = ${id}.value;`);
+          doc.write(`newResult[${k2}] = ${id2}.value;`);
         } else {
           doc.write(`
-        if (${id}.value !== undefined || ${isPresent}) {
-          newResult[${k2}] = ${id}.value;
+        if (${id2}.value !== undefined || ${isPresent}) {
+          newResult[${k2}] = ${id2}.value;
         }
       `);
         }
@@ -23560,8 +23560,8 @@ function handleIntersectionResults(result, left, right) {
 var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def2) => {
   $ZodType.init(inst, def2);
   const items = def2.items;
-  const memo2 = globalConfig.memoizer;
-  memo2?.attach(inst);
+  const memo3 = globalConfig.memoizer;
+  memo3?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
     const input2 = payload.value;
     if (!Array.isArray(input2)) {
@@ -23573,7 +23573,7 @@ var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def2) => {
       });
       return payload;
     }
-    payload.value = memo2 ? memo2.alloc(inst, payload, [], ctx) : [];
+    payload.value = memo3 ? memo3.alloc(inst, payload, [], ctx) : [];
     const proms = [];
     const optinStart = getTupleOptStart(items, "optin");
     const optoutStart = getTupleOptStart(items, "optout");
@@ -23682,8 +23682,8 @@ function handleTupleResults(itemResults, final, items, input2, optoutStart) {
 }
 var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def2) => {
   $ZodType.init(inst, def2);
-  const memo2 = globalConfig.memoizer;
-  memo2?.attach(inst);
+  const memo3 = globalConfig.memoizer;
+  memo3?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
     const input2 = payload.value;
     if (!isPlainObject(input2)) {
@@ -23698,7 +23698,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def2) => {
     const proms = [];
     const values = def2.keyType._zod.values;
     if (values && !def2.partial) {
-      payload.value = memo2 ? memo2.alloc(inst, payload, {}, ctx) : {};
+      payload.value = memo3 ? memo3.alloc(inst, payload, {}, ctx) : {};
       const recordKeys = /* @__PURE__ */ new Set();
       for (const key of values) {
         if (typeof key === "string" || typeof key === "number" || typeof key === "symbol") {
@@ -23762,7 +23762,7 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def2) => {
         });
       }
     } else {
-      payload.value = memo2 ? memo2.alloc(inst, payload, {}, ctx) : {};
+      payload.value = memo3 ? memo3.alloc(inst, payload, {}, ctx) : {};
       let unrecognized;
       for (const key of Reflect.ownKeys(input2)) {
         if (key === "__proto__")
@@ -23837,8 +23837,8 @@ var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def2) => {
 });
 var $ZodMap = /* @__PURE__ */ $constructor("$ZodMap", (inst, def2) => {
   $ZodType.init(inst, def2);
-  const memo2 = globalConfig.memoizer;
-  memo2?.attach(inst);
+  const memo3 = globalConfig.memoizer;
+  memo3?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
     const input2 = payload.value;
     if (!(input2 instanceof Map)) {
@@ -23851,7 +23851,7 @@ var $ZodMap = /* @__PURE__ */ $constructor("$ZodMap", (inst, def2) => {
       return payload;
     }
     const proms = [];
-    payload.value = memo2 ? memo2.alloc(inst, payload, /* @__PURE__ */ new Map(), ctx) : /* @__PURE__ */ new Map();
+    payload.value = memo3 ? memo3.alloc(inst, payload, /* @__PURE__ */ new Map(), ctx) : /* @__PURE__ */ new Map();
     const abortEarly = ctx?.abortEarly;
     let seen = payload.issues.length;
     for (const [key, value] of input2) {
@@ -23907,8 +23907,8 @@ function handleMapResult(keyResult, valueResult, final, key, input2, inst, ctx) 
 }
 var $ZodSet = /* @__PURE__ */ $constructor("$ZodSet", (inst, def2) => {
   $ZodType.init(inst, def2);
-  const memo2 = globalConfig.memoizer;
-  memo2?.attach(inst);
+  const memo3 = globalConfig.memoizer;
+  memo3?.attach(inst);
   inst._zod.parse = (payload, ctx) => {
     const input2 = payload.value;
     if (!(input2 instanceof Set)) {
@@ -23921,7 +23921,7 @@ var $ZodSet = /* @__PURE__ */ $constructor("$ZodSet", (inst, def2) => {
       return payload;
     }
     const proms = [];
-    payload.value = memo2 ? memo2.alloc(inst, payload, /* @__PURE__ */ new Set(), ctx) : /* @__PURE__ */ new Set();
+    payload.value = memo3 ? memo3.alloc(inst, payload, /* @__PURE__ */ new Set(), ctx) : /* @__PURE__ */ new Set();
     const abortEarly = ctx?.abortEarly;
     let seen = payload.issues.length;
     for (const item of input2) {
@@ -25105,8 +25105,8 @@ function az_default() {
 }
 
 // node_modules/zod/v4/locales/be.js
-function getBelarusianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getBelarusianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -27753,8 +27753,8 @@ function hu_default() {
 }
 
 // node_modules/zod/v4/locales/hy.js
-function getArmenianPlural(count, one, many) {
-  return Math.abs(count) === 1 ? one : many;
+function getArmenianPlural(count2, one, many) {
+  return Math.abs(count2) === 1 ? one : many;
 }
 function withDefiniteArticle(word) {
   if (!word)
@@ -30492,8 +30492,8 @@ function ro_default() {
 }
 
 // node_modules/zod/v4/locales/ru.js
-function getRussianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getRussianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -35203,26 +35203,26 @@ function extractDefs(ctx, schema) {
     return;
   const idToSchema = /* @__PURE__ */ new Map();
   for (const entry of ctx.seen.entries()) {
-    const id = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id) {
-      const existing = idToSchema.get(id);
+    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id2) {
+      const existing = idToSchema.get(id2);
       if (existing && existing !== entry[0]) {
-        throw new Error(`Duplicate schema id "${id}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
+        throw new Error(`Duplicate schema id "${id2}" detected during JSON Schema conversion. Two different schemas cannot share the same id when converted together.`);
       }
-      idToSchema.set(id, entry[0]);
+      idToSchema.set(id2, entry[0]);
     }
   }
   const makeURI = (entry) => {
     const defsSegment = ctx.target === "draft-2020-12" ? "$defs" : "definitions";
     if (ctx.external) {
       const externalId = ctx.external.registry.get(entry[0])?.id;
-      const uriGenerator = ctx.external.uri ?? ((id2) => id2);
+      const uriGenerator = ctx.external.uri ?? ((id3) => id3);
       if (externalId) {
         return { ref: uriGenerator(externalId) };
       }
-      const id = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
-      entry[1].defId = id;
-      return { defId: id, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id)}` };
+      const id2 = entry[1].defId ?? entry[1].schema.id ?? `schema${ctx.counter++}`;
+      entry[1].defId = id2;
+      return { defId: id2, ref: `${uriGenerator("__shared")}#/${defsSegment}/${encodeJSONPointerSegment(id2)}` };
     }
     const uriPrefix = `#`;
     const defUriPrefix = `${uriPrefix}/${defsSegment}/`;
@@ -35270,8 +35270,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         continue;
       }
     }
-    const id = ctx.metadataRegistry.get(entry[0])?.id;
-    if (id) {
+    const id2 = ctx.metadataRegistry.get(entry[0])?.id;
+    if (id2) {
       extractToDef(entry);
       continue;
     }
@@ -35504,10 +35504,10 @@ function finalize(ctx, schema) {
   } else {
   }
   if (ctx.external?.uri) {
-    const id = ctx.external.registry.get(schema)?.id;
-    if (!id)
+    const id2 = ctx.external.registry.get(schema)?.id;
+    if (!id2)
       throw new Error("Schema is missing an `id` property");
-    result.$id = ctx.external.uri(id);
+    result.$id = ctx.external.uri(id2);
   }
   assignProps(result, root.defId ? root.schema : root.def ?? root.schema);
   const rootMetaId = ctx.metadataRegistry.get(schema)?.id;
@@ -36113,7 +36113,7 @@ function stringifyKeyNames(bySchema, json4, visited) {
   const values = json4.enum ?? (json4.const !== void 0 ? [json4.const] : void 0);
   if (!numericType && !values?.some((v2) => typeof v2 === "number"))
     return json4;
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id, ...rest } = json4;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format, id: id2, ...rest } = json4;
   if (rest.enum)
     rest.enum = rest.enum.map((v2) => typeof v2 === "number" ? String(v2) : v2);
   else if (typeof rest.const === "number")
@@ -39205,11 +39205,11 @@ function idAllocator() {
   const used = /* @__PURE__ */ new Set();
   return (explicit, text3, fallback = "item") => {
     const base = explicit && explicit.trim() || slugify2(text3) || fallback;
-    let id = base;
-    for (let n4 = 2; used.has(id); n4++)
-      id = `${base}-${n4}`;
-    used.add(id);
-    return id;
+    let id2 = base;
+    for (let n4 = 2; used.has(id2); n4++)
+      id2 = `${base}-${n4}`;
+    used.add(id2);
+    return id2;
   };
 }
 var DIAGRAM_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -39243,13 +39243,13 @@ var HL_TAB = 16;
 var HL_SEQ_TAB = 14;
 var MAX_TABS = 6;
 var highlightTabs = (hs) => hs.length > MAX_TABS ? [...hs.slice(0, MAX_TABS - 1), { mark: `+${hs.length - MAX_TABS + 1}` }] : hs;
-function highlightTabAt(i, count) {
-  return count <= 3 ? { x: -HL_TAB, y: Math.round((i + 0.5) * HL_PLATE.h / count - HL_TAB / 2) } : { x: i % 2 ? -2 * HL_TAB : -HL_TAB, y: Math.round(i * (HL_PLATE.h - HL_TAB) / (count - 1)) };
+function highlightTabAt(i, count2) {
+  return count2 <= 3 ? { x: -HL_TAB, y: Math.round((i + 0.5) * HL_PLATE.h / count2 - HL_TAB / 2) } : { x: i % 2 ? -2 * HL_TAB : -HL_TAB, y: Math.round(i * (HL_PLATE.h - HL_TAB) / (count2 - 1)) };
 }
-var highlightSeqTabAt = (i, count, left) => ({ x: left ? -5 - HL_SEQ_TAB - (HL_SEQ_TAB + 1) * (count - 1 - i) : 5 + (HL_SEQ_TAB + 1) * i, y: 5 });
+var highlightSeqTabAt = (i, count2, left) => ({ x: left ? -5 - HL_SEQ_TAB - (HL_SEQ_TAB + 1) * (count2 - 1 - i) : 5 + (HL_SEQ_TAB + 1) * i, y: 5 });
 function highlightSeqBox(hs, left) {
-  const count = highlightTabs(hs).length;
-  return count ? { x: highlightSeqTabAt(0, count, left).x, y: 5, w: (HL_SEQ_TAB + 1) * count - 1, h: HL_SEQ_TAB } : void 0;
+  const count2 = highlightTabs(hs).length;
+  return count2 ? { x: highlightSeqTabAt(0, count2, left).x, y: 5, w: (HL_SEQ_TAB + 1) * count2 - 1, h: HL_SEQ_TAB } : void 0;
 }
 
 // packages/canvas/dist/diagrams/dsIcons.js
@@ -39325,11 +39325,11 @@ var DATE = /\b\d{1,2}\/\d{1,2}\b|\b\d{4}-\d{2}(-\d{2})?\b|\d{1,2}月\d{1,2}日|\
 var num = (n4) => `#${n4}`;
 function reviewDomainStory(m2) {
   const out = [];
-  const name = (id) => m2.actors.find((a) => a.id === id)?.text ?? id;
+  const name = (id2) => m2.actors.find((a) => a.id === id2)?.text ?? id2;
   const unsaid = [!m2.scope.granularity && "granularity (coarse-, medium- or fine-grained)", !m2.scope.time && "time (as-is or to-be)", !m2.scope.purity && "purity (pure or digitalized)"].filter(Boolean);
   if (unsaid.length)
     out.push({ rule: "scope-missing", severity: "info", message: `the scope does not say its ${unsaid.join(", ")} \u2014 readers judge every sentence by it (how much detail, today or the future, with or without software), so decide it before telling the story`, page: QUICK_START });
-  const inStory = (id) => m2.sentences.some((s) => s.actor === id || s.to.includes(id));
+  const inStory = (id2) => m2.sentences.some((s) => s.actor === id2 || s.to.includes(id2));
   const systems = m2.actors.filter((a) => a.kind === "system" && inStory(a.id));
   if (m2.scope.purity === "pure" && systems.length)
     out.push({ rule: "scope-purity", severity: "warning", element: systems[0].id, message: `the scope says pure, but ${systems.map((a) => `"${a.text}"`).join(", ")} ${systems.length > 1 ? "are software systems" : "is a software system"} \u2014 a story with software systems is digitalized; change the scope, or tell who does this work`, page: QUICK_START });
@@ -39483,13 +39483,13 @@ function normalizeDomainStory(raw) {
   const owners = /* @__PURE__ */ new Map();
   const taken = [];
   const alloc = (explicit, text3, fallback, label2 = text3) => {
-    const id = allocate(explicit, text3, fallback);
+    const id2 = allocate(explicit, text3, fallback);
     const what = `${fallback === "object" ? "work object" : fallback} "${label2}"`;
     const wanted = explicit?.trim();
-    if (wanted && id !== wanted)
-      taken.push({ element: id, wanted, what, owner: owners.get(wanted) ?? `"${wanted}"` });
-    owners.set(id, what);
-    return id;
+    if (wanted && id2 !== wanted)
+      taken.push({ element: id2, wanted, what, owner: owners.get(wanted) ?? `"${wanted}"` });
+    owners.set(id2, what);
+    return id2;
   };
   const asNamed = (v2) => typeof v2 === "string" ? { text: v2 } : v2;
   const repeatAll = c.layout?.actors === "repeat";
@@ -39510,14 +39510,14 @@ function normalizeDomainStory(raw) {
   const sentences = c.sentences.map((s) => {
     const seq = s.seq ?? next;
     next = Math.max(next, seq + 1);
-    const id = alloc(s.id, `${seq}-${s.verb}`, "sentence", `${circled(seq)} ${s.verb}`);
+    const id2 = alloc(s.id, `${seq}-${s.verb}`, "sentence", `${circled(seq)} ${s.verb}`);
     const declared = s.object ? find(workObjects, s.object) : void 0;
     const to = s.to === void 0 ? [] : Array.isArray(s.to) ? s.to : [s.to];
-    const actor = actorRef(s.actor, id, "actor");
-    const receivers = to.map((r2) => actorRef(r2, id, "to"));
+    const actor = actorRef(s.actor, id2, "actor");
+    const receivers = to.map((r2) => actorRef(r2, id2, "to"));
     const again = s.drawAgain === void 0 ? [] : Array.isArray(s.drawAgain) ? s.drawAgain : [s.drawAgain];
     return {
-      id,
+      id: id2,
       seq,
       actor,
       verb: s.verb,
@@ -39539,34 +39539,34 @@ function normalizeDomainStory(raw) {
     return hit2;
   };
   const groups = c.groups.map((g2) => {
-    const id = alloc(g2.id, g2.text, "group");
-    return { id, text: g2.text, members: g2.members.map((m2) => elementRef(m2, id, "members")).filter((x2) => !!x2), ...g2.color ? { color: g2.color } : {} };
+    const id2 = alloc(g2.id, g2.text, "group");
+    return { id: id2, text: g2.text, members: g2.members.map((m2) => elementRef(m2, id2, "members")).filter((x2) => !!x2), ...g2.color ? { color: g2.color } : {} };
   });
   const annotations = c.annotations.flatMap((a) => {
-    const id = alloc(a.id, `note-${elementOf(a.on) ?? a.on}`, "note");
-    const on = elementRef(a.on, id, "on");
-    return on ? [{ id, on, text: a.text, ...a.kind && a.kind !== "note" ? { kind: a.kind } : {} }] : [];
+    const id2 = alloc(a.id, `note-${elementOf(a.on) ?? a.on}`, "note");
+    const on = elementRef(a.on, id2, "on");
+    return on ? [{ id: id2, on, text: a.text, ...a.kind && a.kind !== "note" ? { kind: a.kind } : {} }] : [];
   });
   const highlights = c.highlights.map((h, i) => {
-    const id = alloc(h.id, h.text, "highlight");
+    const id2 = alloc(h.id, h.text, "highlight");
     const members2 = h.members.flatMap((ref2) => {
       const hit2 = elementOf(ref2);
       if (hit2)
         return [hit2];
       const said = sentences.filter((s) => !s.object && s.objectText && (s.objectText === ref2 || slugify2(s.objectText) === slugify2(ref2)));
       if (!said.length)
-        unresolved.push({ element: id, field: "highlight", ref: ref2 });
+        unresolved.push({ element: id2, field: "highlight", ref: ref2 });
       return said.map((s) => s.id);
     });
-    return { id, text: h.text, color: h.color, mark: highlightLetter(i), members: [...new Set(members2)] };
+    return { id: id2, text: h.text, color: h.color, mark: highlightLetter(i), members: [...new Set(members2)] };
   });
   return { scope: c.scope ?? {}, actors, workObjects, sentences, groups, annotations, highlights, ...c.icons ? { icons: c.icons } : {}, ...c.layout ? { layout: c.layout } : {}, unresolved, ...taken.length ? { taken } : {}, dsModel: true };
 }
 function highlightMarks(m2, ...elements) {
-  return m2.highlights.filter((h) => elements.some((e) => e !== void 0 && h.members.includes(e))).map(({ id, text: text3, color, mark }) => ({ id, text: text3, color, mark }));
+  return m2.highlights.filter((h) => elements.some((e) => e !== void 0 && h.members.includes(e))).map(({ id: id2, text: text3, color, mark }) => ({ id: id2, text: text3, color, mark }));
 }
 function readSentence(m2, s) {
-  const name = (id) => m2.actors.find((a) => a.id === id)?.text ?? id;
+  const name = (id2) => m2.actors.find((a) => a.id === id2)?.text ?? id2;
   const to = s.to.length ? ` ${s.toLabel ?? "to"} ${s.to.map(name).join(", ")}` : "";
   return `${circled(s.seq)} ${name(s.actor)} ${s.verb}${s.objectText ? ` ${s.objectText}` : ""}${to}`;
 }
@@ -39595,7 +39595,7 @@ function checkDomainStory(content) {
     out.push({ rule: "unresolved-reference", severity: "warning", element: u3.element, message: `${u3.field} "${u3.ref}" matches no ${u3.field === "actor" || u3.field === "to" ? "actor (drawn as a person)" : "element"}`, page: QUICK_START2 });
   for (const t of m2.taken ?? [])
     out.push({ rule: "id-taken", severity: "warning", element: t.element, message: `${t.what} has the id "${t.wanted}", which ${t.owner} already has \u2014 a story's actors, work objects, sentences, groups and notes share one set of ids, so it is drawn as "${t.element}" and a trace, note or group naming "${t.wanted}" reaches ${t.owner} \u2014 give one of them another id`, page: "docs/diagrams.md \xA72" });
-  const actorName = (id) => m2.actors.find((a) => a.id === id)?.text ?? id;
+  const actorName = (id2) => m2.actors.find((a) => a.id === id2)?.text ?? id2;
   for (const s of m2.sentences) {
     if (s.to.includes(s.actor)) {
       const others = s.to.filter((r2) => r2 !== s.actor);
@@ -39619,8 +39619,8 @@ function checkDomainStory(content) {
       else if (!met.has(ref2))
         out.push({ rule: "draw-again-first-appearance", severity: "info", element: s.id, message: `${circled(s.seq)}: drawAgain names "${actorName(ref2)}", who first appears here \u2014 there is no drawing yet to draw again; this is its first one (drop drawAgain, or move it to a later sentence)`, page: "docs/diagrams.md \xA76b" });
     }
-    for (const id of members2)
-      met.add(id);
+    for (const id2 of members2)
+      met.add(id2);
   }
   const seqs = [...new Set(m2.sentences.map((s) => s.seq))].sort((a, b2) => a - b2);
   seqs.forEach((n4, i) => {
@@ -39633,7 +39633,7 @@ function checkDomainStory(content) {
     if (same3.length > 1)
       out.push({ rule: "sequence-shared", severity: "info", element: same3[1].id, message: `${circled(n4)} is used by ${same3.length} sentences \u2014 read as parallel activities (Egon.io allows a shared number; the site does not describe it)`, page: "egon.io" });
   }
-  const name = (id) => m2.actors.find((a) => a.id === id)?.text ?? m2.workObjects.find((o) => o.id === id)?.text ?? m2.sentences.find((x2) => x2.id === id)?.objectText ?? id;
+  const name = (id2) => m2.actors.find((a) => a.id === id2)?.text ?? m2.workObjects.find((o) => o.id === id2)?.text ?? m2.sentences.find((x2) => x2.id === id2)?.objectText ?? id2;
   for (let i = 0; i < m2.groups.length; i++)
     for (let j2 = i + 1; j2 < m2.groups.length; j2++) {
       const [a, b2] = [m2.groups[i], m2.groups[j2]];
@@ -39655,10 +39655,10 @@ function checkDomainStory(content) {
     if (on.length && !s.objectText && s.to.every((t) => t === s.actor))
       out.push({ rule: "highlight-not-drawn", severity: "warning", element: s.id, message: `highlight "${on[0].text}": sentence "${s.id}" has no work object and no receiver, so it is not drawn and nothing is marked \u2014 give it a work object`, page: "docs/diagrams.md \xA76b" });
   }
-  for (const [id, name2, ...also] of [...m2.actors.map((a) => [a.id, a.text]), ...m2.workObjects.map((o) => [o.id, o.text]), ...m2.sentences.map((s) => [s.id, s.id, s.object])]) {
-    const k2 = highlightMarks(m2, id, ...also).length;
+  for (const [id2, name2, ...also] of [...m2.actors.map((a) => [a.id, a.text]), ...m2.workObjects.map((o) => [o.id, o.text]), ...m2.sentences.map((s) => [s.id, s.id, s.object])]) {
+    const k2 = highlightMarks(m2, id2, ...also).length;
     if (k2 > 3)
-      out.push({ rule: "highlight-many", severity: "info", element: id, message: `"${name2}" is in ${k2} highlights: more than 3 on one element is hard to read`, page: "docs/diagrams.md \xA76b" });
+      out.push({ rule: "highlight-many", severity: "info", element: id2, message: `"${name2}" is in ${k2} highlights: more than 3 on one element is hard to read`, page: "docs/diagrams.md \xA76b" });
   }
   m2.highlights.forEach((h, i) => {
     if (!h.members.length && !m2.unresolved.some((u3) => u3.element === h.id))
@@ -40311,8 +40311,8 @@ function proposalKeyOf(board, root) {
       return "workflow";
   }
   const ids = [...Array.isArray(wireProposalOf(root)?.about) ? wireProposalOf(root).about.filter((x2) => typeof x2 === "string") : [], root.target].filter(Boolean);
-  for (const id of ids) {
-    const d = diagramOf(board, board.items[id]);
+  for (const id2 of ids) {
+    const d = diagramOf(board, board.items[id2]);
     if (d)
       return d.frameId ? d.key : d.kind === "workflow" ? "workflow" : d.key;
   }
@@ -40438,8 +40438,8 @@ function proposalHolder(board, root) {
   const d = wireProposalOf(root);
   if (d?.proposal || isAnnotationDraft(root)) {
     const ids = [...Array.isArray(d?.about) ? d.about.filter((x2) => typeof x2 === "string") : [], root.target].filter(Boolean);
-    for (const id of ids) {
-      const h = holderOfItem(board, board.items[id]);
+    for (const id2 of ids) {
+      const h = holderOfItem(board, board.items[id2]);
       if (h)
         return h;
     }
@@ -40549,10 +40549,10 @@ function stampRouting(board, ops, known, now, apply, maxTurns = DEFAULT_AGENT_TU
     return pre;
   const next = apply(board, pre);
   return pre.map((op) => {
-    const id = op.kind === "add" ? op.item.id : op.kind === "update" ? op.id : void 0;
-    if (!id || !touched.has(id))
+    const id2 = op.kind === "add" ? op.item.id : op.kind === "update" ? op.id : void 0;
+    if (!id2 || !touched.has(id2))
       return op;
-    const it = next.items[id];
+    const it = next.items[id2];
     if (!it)
       return op;
     const r2 = routeOf(next, it, maxTurns);
@@ -40572,7 +40572,7 @@ function stampRouting(board, ops, known, now, apply, maxTurns = DEFAULT_AGENT_TU
     if (op.kind === "add")
       return { ...op, item: { ...op.item, data: set2(op.item.data ?? {}) } };
     if (op.kind === "update")
-      return { ...op, patch: { ...op.patch, data: set2(op.patch.data ?? { ...board.items[id]?.data ?? {} }) } };
+      return { ...op, patch: { ...op.patch, data: set2(op.patch.data ?? { ...board.items[id2]?.data ?? {} }) } };
     return op;
   });
 }
@@ -40602,13 +40602,13 @@ function mentionsMe(board, change, me) {
   if (change.author === "agent" && sameAgent(change.by ?? LOCAL_AGENT, me))
     return false;
   return change.ops.some((op) => {
-    const id = op.kind === "add" ? op.item.id : op.id;
-    const it = board.items[id] ?? (op.kind === "add" ? op.item : void 0);
-    if (it?.type !== "comment" || isResolveOnly(op, change.before[id]))
+    const id2 = op.kind === "add" ? op.item.id : op.id;
+    const it = board.items[id2] ?? (op.kind === "add" ? op.item : void 0);
+    if (it?.type !== "comment" || isResolveOnly(op, change.before[id2]))
       return false;
-    const route = it.data?.route;
+    const route2 = it.data?.route;
     const to = it.data?.to;
-    return (route === "mention" || route === "proposal" || route === "handover") && Array.isArray(to) && to.some((n4) => typeof n4 === "string" && sameAgent(n4, me));
+    return (route2 === "mention" || route2 === "proposal" || route2 === "handover") && Array.isArray(to) && to.some((n4) => typeof n4 === "string" && sameAgent(n4, me));
   });
 }
 var hasPendingNow = (op, before) => {
@@ -40625,17 +40625,17 @@ function addressedTo(board, change, me) {
   if (change.ops.length === 0)
     return toResponder();
   for (const op of change.ops) {
-    const id = op.kind === "add" ? op.item.id : op.id;
-    const item = board.items[id] ?? (op.kind === "add" ? op.item : void 0) ?? change.before[id] ?? void 0;
+    const id2 = op.kind === "add" ? op.item.id : op.id;
+    const item = board.items[id2] ?? (op.kind === "add" ? op.item : void 0) ?? change.before[id2] ?? void 0;
     if (item?.type === "comment") {
-      if (isResolveOnly(op, change.before[id]))
+      if (isResolveOnly(op, change.before[id2]))
         continue;
       const to = item.data?.to;
       if (!Array.isArray(to) || to.some((n4) => typeof n4 === "string" && sameAgent(n4, me)))
         return true;
       continue;
     }
-    if (item && hasPendingNow(op, change.before[id])) {
+    if (item && hasPendingNow(op, change.before[id2])) {
       const h = holderOfItem(board, item);
       if (h) {
         if (sameAgent(h.agent, me))
@@ -40714,8 +40714,8 @@ function withoutResolved(board, keep = []) {
   const gone = new Set(resolvedThreads(board).map((r2) => r2.id));
   if (!gone.size)
     return board;
-  for (const id of keep) {
-    const it = board.items[id];
+  for (const id2 of keep) {
+    const it = board.items[id2];
     if (it?.type === "comment")
       gone.delete(threadRoot(board, it).id);
   }
@@ -40731,23 +40731,23 @@ function stampResolved(board, ops, who3, author, now) {
   const items = { ...board.items };
   const out = [];
   const mark = (root) => resolvedMark(root) ?? { by: who3, at: now };
-  const check2 = (root, id) => {
+  const check2 = (root, id2) => {
     const why = notResolvable(root);
     if (why)
-      throw new ResolveError(`"${id}" cannot be resolved \u2014 ${why}`);
+      throw new ResolveError(`"${id2}" cannot be resolved \u2014 ${why}`);
   };
-  const put = (id, resolved) => {
-    const cur = items[id];
+  const put = (id2, resolved) => {
+    const cur = items[id2];
     const { resolved: _was, ...rest } = cur.data ?? {};
-    items[id] = { ...cur, data: resolved ? { ...rest, resolved } : rest };
-    const at3 = out.map((o2) => o2.kind === "add" ? o2.item.id : o2.id).lastIndexOf(id);
+    items[id2] = { ...cur, data: resolved ? { ...rest, resolved } : rest };
+    const at3 = out.map((o2) => o2.kind === "add" ? o2.item.id : o2.id).lastIndexOf(id2);
     const o = out[at3];
     if (o?.kind === "add")
-      out[at3] = { ...o, item: items[id] };
+      out[at3] = { ...o, item: items[id2] };
     else if (o?.kind === "update")
       out[at3] = { ...o, patch: { ...o.patch, data: { ...o.patch.data ?? {}, resolved } } };
     else
-      out.push({ kind: "update", id, patch: { data: { resolved } } });
+      out.push({ kind: "update", id: id2, patch: { data: { resolved } } });
   };
   for (const op of ops) {
     if (op.kind === "remove") {
@@ -40885,18 +40885,18 @@ function withoutHidden(board, h = hiddenOf(board)) {
   if (!h)
     return board;
   const items = {};
-  for (const [id, it] of Object.entries(board.items))
-    if (!h.ids.has(id))
-      items[id] = it;
+  for (const [id2, it] of Object.entries(board.items))
+    if (!h.ids.has(id2))
+      items[id2] = it;
   return { ...board, items };
 }
 function drawnBoard(board, h = hiddenOf(board)) {
   if (!h)
     return board;
   const out = withoutHidden(board, h);
-  for (const [id, n4] of h.frames) {
-    const f = out.items[id];
-    out.items[id] = { ...f, w: Math.min(f.w, HIDDEN_FRAME_W), h: Math.min(f.h, HIDDEN_FRAME_H), data: { ...f.data, [COUNT]: n4 } };
+  for (const [id2, n4] of h.frames) {
+    const f = out.items[id2];
+    out.items[id2] = { ...f, w: Math.min(f.w, HIDDEN_FRAME_W), h: Math.min(f.h, HIDDEN_FRAME_H), data: { ...f.data, [COUNT]: n4 } };
   }
   return out;
 }
@@ -40909,7 +40909,7 @@ var title = (f) => (f.text ?? "").replace(/\s+/g, " ").trim().slice(0, 60) || f.
 function hiddenFrameList(board, h = hiddenOf(board)) {
   if (!h)
     return [];
-  return [...h.frames].map(([id, items]) => ({ f: board.items[id], items })).sort((a, b2) => a.f.y - b2.f.y || a.f.x - b2.f.x).map(({ f, items }) => {
+  return [...h.frames].map(([id2, items]) => ({ f: board.items[id2], items })).sort((a, b2) => a.f.y - b2.f.y || a.f.x - b2.f.x).map(({ f, items }) => {
     const key = diagramSpecOf(f)?.key;
     return { id: f.id, ...key ? { key } : {}, title: title(f), items };
   });
@@ -40923,6 +40923,1565 @@ function hiddenFramesLine(list3, listed = false) {
     return [];
   const names = list3.map((f) => `${[f.key, f.title !== f.key ? `"${f.title}"` : ""].filter(Boolean).join(" ")} (${itemCount(f.items)})`);
   return [`Hidden frames: ${names.join(", ")} \u2014 the person hid their contents on the board (not drawn for anyone); ${listed ? "listed here because of includeHidden: true" : "canvas_read_board with includeHidden: true lists them"}`];
+}
+
+// packages/canvas/dist/boardLink.js
+var LINK = /\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+|#[\p{L}\p{N}_][^\s()]*)\)|((?:https?:\/\/|mailto:)[^\s<>"'`\u0080-\uffff]+[^\s<>"'`.,;:!?)\]}\u0080-\uffff])/gu;
+function linkParts(text3) {
+  const out = [];
+  let last = 0;
+  for (const m2 of text3.matchAll(LINK)) {
+    const at3 = m2.index ?? 0;
+    if (m2[2]?.startsWith("#") && /[A-Za-z0-9_\])]/.test(text3[at3 - 1] ?? ""))
+      continue;
+    if (at3 > last)
+      out.push(text3.slice(last, at3));
+    out.push(m2[2] ? { label: m2[1], href: m2[2] } : { label: m2[3], href: m2[3] });
+    last = at3 + m2[0].length;
+  }
+  if (last < text3.length)
+    out.push(text3.slice(last));
+  return out;
+}
+function shownText(text3) {
+  if (!text3.includes("]("))
+    return text3;
+  return linkParts(text3).map((p) => typeof p === "string" ? p : p.label).join("");
+}
+var decoded = (s) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+var parse3 = (s) => {
+  try {
+    return new URL(s);
+  } catch {
+    return void 0;
+  }
+};
+var isLoopback = (host) => host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+function sameCanvas(url2, origins) {
+  return origins.some((origin) => {
+    if (url2.origin === origin)
+      return true;
+    const here = parse3(origin);
+    return !!here && isLoopback(url2.hostname) && isLoopback(here.hostname) && url2.port === here.port;
+  });
+}
+function boardRef(href, board, origins = []) {
+  if (href.startsWith("#"))
+    return { ref: decoded(href.slice(1)) };
+  if (!/^https?:/i.test(href))
+    return void 0;
+  const url2 = parse3(href);
+  if (!url2 || !sameCanvas(url2, origins))
+    return void 0;
+  const m2 = /^\/b\/([^/]+)\/?$/.exec(url2.pathname);
+  if (!m2 || decoded(m2[1]) !== board.id)
+    return void 0;
+  const focus = url2.searchParams.get("focus");
+  if (focus)
+    return { focus };
+  const frame = url2.searchParams.get("frame");
+  return frame ? { frame } : void 0;
+}
+function boardRefTarget(board, at3) {
+  const item = (id2) => Object.hasOwn(board.items, id2) ? board.items[id2] : void 0;
+  if ("focus" in at3)
+    return item(at3.focus);
+  if ("frame" in at3)
+    return item(diagramFrameId(at3.frame));
+  const own2 = item(at3.ref) ?? item(diagramFrameId(at3.ref));
+  if (own2)
+    return own2;
+  const slash = at3.ref.indexOf("/");
+  if (slash <= 0 || slash === at3.ref.length - 1)
+    return void 0;
+  const ref2 = { key: at3.ref.slice(0, slash), element: at3.ref.slice(slash + 1) };
+  const all = Object.values(board.items);
+  return traceTarget(all.filter((i) => i.type !== "arrow" && i.type !== "comment"), ref2) ?? traceTarget(all.filter((i) => i.type === "arrow"), ref2) ?? traceTarget(all.filter((i) => i.type === "comment"), ref2);
+}
+function deadLinks(board, text3, origins) {
+  return linkParts(text3).filter((p) => {
+    if (typeof p === "string")
+      return false;
+    const at3 = boardRef(p.href, board, origins);
+    return !!at3 && !boardRefTarget(board, at3);
+  });
+}
+var legacyCardSuffix = (element) => element.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+function traceTarget(pool, ref2) {
+  if (!ref2.element)
+    return pool.find((i) => i.id === diagramFrameId(ref2.key));
+  const inDiagram = pool.filter((i) => i.id.startsWith(`${ref2.key}.`));
+  const byElement = inDiagram.filter((i) => i.data?.element === ref2.element);
+  const pick3 = (hits2) => hits2.find((i) => !i.data?.occurrence) ?? hits2[0];
+  if (byElement.length)
+    return pick3(byElement);
+  const seq = (i) => typeof i.data?.seq === "number" ? i.data.seq : Infinity;
+  const byWorkObject = inDiagram.filter((i) => i.data?.workObject === ref2.element).sort((a, b2) => seq(a) - seq(b2));
+  if (byWorkObject.length)
+    return byWorkObject[0];
+  const suffixes = new Set([ref2.element, legacyCardSuffix(ref2.element)].filter(Boolean));
+  const byId = inDiagram.filter((i) => {
+    const rest = i.id.slice(ref2.key.length + 1);
+    const dot = rest.indexOf(".");
+    return dot > 0 && suffixes.has(rest.slice(dot + 1));
+  });
+  return pick3(byId);
+}
+
+// packages/canvas/dist/textMetrics.js
+function defaultFont(it) {
+  if (it.type === "text")
+    return it.role === "title" || it.role === "heading" ? 22 : it.role === "annotation" ? 12.5 : 15;
+  if (it.type === "sticky" && it.role === "actor")
+    return 12.5;
+  if (it.type === "card" && it.role === "card")
+    return 13.5;
+  return 13;
+}
+var fontOf = (it) => it.fontSize ?? defaultFont(it);
+function textBoxOf(it) {
+  const font = fontOf(it);
+  const lh = (k2) => Math.round(font * k2 * 10) / 10;
+  switch (it.type) {
+    case "sticky":
+      return { font, lineHeight: lh(1.3), weight: 500, padTop: 8, padRight: 10, padBottom: 14, padLeft: 10, center: it.role === "actor" };
+    case "card":
+      if (it.role === "card")
+        return { font, lineHeight: lh(1.3), weight: 500, padTop: 10, padRight: 12, padBottom: 10, padLeft: 12 };
+      return { font, lineHeight: lh(1.3), weight: 500, padTop: 8, padRight: 9, padBottom: 14, padLeft: 11 };
+    case "text":
+      if (it.role === "annotation")
+        return { font, lineHeight: lh(1.5), weight: 400, padTop: 6, padRight: 8, padBottom: 6, padLeft: 10 };
+      return { font, lineHeight: lh(1.5), weight: it.role === "title" || it.role === "heading" ? 600 : 400, padTop: 4, padRight: 6, padBottom: 4, padLeft: 6 };
+    case "frame":
+    case "lane":
+      return { font: 13.5, lineHeight: 18, weight: 600, padTop: 8, padRight: 10, padBottom: 0, padLeft: 10, nowrap: true };
+    case "wireframe":
+      if (it.role === "heading")
+        return { font: 17, lineHeight: 22, weight: 600, padTop: 2, padRight: 4, padBottom: 2, padLeft: 4 };
+      if (it.role === "button")
+        return { font: 13, lineHeight: 17, weight: 500, padTop: 0, padRight: 6, padBottom: 0, padLeft: 6, center: true };
+      return { font: 13, lineHeight: 19.5, weight: 400, padTop: 2, padRight: 8, padBottom: 2, padLeft: 8 };
+    default:
+      return { font, lineHeight: lh(1.4), weight: 400, padTop: 4, padRight: 6, padBottom: 4, padLeft: 6 };
+  }
+}
+var WIDE = /[ᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꀀ-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]|[\u{1f300}-\u{1faff}]/u;
+function charEm(ch) {
+  if (WIDE.test(ch))
+    return 1;
+  if (ch === " ")
+    return 0.26;
+  if (/[iljtfrI.,:;'|!()[\]{}`]/.test(ch))
+    return 0.3;
+  if (/[mwMW@%]/.test(ch))
+    return 0.85;
+  if (/[A-Z]/.test(ch))
+    return 0.64;
+  if (/[0-9]/.test(ch))
+    return 0.56;
+  return 0.53;
+}
+function measure(text3, font, weight = 400) {
+  let em = 0;
+  for (const ch of text3)
+    em += charEm(ch);
+  return em * font * (weight >= 600 ? 1.05 : weight >= 500 ? 1.02 : 1);
+}
+function wrap(text3, width, font, weight = 400) {
+  const out = [];
+  const w2 = Math.max(width, font);
+  for (const para of text3.replace(/\r\n/g, "\n").split("\n")) {
+    const tokens = para.match(/[ \t]+|[^\sᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꀀ-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]+|./gu) ?? [""];
+    let line = "";
+    for (const tok of tokens) {
+      const next = line + tok;
+      if (measure(next.trimEnd(), font, weight) <= w2 || line === "") {
+        if (measure(tok, font, weight) > w2 && line === "") {
+          for (const ch of tok) {
+            if (measure(line + ch, font, weight) > w2 && line)
+              out.push(line), line = "";
+            line += ch;
+          }
+          continue;
+        }
+        line = next;
+        continue;
+      }
+      out.push(line.trimEnd());
+      line = /^\s+$/.test(tok) ? "" : tok;
+      if (measure(line, font, weight) > w2) {
+        const long = line;
+        line = "";
+        for (const ch of long) {
+          if (measure(line + ch, font, weight) > w2 && line)
+            out.push(line), line = "";
+          line += ch;
+        }
+      }
+    }
+    out.push(line.trimEnd());
+  }
+  return out;
+}
+function fitText(it) {
+  const box = textBoxOf(it);
+  const innerW = Math.max(1, it.w - box.padLeft - box.padRight);
+  const text3 = it.text ?? "";
+  const lines2 = box.nowrap ? [text3.split("\n")[0] ?? ""] : wrap(shownText(text3), innerW, box.font, box.weight);
+  const innerH = Math.max(0, it.h - box.padTop - box.padBottom);
+  const glyph = (box.lineHeight - box.font) / 2 + 0.6 * box.font;
+  const fits = innerH + 0.5 < glyph ? 0 : Math.floor((innerH + 0.5 - glyph) / box.lineHeight) + 1;
+  const needH = Math.ceil(lines2.length * box.lineHeight + box.padTop + box.padBottom);
+  const clipped = text3.trim() !== "" && (box.nowrap ? measure(lines2[0], box.font, box.weight) > innerW + 1 : lines2.length > fits);
+  return { box, lines: lines2, fits, clipped, needH, innerW };
+}
+function sizeToText(it, text3, o) {
+  const box = textBoxOf(it);
+  const padX = box.padLeft + box.padRight;
+  const longest = Math.max(0, ...shownText(text3).replace(/\r\n/g, "\n").split("\n").map((l) => measure(l, box.font, box.weight)));
+  const w2 = Math.ceil(Math.min(o.maxW, Math.max(o.minW, longest + padX + 6)));
+  const { needH } = fitText({ ...it, w: w2, h: 0, text: text3 });
+  return { w: w2, h: Math.max(o.minH ?? 0, needH + 4) };
+}
+function wrapCjk(text3, width, font, weight = 400) {
+  const lines2 = wrap(text3, width, font, weight);
+  for (let i = 1; i < lines2.length; i++) {
+    while (/^[，。、；：！？）」』》】…]/.test(lines2[i]) && [...lines2[i - 1]].length > 1) {
+      const before = [...lines2[i - 1]];
+      const last = before.pop();
+      const [kept, ...over] = wrap(last + lines2[i], width, font, weight);
+      lines2[i - 1] = before.join("").trimEnd();
+      lines2[i] = kept;
+      if (over.length)
+        lines2.splice(i + 1, 0, over.join(""));
+    }
+  }
+  return lines2;
+}
+
+// packages/canvas/dist/edgeLabel.js
+var EDGE_LABEL = {
+  /** label text on a wire */
+  font: 11,
+  /** a domain-story verb (it carries the sentence, so a little larger — still under the 12.5 px pictogram names) */
+  dsFont: 12,
+  lineHeight: 14,
+  padX: 4,
+  padY: 1,
+  /** widest a label gets before it wraps */
+  maxW: 168,
+  /** at most this many lines; the rest is cut with … */
+  maxLines: 2,
+  /** air kept between a label and any card */
+  gap: 3,
+  /** the dot shown when the label fits nowhere */
+  dot: 10
+};
+function labelControl(data) {
+  const l = data?.label;
+  if (!l || typeof l !== "object" || Array.isArray(l))
+    return {};
+  const o = l;
+  const out = {};
+  if (typeof o.at === "number" && Number.isFinite(o.at))
+    out.at = Math.min(1, Math.max(0, o.at));
+  if (typeof o.short === "string" && o.short.trim())
+    out.short = o.short.trim();
+  return out;
+}
+function isLabelObstacle(it) {
+  if (it.type === "arrow" || it.type === "comment" || it.type === "frame" || it.type === "lane")
+    return false;
+  if (it.type === "wireframe" && it.role === "screen")
+    return false;
+  if (it.type === "ui" && it.data?.ui?.container)
+    return false;
+  if (DECOR.has(it.role ?? "") || it.w <= 8 || it.h <= 8)
+    return false;
+  return true;
+}
+var DECOR = /* @__PURE__ */ new Set(["pivotal", "release-cut", "phase", "legend-title", "scope"]);
+function cutLine(s, maxW, font) {
+  const t = s.replace(/\s+/g, " ").trim();
+  if (measure(t, font) <= maxW)
+    return t;
+  let out = "";
+  for (const ch of t) {
+    if (measure(out + ch + "\u2026", font) > maxW)
+      break;
+    out += ch;
+  }
+  return out.trimEnd() + "\u2026";
+}
+function labelLines(text3, width, font = EDGE_LABEL.font, maxLines = EDGE_LABEL.maxLines) {
+  const t = text3.replace(/\s+/g, " ").trim();
+  if (!t)
+    return { lines: [], cut: false };
+  if (measure(t, font) <= width)
+    return { lines: [t], cut: false };
+  const all = wrap(t, width, font);
+  if (all.length <= maxLines)
+    return { lines: all, cut: false };
+  const kept = all.slice(0, maxLines - 1);
+  const restStart = kept.reduce((n4, l) => t.indexOf(l, n4) + l.length, 0);
+  return { lines: [...kept, cutLine(t.slice(restStart), width, font)], cut: true };
+}
+function labelSize(lines2, font = EDGE_LABEL.font) {
+  const w2 = Math.max(0, ...lines2.map((l) => measure(l, font))) + EDGE_LABEL.padX * 2;
+  const lh = font === EDGE_LABEL.font ? EDGE_LABEL.lineHeight : Math.round(font * 1.25);
+  return { w: Math.ceil(w2), h: lines2.length * lh + EDGE_LABEL.padY * 2 };
+}
+var hit = (r2, b2, gap) => r2.x < b2.x + b2.w + gap && r2.x + r2.w + gap > b2.x && r2.y < b2.y + b2.h + gap && r2.y + r2.h + gap > b2.y;
+function labelHits(x2, y2, w2, h, boxes, gap = EDGE_LABEL.gap) {
+  const r2 = { x: x2 - w2 / 2, y: y2 - h / 2, w: w2, h };
+  return boxes.filter((b2) => hit(r2, b2, gap));
+}
+function pointAlong(path16, t) {
+  const lens = path16.slice(1).map((p, i) => Math.hypot(p.x - path16[i].x, p.y - path16[i].y));
+  const total = lens.reduce((a, b2) => a + b2, 0);
+  let d = total * t;
+  for (let i = 0; i < lens.length; i++) {
+    if (d <= lens[i] || i === lens.length - 1) {
+      const k2 = lens[i] ? Math.min(1, d / lens[i]) : 0;
+      return { x: path16[i].x + (path16[i + 1].x - path16[i].x) * k2, y: path16[i].y + (path16[i + 1].y - path16[i].y) * k2 };
+    }
+    d -= lens[i];
+  }
+  return path16[0];
+}
+var FRACTIONS = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9];
+function spots(path16, at3) {
+  const out = [];
+  const segs = path16.slice(1).map((b2, i) => ({ a: path16[i], b: b2, i })).filter((s) => Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) > 1);
+  const dirOf = (s) => {
+    const l = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) || 1;
+    return { x: (s.b.x - s.a.x) / l, y: (s.b.y - s.a.y) / l };
+  };
+  if (at3 !== void 0 && segs.length) {
+    const p = pointAlong(path16, at3);
+    const seg = segs.find((s) => Math.abs((s.b.x - s.a.x) * (p.y - s.a.y) - (s.b.y - s.a.y) * (p.x - s.a.x)) < 1 && p.x >= Math.min(s.a.x, s.b.x) - 1 && p.x <= Math.max(s.a.x, s.b.x) + 1 && p.y >= Math.min(s.a.y, s.b.y) - 1 && p.y <= Math.max(s.a.y, s.b.y) + 1) ?? segs[0];
+    out.push({ p, dir: dirOf(seg) });
+  }
+  const horizontal = (s) => Math.abs(s.b.y - s.a.y) < 1;
+  const ordered = [...segs.filter(horizontal), ...segs.filter((s) => !horizontal(s))];
+  for (const s of ordered)
+    for (const t of FRACTIONS)
+      out.push({ p: { x: s.a.x + (s.b.x - s.a.x) * t, y: s.a.y + (s.b.y - s.a.y) * t }, dir: dirOf(s) });
+  return out;
+}
+function placeEdgeLabel(text3, path16, boxes, o = {}) {
+  const full = text3.replace(/\s+/g, " ").trim();
+  if (!full || path16.length < 2)
+    return void 0;
+  const font = o.font ?? EDGE_LABEL.font;
+  const xs = path16.map((p) => p.x);
+  const ys = path16.map((p) => p.y);
+  const m2 = EDGE_LABEL.maxW;
+  const near = boxes.filter((b2) => b2.x < Math.max(...xs) + m2 && b2.x + b2.w > Math.min(...xs) - m2 && b2.y < Math.max(...ys) + m2 && b2.y + b2.h > Math.min(...ys) - m2);
+  const variants = [];
+  const seen = /* @__PURE__ */ new Set();
+  const push = (mode, lines2) => {
+    const k2 = lines2.join("\n");
+    if (!lines2.length || seen.has(k2))
+      return;
+    seen.add(k2);
+    variants.push({ mode, lines: lines2 });
+  };
+  const whole = labelLines(full, EDGE_LABEL.maxW, font);
+  push(whole.cut ? "cut" : "full", whole.lines);
+  if (o.short) {
+    const s = labelLines(o.short, EDGE_LABEL.maxW, font);
+    push(s.cut ? "cut" : "short", s.lines);
+  }
+  for (const w2 of [120, 88, 60]) {
+    const src = o.short ?? full;
+    const l = labelLines(src, w2, font);
+    push(l.cut ? "cut" : o.short ? "short" : "full", l.lines);
+    push("cut", [cutLine(src, w2, font)]);
+  }
+  const tries = spots(path16, o.at);
+  for (const v2 of variants) {
+    const { w: w2, h } = labelSize(v2.lines, font);
+    for (const p of o.prefer ?? [])
+      if (!labelHits(p.x, p.y, w2, h, near).length)
+        return { mode: v2.mode, x: p.x, y: p.y, w: w2, h, lines: v2.lines, text: full, font };
+    for (const s of tries)
+      if (!labelHits(s.p.x, s.p.y, w2, h, near).length)
+        return { mode: v2.mode, x: s.p.x, y: s.p.y, w: w2, h, lines: v2.lines, text: full, font };
+    for (const s of tries) {
+      let nx = -s.dir.y;
+      let ny = s.dir.x;
+      if (ny > 0 || ny === 0 && nx > 0)
+        nx = -nx, ny = -ny;
+      const d = Math.abs(nx) * (w2 / 2) + Math.abs(ny) * (h / 2) + 2;
+      for (const k2 of [1, -1]) {
+        const x2 = s.p.x + nx * d * k2;
+        const y2 = s.p.y + ny * d * k2;
+        if (!labelHits(x2, y2, w2, h, near).length)
+          return { mode: v2.mode, x: x2, y: y2, w: w2, h, lines: v2.lines, text: full, font };
+      }
+    }
+  }
+  const D2 = EDGE_LABEL.dot;
+  const dotAt = tries.find((s) => !labelHits(s.p.x, s.p.y, D2, D2, near, 1).length)?.p ?? pointAlong(path16, 0.5);
+  return { mode: "dot", x: dotAt.x, y: dotAt.y, w: D2, h: D2, lines: [], text: full, font };
+}
+
+// packages/canvas/dist/diagrams/structure.js
+var STRUCTURE_KINDS = ["person", "agent", "program", "store", "resource", "outside"];
+var STRUCTURE_LINK_KINDS = ["control", "data", "event"];
+var STRUCTURE_LABELS = {
+  person: "Person",
+  agent: "AI agent",
+  program: "Program",
+  store: "Record",
+  resource: "Shared resource",
+  outside: "Outside",
+  control: "Asks or approves",
+  data: "Hands over",
+  event: "Tells",
+  limit: "Limit",
+  as_of: "As of"
+};
+var STRUCTURE_SPLIT_NODES = 15;
+var STRUCTURE_MAX_NODES = 40;
+var STRUCTURE_FACTS_OLD_DAYS = 30;
+var WIDE2 = { title: 80, name: 40, does: 80, limit: 60, fact: 24, label: 40, word: 24 };
+var DAY = 864e5;
+var dayOf = (iso) => Date.parse(`${iso}T00:00:00Z`);
+var realDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(dayOf(s)) && new Date(dayOf(s)).toISOString().slice(0, 10) === s;
+var date5 = () => external_exports.preprocess((v2) => v2 instanceof Date && Number.isFinite(v2.getTime()) ? v2.toISOString().slice(0, 10) : v2, external_exports.string().refine(realDate, "write the date as YYYY-MM-DD"));
+var id = () => external_exports.string().regex(/^[a-z0-9][a-z0-9-]{0,59}$/, "an id is lower-case letters, digits and dashes");
+var factSchema = external_exports.object({
+  label: external_exports.string().min(1),
+  value: external_exports.union([external_exports.string().min(1), external_exports.number()]),
+  as_of: date5().optional()
+});
+var nodeSchema = external_exports.object({
+  id: id(),
+  name: external_exports.string().min(1),
+  kind: external_exports.enum(STRUCTURE_KINDS),
+  /** what it is responsible for, one sentence */
+  does: external_exports.string().min(1),
+  /** a shared resource's limit: "2 at once" */
+  limit: external_exports.string().min(1).optional(),
+  facts: external_exports.array(factSchema).min(1).max(4).optional(),
+  as_of: date5().optional(),
+  /** the key of another diagram on the same board */
+  opens: external_exports.string().min(1).optional()
+});
+var linkSchema = external_exports.object({
+  from: external_exports.string().min(1),
+  to: external_exports.string().min(1),
+  kind: external_exports.enum(STRUCTURE_LINK_KINDS),
+  label: external_exports.string().optional(),
+  /** the other direction, with its own label and kind (default: the link's) */
+  back: external_exports.object({ label: external_exports.string().optional(), kind: external_exports.enum(STRUCTURE_LINK_KINDS).optional() }).optional()
+});
+var labelKeys = Object.keys(STRUCTURE_LABELS);
+var structureSchema = external_exports.object({
+  /** the day the facts are from, unless a node or a fact says another */
+  as_of: date5().optional(),
+  labels: external_exports.strictObject(Object.fromEntries(labelKeys.map((k2) => [k2, external_exports.string().min(1).optional()]))).optional(),
+  nodes: external_exports.array(nodeSchema).default([]).superRefine((v2, ctx) => {
+    if (v2.length > STRUCTURE_MAX_NODES)
+      ctx.addIssue({ code: "custom", message: `${v2.length} nodes \u2014 a structure holds ${STRUCTURE_MAX_NODES} at most. Split it: one diagram for the whole, one per part, joined with opens` });
+  }),
+  groups: external_exports.array(external_exports.object({ id: id(), name: external_exports.string().min(1), members: external_exports.array(external_exports.string().min(1)).min(1) })).optional(),
+  links: external_exports.array(linkSchema).optional(),
+  annotations: annotationsSchema.optional()
+});
+function membership(c, report) {
+  const nodeIds = new Set(c.nodes.map((n4) => n4.id));
+  const groups = (c.groups ?? []).filter((g2, i, all) => !nodeIds.has(g2.id) && all.findIndex((o) => o.id === g2.id) === i);
+  const groupIds = new Set(groups.map((g2) => g2.id));
+  const parent = /* @__PURE__ */ new Map();
+  const inside3 = (id2, of) => {
+    for (let p = id2; p; p = parent.get(p))
+      if (p === of)
+        return true;
+    return false;
+  };
+  for (const g2 of groups)
+    for (const m2 of new Set(g2.members)) {
+      if (!nodeIds.has(m2) && !groupIds.has(m2))
+        report?.missing(g2.id, m2);
+      else if (groupIds.has(m2) && inside3(g2.id, m2))
+        report?.cycle(m2, g2.id);
+      else if (parent.has(m2))
+        report?.twice(m2, parent.get(m2), g2.id);
+      else
+        parent.set(m2, g2.id);
+    }
+  return { nodeIds, groups, parent };
+}
+function normalizeStructure(content) {
+  const c = structureSchema.parse(content);
+  const { nodeIds, groups, parent } = membership(c);
+  const depth = (id2) => parent.has(id2) ? 1 + depth(parent.get(id2)) : 0;
+  const drawnIn = (id2) => {
+    let p = parent.get(id2);
+    while (p && depth(p) > 1)
+      p = parent.get(p);
+    return p;
+  };
+  const nodes = c.nodes.filter((n4, i, all) => all.findIndex((o) => o.id === n4.id) === i).map((n4) => ({
+    id: n4.id,
+    name: n4.name,
+    kind: n4.kind,
+    does: n4.does,
+    ...n4.limit ? { limit: n4.limit } : {},
+    facts: (n4.facts ?? []).map((f) => {
+      const as_of = f.as_of ?? n4.as_of ?? c.as_of;
+      return { label: f.label, value: String(f.value), ...as_of ? { as_of } : {} };
+    }),
+    ...n4.opens ? { opens: n4.opens } : {}
+  }));
+  const links = [];
+  const used = /* @__PURE__ */ new Map();
+  const add2 = (l) => {
+    const base = `${l.from}>${l.to}:${l.kind}`;
+    const n4 = (used.get(base) ?? 0) + 1;
+    used.set(base, n4);
+    const link = { ...l, id: n4 > 1 ? `${base}#${n4}` : base };
+    links.push(link);
+    return link;
+  };
+  (c.links ?? []).forEach((l, index) => {
+    if (!nodeIds.has(l.from) || !nodeIds.has(l.to) || l.from === l.to)
+      return;
+    const out = add2({ from: l.from, to: l.to, kind: l.kind, label: l.label?.trim() ?? "", index, ...l.back ? { pair: "out" } : {} });
+    if (!l.back)
+      return;
+    const back = add2({ from: l.to, to: l.from, kind: l.back.kind ?? l.kind, label: l.back.label?.trim() ?? "", index, pair: "back" });
+    out.other = back.id;
+    back.other = out.id;
+  });
+  return {
+    nodes,
+    groups: groups.filter((g2) => depth(g2.id) <= 1).map((g2) => ({ id: g2.id, name: g2.name, ...parent.has(g2.id) ? { parent: parent.get(g2.id) } : {}, nodes: nodes.filter((n4) => drawnIn(n4.id) === g2.id).map((n4) => n4.id) })).filter((g2, _i, all) => g2.nodes.length || all.some((o) => o.parent === g2.id && o.nodes.length)),
+    links,
+    words: { ...STRUCTURE_LABELS, ...Object.fromEntries(Object.entries(c.labels ?? {}).filter(([, v2]) => v2)) }
+  };
+}
+var STEP = /^\s*(\d+\s*[.)、](?!\d)|[①-⑳]|step\s*\d+|第\s*[\d一二三四五六七八九十]+\s*步)/iu;
+var localDay = (d = /* @__PURE__ */ new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function checkStructure(content, o = {}) {
+  const c = structureSchema.parse(content);
+  const errors = [];
+  const warnings = [];
+  const hints = [];
+  const error62 = (rule, message, element) => errors.push({ rule, severity: "error", message, ...element ? { element } : {} });
+  const warn = (rule, message, element) => warnings.push({ rule, severity: "warning", message, ...element ? { element } : {} });
+  const hint = (rule, message, element) => hints.push({ rule, severity: "info", message, ...element ? { element } : {} });
+  const today = o.today ?? localDay();
+  const wide = (path16, text3, max) => {
+    const w2 = displayWidth(text3 ?? "");
+    if (w2 > max)
+      warn("text-too-long", `${path16} is ${w2} wide, over ${max}`);
+  };
+  if ("title" in o && !o.title?.trim())
+    error62("no-title", "title: the file has none \u2014 say what this is a structure of");
+  wide("title", o.title, WIDE2.title);
+  for (const [k2, v2] of Object.entries(c.labels ?? {}))
+    wide(`labels.${k2}`, v2, WIDE2.word);
+  if (!c.nodes.length)
+    error62("no-nodes", "a structure needs at least one node: who or what is part of this?");
+  const seen = /* @__PURE__ */ new Set();
+  const taken = /* @__PURE__ */ new Set();
+  for (const { id: id2 } of [...c.nodes, ...c.groups ?? []]) {
+    if (seen.has(id2) && !taken.has(id2)) {
+      taken.add(id2);
+      error62("id-taken", `the id "${id2}" is used twice \u2014 nodes and groups share one set of ids`, id2);
+    }
+    seen.add(id2);
+  }
+  const { nodeIds, groups, parent } = membership(c, {
+    missing: (g2, m2) => error62("unresolved-reference", `group "${g2}": member "${m2}" matches no node or group`, g2),
+    cycle: (a, b2) => error62("group-cycle", `group "${a}" and group "${b2}" contain each other`, a),
+    twice: (id2, a, b2) => error62("group-in-two", `"${id2}" is in two groups ("${a}" and "${b2}") \u2014 a node or group belongs to one`, id2)
+  });
+  const groupIds = new Set((c.groups ?? []).map((g2) => g2.id));
+  for (const g2 of groups) {
+    const up = parent.get(g2.id);
+    if (up && parent.has(up))
+      error62("groups-too-deep", `group "${g2.id}" is nested two levels deep \u2014 one level is the most; open a second diagram with opens`, g2.id);
+  }
+  const linked = /* @__PURE__ */ new Set();
+  const drawn = [];
+  (c.links ?? []).forEach((l, i) => {
+    const n4 = i + 1;
+    const bad = [.../* @__PURE__ */ new Set([l.from, l.to])].filter((e) => !nodeIds.has(e));
+    for (const e of bad)
+      if (groupIds.has(e))
+        error62("link-to-group", `link ${n4}: "${e}" is a group \u2014 link to the node inside it that sends or receives`, e);
+      else
+        error62("unresolved-reference", `link ${n4} (${l.from} \u2192 ${l.to}): "${e}" matches no node, so the line is not drawn`);
+    if (!bad.length && l.from === l.to)
+      error62("link-to-self", `link ${n4}: "${l.from}" links to itself \u2014 say it in the node's does instead`, l.from);
+    else if (!bad.length) {
+      linked.add(l.from).add(l.to);
+      drawn.push({ n: n4, from: l.from, to: l.to, kind: l.kind, back: !!l.back });
+    }
+    if (!l.label?.trim())
+      error62("link-without-label", `link ${n4} (${l.from} \u2192 ${l.to}) has no label \u2014 say what is sent or asked`);
+    if (l.back && !l.back.label?.trim())
+      error62("back-without-label", `link ${n4} (${l.from} \u2192 ${l.to}): back has no label \u2014 say what comes back`);
+    for (const [path16, label2] of [[`links[${i}].label`, l.label], [`links[${i}].back.label`, l.back?.label]]) {
+      if (!label2)
+        continue;
+      if (STEP.test(label2))
+        warn("label-has-step", `link ${n4}: "${label2}" starts with a step number \u2014 a structure has no order. Use a workflow or an EventStorming process for order, a domain story for one case told step by step`);
+      wide(path16, label2, WIDE2.label);
+    }
+  });
+  const nameOf3 = (id2) => c.nodes.find((x2) => x2.id === id2)?.name ?? id2;
+  drawn.forEach((b2, j2) => {
+    const same3 = drawn.slice(0, j2).find((a) => a.from === b2.from && a.to === b2.to && a.kind === b2.kind);
+    if (same3)
+      return warn("link-repeated", `links ${same3.n} and ${b2.n} both go ${b2.from} \u2192 ${b2.to} as ${b2.kind} \u2014 join them into one label`);
+    const turned = drawn.slice(0, j2).find((a) => a.from === b2.to && a.to === b2.from && !a.back && !b2.back);
+    if (turned)
+      warn("pair-as-two-links", `links ${turned.n} and ${b2.n} run both ways between "${nameOf3(turned.from)}" and "${nameOf3(turned.to)}" \u2014 write one link with back`);
+  });
+  if (c.nodes.length > STRUCTURE_SPLIT_NODES)
+    warn("split-suggested", `${c.nodes.length} nodes \u2014 over ${STRUCTURE_SPLIT_NODES} is hard to read. Move one group to its own structure and point a node at it with opens`);
+  if (c.nodes.length === 1)
+    hint("single-node", "only one node \u2014 add who it works with and what they send each other", c.nodes[0].id);
+  c.nodes.forEach((x2, i) => {
+    if (c.nodes.length > 1 && !linked.has(x2.id))
+      error62("node-without-link", `"${x2.name}" has no links \u2014 link it to what it works with, or leave it out`, x2.id);
+    if (x2.limit && x2.kind !== "resource")
+      error62("limit-on-other-kind", `"${x2.name}" has a limit but is a ${x2.kind} \u2014 a limit belongs to a resource; use facts for a number`, x2.id);
+    if (x2.opens && x2.opens === o.key)
+      error62("opens-self", `"${x2.name}" opens the diagram it is in`, x2.id);
+    else if (x2.opens && o.boardKeys && !o.boardKeys.includes(x2.opens))
+      warn("opens-missing", `"${x2.name}" opens "${x2.opens}", which is not on this board \u2014 draw that diagram too`, x2.id);
+    const dates = (x2.facts ?? []).map((f) => f.as_of ?? x2.as_of ?? c.as_of);
+    if (dates.some((d) => !d))
+      error62("facts-without-date", `"${x2.name}" has facts without a date \u2014 add as_of to the fact, the node or the file`, x2.id);
+    const known = [...new Set(dates.filter((d) => !!d))].sort();
+    for (const d of known)
+      if (d > today)
+        warn("date-in-future", `"${x2.name}": as_of ${d} is in the future`, x2.id);
+    const days = known.length ? Math.round((dayOf(today) - dayOf(known[0])) / DAY) : 0;
+    if (days > STRUCTURE_FACTS_OLD_DAYS)
+      hint("facts-old", `"${x2.name}": facts are from ${known[0]}, ${days} days ago \u2014 check they still hold`, x2.id);
+    const w2 = displayWidth(x2.does);
+    if (w2 > WIDE2.does)
+      warn("does-too-long", `"${x2.name}": does is ${w2} wide, over ${WIDE2.does} \u2014 keep it to one sentence; put order in a workflow and one case in a domain story`, x2.id);
+    wide(`nodes[${i}].name`, x2.name, WIDE2.name);
+    wide(`nodes[${i}].limit`, x2.limit, WIDE2.limit);
+    x2.facts?.forEach((f, j2) => {
+      wide(`nodes[${i}].facts[${j2}].label`, f.label, WIDE2.fact);
+      wide(`nodes[${i}].facts[${j2}].value`, String(f.value), WIDE2.fact);
+    });
+  });
+  c.groups?.forEach((g2, i) => wide(`groups[${i}].name`, g2.name, WIDE2.name));
+  return [...errors, ...warnings, ...hints];
+}
+
+// packages/canvas/dist/structureCard.js
+var STRUCTURE_COLORS = {
+  person: { light: ["#9fe39a", "#e7f6e4", "#6b976b"], dark: ["#66b664", "#293b32", "#508952"] },
+  agent: { light: ["#d4b4ff", "#f2ebfa", "#8c79aa"], dark: ["#a07bd9", "#333047", "#7860a4"] },
+  program: { light: ["#ffe14a", "#fcf5d3", "#9d8d38"], dark: ["#d6ba22", "#3d3c26", "#9e8c24"] },
+  store: { light: ["#7dbdff", "#dfedfa", "#567faa"], dark: ["#4f8fd8", "#243447", "#3f6ea3"] },
+  resource: { light: ["#ffb648", "#fcecd2", "#a67b38"], dark: ["#d9922e", "#3d3528", "#a0702c"] },
+  outside: { light: ["#ffb0cf", "#fcebf0", "#a6778c"], dark: ["#d67aa2", "#3d303d", "#9e5f7d"] }
+};
+var STRUCTURE_ICONS = {
+  person: "M12 3.8a3.7 3.7 0 1 0 0 7.4a3.7 3.7 0 1 0 0-7.4zM4.5 20.2c0-3.9 3.2-6.4 7.5-6.4s7.5 2.5 7.5 6.4",
+  agent: "M6 8.5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 8.5V4.2M10 4.2h4M9 12.8v2.4M15 12.8v2.4",
+  program: "M3.5 5h17v14h-17zM7.3 9.2l3 2.8-3 2.8M12.8 15h4",
+  store: "M5 6.5c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3zM5 6.5v11c0 1.7 3.1 3 7 3s7-1.3 7-3v-11M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3",
+  resource: "M3 7h18v10H3zM9 7v10M15 7v10M6 10.6v2.8",
+  outside: "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM3.5 12h17M12 3.5c2.5 2.3 3.7 5.2 3.7 8.5s-1.2 6.2-3.7 8.5c-2.5-2.3-3.7-5.2-3.7-8.5s1.2-6.2 3.7-8.5z",
+  opens: "M10.5 4.5a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM15 15l5 5M10.5 8v5M8 10.5h5",
+  limit: "M4 17a8 8 0 0 1 16 0M12 17l4-5M4 20h16"
+};
+var STRUCTURE_LINES = {
+  control: { width: 2.25 },
+  data: { width: 1.75, dash: "9 5" },
+  event: { width: 2.75, dash: "0.1 6", round: true }
+};
+var PAD = 12;
+var GROUP_PAD = 20;
+var GROUP_TOP = 44;
+var GROUP_TITLE = { x: 12, baseline: 20, font: 13, weight: 600 };
+var groupTitleBox = (g2) => ({ x: g2.x + GROUP_TITLE.x, y: g2.y + 7, w: Math.ceil(measure(g2.text ?? "", GROUP_TITLE.font, GROUP_TITLE.weight)), h: 18 });
+var NOT_HERE = "Not on this board";
+var cut = (lines2, n4, w2, font, weight) => {
+  if (lines2.length <= n4)
+    return lines2;
+  let last = lines2[n4 - 1];
+  while (last && measure(`${last}\u2026`, font, weight) > w2)
+    last = [...last].slice(0, -1).join("");
+  return [...lines2.slice(0, n4 - 1), `${last}\u2026`];
+};
+function layoutCard(node4, w2, words = {}, opensTitle, h) {
+  const inner = w2 - 2 * PAD;
+  const say = (k2) => words[k2] ?? STRUCTURE_LABELS[k2];
+  const texts = [];
+  const block = (lines2, x2, y3, lh, font, weight, tone2) => {
+    lines2.forEach((text3, i) => texts.push({ x: x2, y: y3 + i * lh + (lh + font * 0.72) / 2, text: text3, font, weight, tone: tone2 }));
+    return y3 + lines2.length * lh;
+  };
+  const headX = PAD + 28 + 10;
+  const name = wrapCjk(node4.name, w2 - PAD - headX, 15, 600);
+  let y2 = block(name, headX, PAD - 3, 20, 15, 600, "ink");
+  y2 = block(wrapCjk(say(node4.kind), w2 - PAD - headX, 11.5), headX, y2, 15, 11.5, 400, "ink2");
+  y2 = Math.max(y2, PAD + 28) + 8;
+  const does = wrapCjk(node4.does, inner, 13);
+  y2 = block(does, PAD, y2, 18, 13, 400, "ink");
+  const out = { h: 0, texts, nameLines: name.length, doesLines: does.length };
+  if (node4.limit) {
+    y2 += 8;
+    out.limitIcon = { x: PAD, y: y2 + 1 };
+    y2 = block(wrapCjk(`${say("limit")}: ${node4.limit}`, inner - 20, 12.5, 600), PAD + 20, y2, 17, 12.5, 600, "ink");
+  }
+  if (node4.facts.length) {
+    y2 += 8;
+    out.rule = y2;
+    y2 += 6;
+    const days = node4.facts.map((f) => f.as_of).filter((d) => !!d);
+    const day = days.find((d) => days.filter((o) => o === d).length === Math.max(...days.map((v2) => days.filter((o) => o === v2).length)));
+    for (const f of node4.facts) {
+      const label2 = f.as_of && f.as_of !== day ? `${f.label} (${f.as_of})` : f.label;
+      const value = f.value;
+      if (measure(label2, 12.5) + 10 + measure(value, 12.5, 600) <= inner) {
+        texts.push({ x: w2 - PAD, y: y2 + 13.5, text: value, font: 12.5, weight: 600, tone: "ink", end: true });
+        y2 = block([label2], PAD, y2, 18, 12.5, 400, "ink2");
+      } else {
+        y2 = block(wrapCjk(label2, inner, 12.5), PAD, y2, 18, 12.5, 400, "ink2");
+        for (const line of wrapCjk(value, inner, 12.5, 600)) {
+          texts.push({ x: w2 - PAD, y: y2 + 13.5, text: line, font: 12.5, weight: 600, tone: "ink", end: true });
+          y2 += 18;
+        }
+      }
+    }
+    if (day)
+      y2 = block([`${say("as_of")} ${day}`], PAD, y2, 16, 11.5, 400, "ink2");
+  }
+  y2 += PAD;
+  if (node4.opens) {
+    const missing = opensTitle === void 0;
+    const room = h === void 0 ? Infinity : Math.max(32, h - y2);
+    let lines2 = wrapCjk(opensTitle ?? node4.opens, inner - 22, 12.5, 600);
+    let note = missing;
+    if (missing && 15 + lines2.length * 17 + 16 > room)
+      note = false, lines2 = wrapCjk(`${NOT_HERE}: ${node4.opens}`, inner - 22, 12.5, 600);
+    lines2 = cut(lines2, Math.max(1, Math.floor((room - 14) / 17)), inner - 22, 12.5, 600);
+    const text3 = lines2.length * 17 + (note ? 16 : 0);
+    const row = room === Infinity ? 15 + text3 : room;
+    const top = y2 + (row - text3) / 2;
+    out.opens = { y: y2, h: row, icon: { x: PAD, y: top + 0.5 }, missing };
+    const end = block(lines2, PAD + 22, top, 17, 12.5, 600, missing ? "ink2" : "marker");
+    if (note)
+      block([NOT_HERE], PAD + 22, end, 16, 11.5, 400, "ink2");
+    y2 += row;
+  }
+  out.h = Math.ceil(y2);
+  return out;
+}
+function cardWidth(nodes, words = {}) {
+  return nodes.some((n4) => {
+    const l = layoutCard(n4, 240, words);
+    return l.nameLines > 2 || l.doesLines > 4;
+  }) ? 280 : 240;
+}
+var LEGEND_ROW = 28;
+function layoutLegend(kinds, links, words, w2) {
+  const entries = [];
+  let [x2, y2, wide] = [0, 0, 0];
+  for (const [what, kind] of [...kinds.map((k2) => ["node", k2]), ...links.map((k2) => ["link", k2])]) {
+    const text3 = words[kind] ?? STRUCTURE_LABELS[kind];
+    const long = (what === "node" ? 28 : 56) + Math.ceil(measure(text3, 12.5));
+    if (x2 && x2 + long > w2)
+      x2 = 0, y2 += LEGEND_ROW;
+    entries.push({ what, kind, text: text3, x: x2, y: y2 });
+    wide = Math.max(wide, x2 + long);
+    x2 += long + 22;
+  }
+  return { entries, w: wide, h: y2 + 20 };
+}
+function opensFrame(b2, node4) {
+  return node4.opens ? b2.items[diagramFrameId(node4.opens)] : void 0;
+}
+var titleOf = (frame, key) => frame ? shownText(frame.text ?? "").split("\n")[0].trim() || key : void 0;
+function diagramTitles(b2) {
+  const out = {};
+  for (const it of Object.values(b2.items)) {
+    const key = it.type === "frame" ? it.data?.diagram?.key : void 0;
+    if (key && it.id === diagramFrameId(key))
+      out[key] = titleOf(it, key);
+  }
+  return out;
+}
+var nodeOf = (it, s) => it.text?.trim() ? { ...s.node, name: it.text } : s.node;
+function cardOf(it, s, opensTitle) {
+  return layoutCard(nodeOf(it, s), it.w, s.words, opensTitle, it.h);
+}
+function trimmed(pts, kind) {
+  const by = kind === "control" ? 8 : 1;
+  const [p, q2] = pts.slice(-2);
+  const long = Math.hypot(q2.x - p.x, q2.y - p.y);
+  if (long <= by)
+    return pts;
+  return [...pts.slice(0, -1), { x: q2.x - (q2.x - p.x) / long * by, y: q2.y - (q2.y - p.y) / long * by }];
+}
+var STRUCTURE_HEADS = { control: "M-11 -5.5L0 0L-11 5.5z", open: "M-9 -5L-0.5 0L-9 5" };
+
+// packages/canvas/dist/structureRoute.js
+var ROUTE_GRID = 16;
+var STRUCTURE_LABEL = { font: 12, weight: 500, lineHeight: 15, padX: 4, padY: 1, maxW: 168 };
+var STRUCTURE_GAP = 6;
+var G = ROUTE_GRID;
+var CORNER = 20;
+var MARGIN = 14;
+var TURN = 5;
+var CROSS = 7;
+var BESIDE = 6;
+var DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+var STRENGTH = { control: 3, data: 2, event: 1 };
+function labelText(text3, maxW = STRUCTURE_LABEL.maxW) {
+  const L2 = STRUCTURE_LABEL;
+  const room = maxW - 2 * L2.padX;
+  let lines2 = [text3.replace(/\s+/g, " ").trim()];
+  if (measure(lines2[0], L2.font, L2.weight) > room)
+    lines2 = wrapCjk(lines2[0], room, L2.font, L2.weight);
+  const w2 = Math.ceil(Math.max(...lines2.map((l) => measure(l, L2.font, L2.weight)))) + 2 * L2.padX;
+  return { lines: lines2, w: w2, h: lines2.length * L2.lineHeight + 2 * L2.padY };
+}
+function narrowText(text3) {
+  const full = labelText(text3);
+  if (full.lines.length > 1 || full.w < 80)
+    return void 0;
+  for (let w2 = Math.ceil(full.w / 2); w2 < full.w - 12; w2 += 8) {
+    const t = labelText(text3, w2 + 2 * STRUCTURE_LABEL.padX);
+    if (t.lines.length === 2)
+      return t.w < full.w - 16 ? t : void 0;
+  }
+  return void 0;
+}
+var Heap = class {
+  keys = [];
+  vals = [];
+  get size() {
+    return this.vals.length;
+  }
+  clear() {
+    this.keys.length = this.vals.length = 0;
+  }
+  push(k2, v2) {
+    const { keys, vals } = this;
+    let i = vals.length;
+    keys.push(k2);
+    vals.push(v2);
+    while (i > 0) {
+      const p = i - 1 >> 1;
+      if (keys[p] <= k2)
+        break;
+      keys[i] = keys[p];
+      vals[i] = vals[p];
+      i = p;
+    }
+    keys[i] = k2;
+    vals[i] = v2;
+  }
+  pop() {
+    const { keys, vals } = this;
+    const top = vals[0];
+    const k2 = keys.pop();
+    const v2 = vals.pop();
+    const n4 = vals.length;
+    if (n4) {
+      let i = 0;
+      for (; ; ) {
+        let c = 2 * i + 1;
+        if (c >= n4)
+          break;
+        if (c + 1 < n4 && keys[c + 1] < keys[c])
+          c++;
+        if (keys[c] >= k2)
+          break;
+        keys[i] = keys[c];
+        vals[i] = vals[c];
+        i = c;
+      }
+      keys[i] = k2;
+      vals[i] = v2;
+    }
+    return top;
+  }
+};
+var across = (dir) => dir & 1 ? 1 : 0;
+function phase(values) {
+  const count2 = /* @__PURE__ */ new Map();
+  for (const v2 of values) {
+    const m2 = (v2 % G + G) % G;
+    count2.set(m2, (count2.get(m2) ?? 0) + 1);
+  }
+  let best = 0;
+  let most = 0;
+  for (const v2 of values) {
+    const m2 = (v2 % G + G) % G;
+    if (count2.get(m2) > most)
+      most = count2.get(m2), best = m2;
+  }
+  return best;
+}
+var Router = class {
+  input;
+  W;
+  H;
+  x0;
+  y0;
+  /** cards that keep a point closed: 0 none, else 1 + the card's index, -1 for more than one or something else */
+  closed;
+  /** steps closed: right from a point, down from a point */
+  noRight;
+  noDown;
+  /** price of a point inside a group the line has nothing to do with: a bit per group */
+  inGroup;
+  use;
+  labels;
+  past;
+  dist;
+  from;
+  seen;
+  stamp = 0;
+  heap = new Heap();
+  hard;
+  /** what is drawn now, for the checks the grid is too coarse for */
+  drawn = /* @__PURE__ */ new Set();
+  constructor(input2) {
+    this.input = input2;
+    const { nodes, groups } = input2;
+    const all = [...nodes, ...groups];
+    const px = phase(nodes.map((n4) => n4.x));
+    const py = phase(nodes.map((n4) => n4.y));
+    const down = (v2, p) => Math.floor((v2 - p) / G) * G + p;
+    this.x0 = down(Math.min(...all.map((b2) => b2.x)), px) - MARGIN * G;
+    this.y0 = down(Math.min(...all.map((b2) => b2.y)), py) - MARGIN * G;
+    this.W = Math.ceil((Math.max(...all.map((b2) => b2.x + b2.w)) - this.x0) / G) + MARGIN + 1;
+    this.H = Math.ceil((Math.max(...all.map((b2) => b2.y + b2.h)) - this.y0) / G) + MARGIN + 1;
+    const N2 = this.W * this.H;
+    this.closed = new Int16Array(N2);
+    this.noRight = new Uint8Array(N2);
+    this.noDown = new Uint8Array(N2);
+    this.inGroup = new Int32Array(N2);
+    this.use = [new Uint8Array(N2), new Uint8Array(N2)];
+    this.labels = new Uint8Array(N2);
+    this.past = [new Float32Array(N2), new Float32Array(N2)];
+    this.dist = new Float64Array(N2 * 4);
+    this.from = new Int32Array(N2 * 4);
+    this.seen = new Int32Array(N2 * 4);
+    this.hard = [...nodes, ...input2.blocks ?? []];
+    nodes.forEach((b2, i) => this.under(b2, G - 0.01, (p) => this.closed[p] = this.closed[p] ? -1 : i + 1));
+    for (const b2 of input2.blocks ?? [])
+      this.under(b2, G - 0.01, (p) => this.closed[p] = -1);
+    groups.forEach((g2, i) => {
+      this.under(g2, 0, (p) => this.inGroup[p] |= 1 << i % 31);
+      for (const y2 of [g2.y, g2.y + g2.h])
+        this.under({ x: g2.x - G + 0.01, y: y2, w: g2.w + G - 0.02, h: 0 }, 0, (p) => this.noRight[p] = 1, G - 0.01);
+      for (const x2 of [g2.x, g2.x + g2.w])
+        this.under({ x: x2, y: g2.y - G + 0.01, w: 0, h: g2.h + G - 0.02 }, 0, (p) => this.noDown[p] = 1, 0, G - 0.01);
+      if (g2.title)
+        this.steps(g2.title, 3, (p, d) => d ? this.noDown[p] = 1 : this.noRight[p] = 1);
+    });
+    for (const line of input2.fixed ?? [])
+      for (let i = 1; i < line.length; i++) {
+        const [p, q2] = [line[i - 1], line[i]];
+        const n4 = Math.max(1, Math.ceil(Math.hypot(q2.x - p.x, q2.y - p.y) / 6));
+        const flat = Math.abs(q2.y - p.y) < 0.5 ? [0] : Math.abs(q2.x - p.x) < 0.5 ? [1] : [0, 1];
+        const taken = /* @__PURE__ */ new Set();
+        for (let k2 = 0; k2 <= n4; k2++)
+          this.under({ x: p.x + (q2.x - p.x) * k2 / n4, y: p.y + (q2.y - p.y) * k2 / n4, w: 0, h: 0 }, 12, (pt) => taken.add(pt));
+        for (const pt of taken)
+          for (const s of flat)
+            this.use[s][pt] = 9;
+      }
+  }
+  px(p) {
+    return { x: this.x0 + p % this.W * G, y: this.y0 + Math.floor(p / this.W) * G };
+  }
+  /** Every grid point in the box grown by `pad` (more up and down, or sideways, when asked). */
+  under(b2, pad, f, padY = pad, padX = pad) {
+    const cx0 = Math.max(0, Math.ceil((b2.x - padX - this.x0) / G));
+    const cx1 = Math.min(this.W - 1, Math.floor((b2.x + b2.w + padX - this.x0) / G));
+    const cy0 = Math.max(0, Math.ceil((b2.y - padY - this.y0) / G));
+    const cy1 = Math.min(this.H - 1, Math.floor((b2.y + b2.h + padY - this.y0) / G));
+    for (let y2 = cy0; y2 <= cy1; y2++)
+      for (let x2 = cx0; x2 <= cx1; x2++)
+        f(y2 * this.W + x2);
+  }
+  /** Every step that touches the box grown by `pad`: from point p to the right (0) or down (1). */
+  steps(b2, pad, f) {
+    this.under(b2, pad, (p) => f(p, 0), pad, pad + G);
+    this.under(b2, pad, (p) => f(p, 1), pad + G, pad);
+  }
+  /** The ports of a card, by side. A both-way link needs two next to each other: the second one step to the left. */
+  ports(c, index, pair, leaving) {
+    const out = [];
+    const side = (dir) => {
+      const dx = DIRS[dir][0];
+      const long = dx ? c.h : c.w;
+      const start = dx ? c.y - this.y0 : c.x - this.x0;
+      const first = Math.ceil((start + CORNER) / G);
+      const last = Math.floor((start + long - CORNER) / G);
+      const edge = dir === 0 ? c.x + c.w - this.x0 : dir === 1 ? c.y + c.h - this.y0 : dir === 2 ? c.x - this.x0 : c.y - this.y0;
+      const line = dir < 2 ? Math.ceil((edge + G - 0.01) / G) : Math.floor((edge - G + 0.01) / G);
+      if (line < 1 || line >= (dx ? this.W : this.H) - 1)
+        return;
+      const travel = leaving ? dir : (dir + 2) % 4;
+      const [lx, ly] = [DIRS[travel][1], -DIRS[travel][0]];
+      for (let i = first; i <= last; i++) {
+        if (pair && (i + (dx ? ly : lx) < first || i + (dx ? ly : lx) > last))
+          continue;
+        const at3 = dx ? i * this.W + line : line * this.W + i;
+        if (this.closed[at3])
+          continue;
+        const p = this.px(at3);
+        const end = dx ? { x: dir === 0 ? c.x + c.w : c.x, y: p.y } : { x: p.x, y: dir === 1 ? c.y + c.h : c.y };
+        const mid = pair ? (dx ? ly : lx) / 2 : 0;
+        out.push({ at: at3, dir, end, off: Math.abs((i + mid) * G - (start + long / 2)) / G });
+      }
+    };
+    for (let d = 0; d < 4; d++)
+      side(d);
+    return out;
+  }
+  /** The price of taking the slots at p while running in direction d; `turn` takes both. Infinity: closed. */
+  price(p, slot, turn, press) {
+    if (this.closed[p])
+      return Infinity;
+    let c = this.past[slot][p];
+    const same3 = this.use[slot][p] + this.labels[p];
+    if (same3)
+      c += press === Infinity ? Infinity : press * same3;
+    const other = 1 - slot;
+    if (turn) {
+      const o = this.use[other][p] + this.labels[p];
+      if (o)
+        c += press === Infinity ? Infinity : press * o;
+      c += this.past[other][p];
+    } else if (this.use[other][p])
+      c += CROSS;
+    return c;
+  }
+  /** The cheapest path from one card to another; undefined when there is none. `sides` limits the sides it may use. */
+  path(net, press, sides) {
+    const { nodes } = this.input;
+    const [ia, ib] = [nodes.indexOf(net.from), nodes.indexOf(net.to)];
+    const starts = this.ports(net.from, ia, net.pair, true).filter((p) => !sides || p.dir === sides.from);
+    const goals = /* @__PURE__ */ new Map();
+    for (const p of this.ports(net.to, ib, net.pair, false))
+      if (!sides || p.dir === sides.to)
+        goals.set(p.at * 4 + (p.dir + 2) % 4, p);
+    if (!starts.length || !goals.size)
+      return void 0;
+    const { W: W3, H: H3, dist, from, seen, heap } = this;
+    const stamp = ++this.stamp;
+    heap.clear();
+    const mine = this.groupBits(net);
+    const t = net.to;
+    const gx0 = Math.floor((t.x - this.x0) / G) - 1;
+    const gx1 = Math.ceil((t.x + t.w - this.x0) / G) + 1;
+    const gy0 = Math.floor((t.y - this.y0) / G) - 1;
+    const gy1 = Math.ceil((t.y + t.h - this.y0) / G) + 1;
+    const width = net.pair ? 2 : 1;
+    const guess = (p) => {
+      const x2 = p % W3;
+      const y2 = p / W3 | 0;
+      return width * ((x2 < gx0 ? gx0 - x2 : x2 > gx1 ? x2 - gx1 : 0) + (y2 < gy0 ? gy0 - y2 : y2 > gy1 ? y2 - gy1 : 0));
+    };
+    const left = (d) => DIRS[d][1] - DIRS[d][0] * W3;
+    const turnPrice = TURN * (net.pair ? 1.6 : 1);
+    const relax = (s, c, by) => {
+      if (seen[s] === stamp && dist[s] <= c)
+        return;
+      seen[s] = stamp;
+      dist[s] = c;
+      from[s] = by;
+      heap.push(c + guess(s >> 2), s);
+    };
+    for (const p of starts) {
+      let c = p.off * 0.25 + this.price(p.at, 0, true, press);
+      if (net.pair)
+        c += this.price(p.at + left(p.dir), 0, true, press);
+      if (c < Infinity)
+        relax(p.at * 4 + p.dir, c, -1);
+    }
+    let best = Infinity;
+    let end = -1;
+    const done = /* @__PURE__ */ new Set();
+    while (heap.size) {
+      const s = heap.pop();
+      if (done.has(s))
+        continue;
+      done.add(s);
+      const p = s >> 2;
+      const d = s & 3;
+      const c = dist[s];
+      if (c + guess(p) >= best)
+        break;
+      const goal = goals.get(s);
+      if (goal) {
+        const total = c + goal.off * 0.25 + (this.use[1 - across(d)][p] ? press === Infinity ? Infinity : press : 0);
+        if (total < best)
+          best = total, end = s;
+        continue;
+      }
+      const x2 = p % W3;
+      const y2 = p / W3 | 0;
+      for (let nd = 0; nd < 4; nd++) {
+        if (nd === (d + 2) % 4)
+          continue;
+        const [dx, dy] = DIRS[nd];
+        if (x2 + dx < 1 || x2 + dx >= W3 - 1 || y2 + dy < 1 || y2 + dy >= H3 - 1)
+          continue;
+        const q2 = p + dx + dy * W3;
+        if (dx ? this.noRight[Math.min(p, q2)] : this.noDown[Math.min(p, q2)])
+          continue;
+        let step = 1;
+        if (nd !== d) {
+          step += turnPrice + this.price(p, across(nd), true, press) - this.price(p, across(d), false, press);
+          if (from[s] === -1)
+            step += 2;
+        }
+        step += this.price(q2, across(nd), false, press);
+        if (net.pair) {
+          const b2 = left(nd);
+          if (dx ? this.noRight[Math.min(p, q2) + b2] : this.noDown[Math.min(p, q2) + b2])
+            continue;
+          step += 1 + this.price(q2 + b2, across(nd), false, press) + (nd !== d ? this.price(p + b2, across(nd), false, press) + this.price(p + left(d) + b2, across(nd), true, press) : 0);
+        }
+        if (this.inGroup[q2] & ~mine)
+          step += 0.6;
+        if (step < Infinity)
+          relax(q2 * 4 + nd, c + step, s);
+      }
+    }
+    if (end < 0)
+      return void 0;
+    const states = [];
+    for (let s = end; s !== -1; s = from[s])
+      states.push(s);
+    states.reverse();
+    const pts = [starts.find((p) => p.at === states[0] >> 2 && p.dir === (states[0] & 3)).end];
+    for (let i = 1; i < states.length; i++)
+      if ((states[i] & 3) !== (states[i - 1] & 3))
+        pts.push(this.px(states[i - 1] >> 2));
+    pts.push(goals.get(end).end);
+    return { pts, cost: best };
+  }
+  groupBits(net) {
+    let bits = 0;
+    this.input.groups.forEach((g2, i) => {
+      if (g2.members?.includes(net.from.id) || g2.members?.includes(net.to.id))
+        bits |= 1 << i % 31;
+    });
+    return bits;
+  }
+  /** The line one step to the left of `pts`, end to end; undefined when a run is too short to have one. */
+  beside(pts, net) {
+    const dir = (i) => {
+      const [p, q2] = [pts[i], pts[i + 1]];
+      return Math.abs(q2.x - p.x) > Math.abs(q2.y - p.y) ? q2.x > p.x ? 0 : 2 : q2.y > p.y ? 1 : 3;
+    };
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = i ? DIRS[dir(i - 1)] : [0, 0];
+      const b2 = i < pts.length - 1 ? DIRS[dir(i)] : [0, 0];
+      out.push({ x: pts[i].x + (a[1] + b2[1]) * G, y: pts[i].y - (a[0] + b2[0]) * G });
+      if (i && i < pts.length - 1 && dir(i - 1) === dir(i))
+        return void 0;
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [dx, dy] = DIRS[dir(i)];
+      if ((out[i + 1].x - out[i].x) * dx + (out[i + 1].y - out[i].y) * dy < G - 0.01)
+        return void 0;
+    }
+    const [f, t] = [net.from, net.to];
+    const touches = (p, c) => p.x >= c.x - 0.01 && p.x <= c.x + c.w + 0.01 && p.y >= c.y - 0.01 && p.y <= c.y + c.h + 0.01;
+    return touches(out[0], f) && touches(out[out.length - 1], t) ? out : void 0;
+  }
+  /** The slots a line takes: along its runs one way, both ways where it turns and at its two ends. */
+  slotsOf(pts) {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [p, q2] = [pts[i], pts[i + 1]];
+      const flat = Math.abs(p.y - q2.y) < 0.01;
+      const [lo, hi] = flat ? [Math.min(p.x, q2.x), Math.max(p.x, q2.x)] : [Math.min(p.y, q2.y), Math.max(p.y, q2.y)];
+      const o = flat ? this.x0 : this.y0;
+      const cells = [];
+      for (let k2 = Math.ceil((lo - o - 0.01) / G); k2 <= Math.floor((hi - o + 0.01) / G); k2++) {
+        const at3 = flat ? Math.round((p.y - this.y0) / G) * this.W + k2 : k2 * this.W + Math.round((p.x - this.x0) / G);
+        if (i === 0 && Math.abs((flat ? p.x : p.y) - (k2 * G + o)) < G - 0.02 || i === pts.length - 2 && Math.abs((flat ? q2.x : q2.y) - (k2 * G + o)) < G - 0.02)
+          continue;
+        cells.push(at3);
+      }
+      if (!flat ? q2.y < p.y : q2.x < p.x)
+        cells.reverse();
+      cells.forEach((c, k2) => {
+        out.push(c * 2 + (flat ? 0 : 1));
+        if (k2 === 0 && i === 0 || k2 === cells.length - 1 && i === pts.length - 2)
+          out.push(c * 2 + (flat ? 1 : 0));
+      });
+    }
+    return [...new Set(out)];
+  }
+  /** The best place for a label on (or, for a both-way link, beside) its line. `bad` counts what it would cover. */
+  label(text3, pts, pair, own2, taken) {
+    if (!text3)
+      return void 0;
+    const sizes = [labelText(text3), narrowText(text3)].filter((s) => !!s);
+    let best;
+    const boxOf3 = (l, pad) => ({ x: l.x - l.w / 2 - pad, y: l.y - l.h / 2 - pad, w: l.w + 2 * pad, h: l.h + 2 * pad });
+    const meets = (a, b2) => a.x < b2.x + b2.w && b2.x < a.x + a.w && a.y < b2.y + b2.h && b2.y < a.y + a.h;
+    const total = pts.length - 1;
+    for (let i = 0; i < total; i++) {
+      const [p, q2] = [pts[i], pts[i + 1]];
+      const flat = Math.abs(p.y - q2.y) < 0.01;
+      const long = Math.abs(p.x - q2.x) + Math.abs(p.y - q2.y);
+      const way = Math.sign(flat ? q2.x - p.x : q2.y - p.y);
+      sizes.forEach((size2, narrow) => {
+        const along = flat ? size2.w : size2.h;
+        const [a0, a1] = [i === 0 ? 12 : 10, i === total - 1 ? 18 : 10];
+        const room = pair ? long - along : long - along - a0 - a1;
+        const tight = room < 0;
+        const n4 = tight ? 0 : Math.floor(room / 2 / 8);
+        for (let k2 = -n4; k2 <= n4; k2++) {
+          const mid = (flat ? (p.x + q2.x) / 2 : (p.y + q2.y) / 2) + (pair ? 0 : way * (a0 - a1) / 2) + k2 * 8;
+          const label2 = { x: flat ? mid : p.x, y: flat ? p.y : mid, w: size2.w, h: size2.h, lines: size2.lines };
+          if (pair)
+            flat ? label2.y += way * (BESIDE + size2.h / 2) : label2.x -= way * (BESIDE + size2.w / 2);
+          const b2 = boxOf3(label2, 3);
+          if (this.hard.some((h) => meets(b2, h)) || this.input.groups.some((g2) => g2.title && meets(b2, g2.title)))
+            continue;
+          let bad = 0;
+          this.under(boxOf3(label2, 2), 0, (c) => {
+            bad += this.use[0][c] + this.use[1][c] + this.labels[c];
+          });
+          bad += 2 * this.covers(boxOf3(label2, 2));
+          const under = own2.flatMap((l) => l.slice(1).map((e, j2) => ({ x: Math.min(e.x, l[j2].x), y: Math.min(e.y, l[j2].y), w: Math.abs(e.x - l[j2].x), h: Math.abs(e.y - l[j2].y) }))).filter((s) => meets(boxOf3(label2, 1), { x: s.x - 0.01, y: s.y - 0.01, w: s.w + 0.02, h: s.h + 0.02 })).length;
+          if (under > (pair ? 0 : 1))
+            continue;
+          if (taken.some((t) => meets(boxOf3(t, 1), b2)))
+            continue;
+          const edge = this.input.groups.some((g2) => meets(b2, g2) && !(b2.x >= g2.x && b2.y >= g2.y && b2.x + b2.w <= g2.x + g2.w && b2.y + b2.h <= g2.y + g2.h)) ? 6 : 0;
+          const score = bad * 40 + (tight ? 25 : 0) + Math.abs(k2) * 0.8 + (flat ? 0 : 4) + narrow * 5 + edge - Math.min(long, 400) / 80;
+          if (!best || score < best.score - 1e-9)
+            best = { label: label2, bad, closed: tight, score };
+        }
+      });
+    }
+    return best;
+  }
+  /** How many labels and line ends of the other links a box covers: these can lie between two grid points. */
+  covers(b2, but) {
+    let n4 = 0;
+    const meets = (x2, y2, w2, h) => x2 < b2.x + b2.w && b2.x < x2 + w2 && y2 < b2.y + b2.h && b2.y < y2 + h;
+    for (const p of this.drawn) {
+      if (p === but)
+        continue;
+      for (const l of p.labels)
+        if (l && meets(l.x - l.w / 2, l.y - l.h / 2, l.w, l.h))
+          n4++;
+      for (const path16 of p.paths)
+        for (const [u3, v2] of [[path16[0], path16[1]], [path16[path16.length - 2], path16[path16.length - 1]]])
+          if (meets(Math.min(u3.x, v2.x) - 0.01, Math.min(u3.y, v2.y) - 0.01, Math.abs(u3.x - v2.x) + 0.02, Math.abs(u3.y - v2.y) + 0.02))
+            n4++;
+    }
+    return n4;
+  }
+  take(p, by) {
+    if (by > 0)
+      this.drawn.add(p);
+    else
+      this.drawn.delete(p);
+    for (const s of p.slots)
+      this.use[s & 1][s >> 1] += by;
+    for (const c of p.labelAt)
+      this.labels[c] += by;
+  }
+  /** A net's path and labels for one try, not taken yet. */
+  finish(net, found) {
+    let paths = [found.pts];
+    if (net.pair) {
+      const b2 = this.beside(found.pts, net);
+      if (!b2)
+        return void 0;
+      paths = [found.pts, [...b2].reverse()];
+    }
+    const labels = [];
+    let cost = found.cost;
+    let clean2 = true;
+    net.links.forEach((l, i) => {
+      if (!l.label)
+        return void labels.push(void 0);
+      const at3 = this.label(l.label, paths[i], net.pair, paths, labels.filter((x2) => !!x2));
+      if (!at3) {
+        labels.push(void 0);
+        cost += 90;
+        clean2 = false;
+      } else {
+        labels.push(at3.label);
+        cost += at3.bad * 12 + (at3.closed ? 10 : 0);
+        if (at3.bad)
+          clean2 = false;
+      }
+    });
+    const slots = [...new Set(paths.flatMap((p) => this.slotsOf(p)))];
+    const labelAt = /* @__PURE__ */ new Set();
+    for (const l of labels)
+      if (l)
+        this.under({ x: l.x - l.w / 2, y: l.y - l.h / 2, w: l.w, h: l.h }, 2, (c) => labelAt.add(c));
+    return { paths, labels, slots, labelAt: [...labelAt], cost, clean: clean2 };
+  }
+  /** The best way to place a net now: the cheapest path, or — when its label has no good place there — the best over the sides it could use. */
+  place(net, press, thorough = false) {
+    const first = this.path(net, press);
+    if (!first)
+      return void 0;
+    let best = this.finish(net, first);
+    if (best && best.cost - first.cost < 8 && !thorough)
+      return best;
+    for (let f = 0; f < 4; f++)
+      for (let t = 0; t < 4; t++) {
+        const p = this.path(net, press, { from: f, to: t });
+        if (!p || best && p.cost >= best.cost)
+          continue;
+        const done = this.finish(net, p);
+        if (done && (!best || done.cost < best.cost - 1e-9))
+          best = done;
+      }
+    return best;
+  }
+  /** Is this net in the way of another, or another in its way? */
+  conflicts(p) {
+    const out = [];
+    const labelAt = new Set(p.labelAt);
+    for (const s of p.slots) {
+      const c = s >> 1;
+      if (this.use[s & 1][c] > 1 || this.labels[c] > (labelAt.has(c) ? 1 : 0))
+        out.push(s);
+    }
+    const mine = /* @__PURE__ */ new Map();
+    for (const s of p.slots)
+      mine.set(s >> 1, (mine.get(s >> 1) ?? 0) + 1);
+    if (p.labels.some((l) => l && this.covers({ x: l.x - l.w / 2 - 2, y: l.y - l.h / 2 - 2, w: l.w + 4, h: l.h + 4 }, p)))
+      for (const c of p.labelAt)
+        out.push(c * 2, c * 2 + 1);
+    for (const c of p.labelAt)
+      if (this.use[0][c] + this.use[1][c] > (mine.get(c) ?? 0) || this.labels[c] > 1)
+        out.push(c * 2, c * 2 + 1);
+    return out;
+  }
+  run(nets) {
+    const placed = /* @__PURE__ */ new Map();
+    const redo = (net, press2, thorough = false) => {
+      const was = placed.get(net);
+      if (was)
+        this.take(was, -1);
+      const now = this.place(net, press2, thorough) ?? was;
+      placed.set(net, now);
+      if (now)
+        this.take(now, 1);
+    };
+    let press = 6;
+    for (const n4 of nets)
+      redo(n4, press);
+    for (let round = 0; round < 45; round++) {
+      const bad = nets.filter((n4) => {
+        const p = placed.get(n4);
+        return p && this.conflicts(p).length;
+      });
+      if (!bad.length)
+        break;
+      for (const n4 of bad)
+        for (const s of this.conflicts(placed.get(n4)))
+          this.past[s & 1][s >> 1] += 1.5;
+      press = Math.min(400, press * 1.35);
+      for (const n4 of bad)
+        if (this.conflicts(placed.get(n4)).length || round % 4 === 3)
+          redo(n4, press);
+    }
+    this.past[0].fill(0);
+    this.past[1].fill(0);
+    for (let round = 0; round < 2; round++)
+      for (const n4 of nets) {
+        const was = placed.get(n4);
+        if (!was || this.conflicts(was).length)
+          continue;
+        this.take(was, -1);
+        const now = this.place(n4, Infinity);
+        const keep = now && now.clean ? now : was;
+        placed.set(n4, keep);
+        this.take(keep, 1);
+      }
+    return placed;
+  }
+  clear(p) {
+    return p.clean && !this.conflicts(p).length;
+  }
+};
+function lastResort(a, b2) {
+  const [ca, cb] = [{ x: a.x + a.w / 2, y: a.y + a.h / 2 }, { x: b2.x + b2.w / 2, y: b2.y + b2.h / 2 }];
+  const down = cb.y >= ca.y;
+  const [s, t] = [{ x: ca.x, y: down ? a.y + a.h : a.y }, { x: cb.x, y: down ? b2.y : b2.y + b2.h }];
+  return Math.abs(s.x - t.x) < 1 ? [s, { x: s.x, y: t.y }] : [s, { x: s.x, y: (s.y + t.y) / 2 }, { x: t.x, y: (s.y + t.y) / 2 }, t];
+}
+function routeStructure(input2) {
+  const links = /* @__PURE__ */ new Map();
+  const trouble = [];
+  const byId = new Map(input2.nodes.map((n4) => [n4.id, n4]));
+  const known = input2.links.filter((l) => l.from !== l.to && byId.has(l.from) && byId.has(l.to));
+  if (!known.length)
+    return { links, trouble, cost: 0, crossings: 0 };
+  const router = new Router(input2);
+  const single = (l) => ({ links: [l], pair: false, from: byId.get(l.from), to: byId.get(l.to) });
+  const nets = [];
+  for (const l of known) {
+    const other = l.other ? known.find((o) => o.id === l.other) : void 0;
+    if (l.pair === "back" && other?.pair === "out")
+      continue;
+    if (l.pair === "out" && other)
+      nets.push({ ...single(l), links: [l, other], pair: true });
+    else
+      nets.push(single(l));
+  }
+  const near = (n4) => Math.abs(n4.from.x + n4.from.w / 2 - n4.to.x - n4.to.w / 2) + Math.abs(n4.from.y + n4.from.h / 2 - n4.to.y - n4.to.h / 2);
+  const order = nets.map((n4, i) => ({ n: n4, i, near: near(n4) })).sort((a, b2) => Number(b2.n.pair) - Number(a.n.pair) || a.near - b2.near || STRENGTH[b2.n.links[0].kind] - STRENGTH[a.n.links[0].kind] || a.i - b2.i).map((x2) => x2.n);
+  const placed = router.run(order);
+  let cost = 0;
+  for (const net of nets) {
+    const p = placed.get(net);
+    if (!p) {
+      net.links.forEach((l) => {
+        links.set(l.id, { points: lastResort(byId.get(l.from), byId.get(l.to)), gaps: [] });
+        trouble.push(l.id);
+      });
+      cost += 500;
+      continue;
+    }
+    cost += p.cost;
+    if (!router.clear(p)) {
+      cost += 200;
+      trouble.push(...net.links.map((l) => l.id));
+    }
+    net.links.forEach((l, i) => links.set(l.id, { points: p.paths[i], gaps: [], ...p.labels[i] ? { label: p.labels[i] } : {} }));
+  }
+  let crossings2 = 0;
+  const list3 = known.map((l) => ({ l, r: links.get(l.id) }));
+  for (let i = 0; i < list3.length; i++)
+    for (let j2 = i + 1; j2 < list3.length; j2++)
+      for (let a = 1; a < list3[i].r.points.length; a++)
+        for (let b2 = 1; b2 < list3[j2].r.points.length; b2++) {
+          const [p, q2, r2, s] = [list3[i].r.points[a - 1], list3[i].r.points[a], list3[j2].r.points[b2 - 1], list3[j2].r.points[b2]];
+          const flat = p.y === q2.y;
+          if (flat === (r2.y === s.y))
+            continue;
+          const [h0, h1, v0, v1] = flat ? [p, q2, r2, s] : [r2, s, p, q2];
+          const at3 = { x: v0.x, y: h0.y };
+          if (at3.x <= Math.min(h0.x, h1.x) || at3.x >= Math.max(h0.x, h1.x) || at3.y <= Math.min(v0.y, v1.y) || at3.y >= Math.max(v0.y, v1.y))
+            continue;
+          crossings2++;
+          const d = STRENGTH[list3[i].l.kind] - STRENGTH[list3[j2].l.kind];
+          const weak = d > 0 ? list3[j2] : d < 0 ? list3[i] : flat ? list3[j2] : list3[i];
+          weak.r.gaps.push(at3);
+        }
+  return { links, trouble, cost, crossings: crossings2 };
+}
+function structurePath(points, gaps = [], radius = 8) {
+  const f = (v2) => Number.isInteger(v2) ? String(v2) : (Math.round(v2 * 100) / 100).toString();
+  let d = `M${f(points[0].x)} ${f(points[0].y)}`;
+  for (let i = 1; i < points.length; i++) {
+    const [p, q2, r2] = [points[i - 1], points[i], points[i + 1]];
+    const long = Math.hypot(q2.x - p.x, q2.y - p.y) || 1;
+    const [ux, uy] = [(q2.x - p.x) / long, (q2.y - p.y) / long];
+    const on = gaps.map((g2) => (g2.x - p.x) * ux + (g2.y - p.y) * uy).filter((t, k3) => t > 0 && t < long && Math.abs((gaps[k3].x - p.x) * uy - (gaps[k3].y - p.y) * ux) < 0.5).sort((a, b2) => a - b2);
+    for (const t of on)
+      d += `L${f(p.x + ux * (t - STRUCTURE_GAP))} ${f(p.y + uy * (t - STRUCTURE_GAP))}M${f(p.x + ux * (t + STRUCTURE_GAP))} ${f(p.y + uy * (t + STRUCTURE_GAP))}`;
+    if (!r2) {
+      d += `L${f(q2.x)} ${f(q2.y)}`;
+      break;
+    }
+    const next = Math.hypot(r2.x - q2.x, r2.y - q2.y) || 1;
+    const k2 = Math.min(radius, long / 2, next / 2);
+    d += `L${f(q2.x - ux * k2)} ${f(q2.y - uy * k2)}Q${f(q2.x)} ${f(q2.y)} ${f(q2.x + (r2.x - q2.x) / next * k2)} ${f(q2.y + (r2.y - q2.y) / next * k2)}`;
+  }
+  return d;
+}
+
+// packages/canvas/dist/structureWires.js
+function structureOf(it) {
+  const s = it?.data?.structure;
+  return s && typeof s === "object" && typeof s.part === "string" ? s : void 0;
+}
+function isStructureLink(b2, it) {
+  return it.type === "arrow" && structureOf(it)?.part === "link" && structureOf(b2.items[it.from ?? ""])?.part === "node" && structureOf(b2.items[it.to ?? ""])?.part === "node";
+}
+function structureInput(b2, key, folded2 = /* @__PURE__ */ new Map()) {
+  const all = Object.values(b2.items).sort((x2, y2) => x2.id < y2.id ? -1 : x2.id > y2.id ? 1 : 0);
+  const of = key ?? all.map(structureOf).find((s) => s?.part === "node")?.of;
+  if (!of)
+    return void 0;
+  const mine = all.filter((it) => structureOf(it)?.of === of);
+  const box = (it) => ({ id: it.id, x: it.x, y: it.y, w: it.w, h: it.h });
+  const nodes = mine.filter((it) => structureOf(it)?.part === "node").map(box);
+  const groups = mine.flatMap((it) => {
+    const s = structureOf(it);
+    return s?.part === "group" ? [{ ...box(it), ...it.text ? { title: groupTitleBox(it) } : {}, members: s.members }] : [];
+  });
+  const links = mine.filter((it) => isStructureLink(b2, it) && !folded2.has(it.id)).map((it) => {
+    const s = structureOf(it);
+    return { id: it.id, from: it.from, to: it.to, kind: s.kind, label: shownText(it.label ?? it.text ?? "").trim(), ...s.pair ? { pair: s.pair } : {}, ...s.other ? { other: s.other } : {} };
+  }).map((l, _i, list3) => l.other && !list3.some((o) => o.id === l.other) ? { ...l, pair: void 0, other: void 0 } : l);
+  const near = [...nodes, ...groups];
+  const [x0, y0] = [Math.min(...near.map((n4) => n4.x)) - 240, Math.min(...near.map((n4) => n4.y)) - 240];
+  const [x1, y1] = [Math.max(...near.map((n4) => n4.x + n4.w)) + 240, Math.max(...near.map((n4) => n4.y + n4.h)) + 240];
+  const blocks = all.filter((it) => !(structureOf(it)?.of === of && structureOf(it)?.part !== "legend") && isLabelObstacle(it) && it.x < x1 && it.x + it.w > x0 && it.y < y1 && it.y + it.h > y0).map(({ x: x2, y: y2, w: w2, h }) => ({ x: x2, y: y2, w: w2, h }));
+  const fixed = [...folded2].filter(([id2]) => structureOf(b2.items[id2])?.of === of).map(([, pts]) => pts);
+  return { nodes, groups, links, ...fixed.length ? { fixed } : {}, ...blocks.length ? { blocks } : {} };
+}
+var memo2 = /* @__PURE__ */ new Map();
+function routed(input2) {
+  const key = JSON.stringify(input2);
+  const was = memo2.get(key);
+  const now = was ?? routeStructure(input2);
+  memo2.delete(key);
+  memo2.set(key, now);
+  if (memo2.size > 12)
+    memo2.delete(memo2.keys().next().value);
+  return now;
+}
+function structureWires(b2, folded2) {
+  const out = /* @__PURE__ */ new Map();
+  const keys = new Set(Object.values(b2.items).filter((it) => isStructureLink(b2, it)).map((it) => structureOf(it).of));
+  for (const key of keys) {
+    const input2 = structureInput(b2, key, folded2);
+    const res = routed(input2);
+    for (const l of input2.links) {
+      const r2 = res.links.get(l.id);
+      if (!r2)
+        continue;
+      out.set(l.id, {
+        d: structurePath(trimmed(r2.points, l.kind), r2.gaps),
+        points: r2.points,
+        ...r2.label ? { label: { mode: "full", x: r2.label.x, y: r2.label.y, w: r2.label.w, h: r2.label.h, lines: r2.label.lines, text: l.label, font: 12 } } : {}
+      });
+    }
+  }
+  return out;
 }
 
 // packages/canvas/dist/todos.js
@@ -40980,29 +42539,29 @@ function openDrafts(board) {
 }
 var TodoError = class extends Error {
 };
-function todoById(board, id) {
-  const it = board.items[id];
+function todoById(board, id2) {
+  const it = board.items[id2];
   if (!it)
-    throw new TodoError(`no item "${id}" on this board \u2014 canvas_todo({ board }) lists the open TODOs with their ids`);
+    throw new TodoError(`no item "${id2}" on this board \u2014 canvas_todo({ board }) lists the open TODOs with their ids`);
   if (!todoOf(it))
-    throw new TodoError(`"${id}" is not a TODO (it is a ${it.type}${it.role ? ` ${it.role}` : ""}) \u2014 canvas_todo({ board }) lists the TODOs`);
+    throw new TodoError(`"${id2}" is not a TODO (it is a ${it.type}${it.role ? ` ${it.role}` : ""}) \u2014 canvas_todo({ board }) lists the TODOs`);
   return it;
 }
-function newTodo(id, text3, o = {}) {
-  return { id, type: "comment", text: text3.trim(), ...o.on ? { target: o.on } : {}, data: { todo: { state: "open", ...o.ask?.trim() ? { ask: o.ask.trim() } : {} } } };
+function newTodo(id2, text3, o = {}) {
+  return { id: id2, type: "comment", text: text3.trim(), ...o.on ? { target: o.on } : {}, data: { todo: { state: "open", ...o.ask?.trim() ? { ask: o.ask.trim() } : {} } } };
 }
-function todoDoneOps(board, id, answer) {
-  const it = todoById(board, id);
+function todoDoneOps(board, id2, answer) {
+  const it = todoById(board, id2);
   const was = todoOf(it);
   const a = answer?.trim();
   const todo = { state: "done", ...was.ask ? { ask: was.ask } : {}, ...a ? { answer: a } : {} };
-  const update = { kind: "update", id, patch: { data: { ...it.data ?? {}, todo } } };
-  return { update, ...a ? { reply: { type: "comment", text: todoAnswerText(a), target: id, data: { todoAnswer: true } } } : {} };
+  const update = { kind: "update", id: id2, patch: { data: { ...it.data ?? {}, todo } } };
+  return { update, ...a ? { reply: { type: "comment", text: todoAnswerText(a), target: id2, data: { todoAnswer: true } } } : {} };
 }
-function todoReopenOp(board, id) {
-  const it = todoById(board, id);
+function todoReopenOp(board, id2) {
+  const it = todoById(board, id2);
   const was = todoOf(it);
-  return { kind: "update", id, patch: { data: { ...it.data ?? {}, todo: { state: "open", ...was.ask ? { ask: was.ask } : {} } } } };
+  return { kind: "update", id: id2, patch: { data: { ...it.data ?? {}, todo: { state: "open", ...was.ask ? { ask: was.ask } : {} } } } };
 }
 
 // packages/canvas/dist/outline.js
@@ -41018,7 +42577,8 @@ var KIND_LABEL = {
   workflow: "workflow",
   kanban: "kanban",
   "domain-story": "domain story",
-  "ui-mock": "UI mock"
+  "ui-mock": "UI mock",
+  structure: "structure"
 };
 function isContainer(it) {
   if (it.type === "frame" || it.type === "lane")
@@ -41094,8 +42654,8 @@ function descendants(tree, rootId) {
   const out = /* @__PURE__ */ new Set();
   const stack = [rootId];
   while (stack.length) {
-    const id = stack.pop();
-    for (const c of tree.children.get(id) ?? []) {
+    const id2 = stack.pop();
+    for (const c of tree.children.get(id2) ?? []) {
       if (out.has(c.id))
         continue;
       out.add(c.id);
@@ -41173,27 +42733,27 @@ function outline(board, opts = {}) {
   const items = Object.values(board.items);
   const tree = containmentTree(board);
   const only = opts.only;
-  const keep = (id) => !only || only.has(id);
+  const keep = (id2) => !only || only.has(id2);
   const visible = /* @__PURE__ */ new Set();
   const context = /* @__PURE__ */ new Set();
   if (only) {
-    for (const id of only) {
-      const it = board.items[id];
+    for (const id2 of only) {
+      const it = board.items[id2];
       if (it?.type === "comment") {
         const t = rootOf(board, it).target;
         if (t && board.items[t] && board.items[t].type !== "comment" && board.items[t].type !== "arrow" && !only.has(t))
           context.add(t);
       }
     }
-    for (const id of [...only, ...context]) {
-      const it = board.items[id];
+    for (const id2 of [...only, ...context]) {
+      const it = board.items[id2];
       if (!it || it.type === "comment" || it.type === "arrow")
         continue;
-      for (let cur = id, g2 = 0; cur && g2 < 200; g2++, cur = tree.parent.get(cur))
+      for (let cur = id2, g2 = 0; cur && g2 < 200; g2++, cur = tree.parent.get(cur))
         visible.add(cur);
     }
   }
-  const shown = (id) => !only || visible.has(id);
+  const shown = (id2) => !only || visible.has(id2);
   const replies = /* @__PURE__ */ new Map();
   const roots = [];
   for (const c of items.filter((i) => i.type === "comment")) {
@@ -41303,6 +42863,18 @@ function outline(board, opts = {}) {
       if (typeof i.data?.assignee === "string")
         f.push(`@${i.data.assignee}`);
     }
+    const st = structureOf(i);
+    if (st?.part === "node") {
+      const n5 = st.node;
+      if (typeof n5?.kind === "string")
+        f.push(n5.kind);
+      if (typeof n5?.does === "string")
+        f.push(short2(n5.does, 100));
+      if (typeof n5?.limit === "string")
+        f.push(`limit ${short2(n5.limit, 40)}`);
+      if (typeof n5?.opens === "string")
+        f.push(`opens ${n5.opens}`);
+    }
     if (i.updatedBy === "user")
       f.push("edited by user");
     const n4 = threadsOn.get(i.id)?.length;
@@ -41312,7 +42884,7 @@ function outline(board, opts = {}) {
   };
   const line = (i, indent) => {
     printed.add(i.id);
-    if (i.role === "pivotal")
+    if (i.role === "pivotal" || structureOf(i)?.part === "legend")
       return;
     if (i.data?.ds === "actor" && i.data.occurrence && !threadsOn.get(i.id)?.length) {
       const first = firstDrawing.get(actorKey(i));
@@ -41339,9 +42911,9 @@ function outline(board, opts = {}) {
     return `- ${short2(f?.text, 40) || a.from} \u2192 ${short2(t?.text, 40) || a.to}${a.label ? ` (${short2(a.label, 40)})` : ""}${a.role && !["flow", "arrow"].includes(a.role) ? ` [${a.role}${pend ? `, ${pend}` : ""}]` : pend ? ` [${pend}]` : ""}`;
   };
   const frameOfArrow = /* @__PURE__ */ new Map();
-  const topFrameOf = (id) => {
+  const topFrameOf = (id2) => {
     let top;
-    for (let cur = id, g2 = 0; cur && g2 < 200; g2++, cur = tree.parent.get(cur))
+    for (let cur = id2, g2 = 0; cur && g2 < 200; g2++, cur = tree.parent.get(cur))
       if (diagramSpecOf(board.items[cur]))
         top = cur;
     return top;
@@ -41379,7 +42951,7 @@ function outline(board, opts = {}) {
       const bits = [`key ${spec.key}`, spec.source, spec.level, hiddenTag(c) ?? `${n4} items`, holder ? `files held by ${displayName(holder.holder.agent)}` : ""].filter(Boolean);
       out.push(`${indent}## ${KIND_LABEL[spec.kind] ?? spec.kind} "${short2(c.text, 60)}" \u2014 ${bits.join(" \xB7 ")}  #${c.id}`);
     } else {
-      const role = c.type === "ui" ? String(c.data?.ui?.type ?? "ui") : c.role ?? c.type;
+      const role = c.type === "ui" ? String(c.data?.ui?.type ?? "ui") : c.role === "structure-group" ? "group" : c.role ?? c.type;
       const f = c.type === "lane" && c.role === "column" ? [`${(tree.children.get(c.id) ?? []).filter((k2) => k2.type === "card").length} cards${typeof c.data?.wip === "number" ? `, WIP ${c.data.wip}` : ""}`] : [];
       if (c.data?.ds === "group" && Array.isArray(c.data?.members))
         f.push(`members: ${c.data.members.join(", ")}`);
@@ -41405,11 +42977,11 @@ function outline(board, opts = {}) {
         line(k2, indent + "  ");
     }
     if (spec?.kind === "domain-story") {
-      const sentences = [...new Map(Array.from(descendants(tree, c.id)).map((id) => board.items[id]).filter((i) => typeof i?.data?.sentence === "string" && keep(i.id)).sort((a, b2) => Number(a.data?.seq ?? 0) - Number(b2.data?.seq ?? 0)).map((i) => [String(i.data.sentence), i.id])).entries()];
+      const sentences = [...new Map(Array.from(descendants(tree, c.id)).map((id2) => board.items[id2]).filter((i) => typeof i?.data?.sentence === "string" && keep(i.id)).sort((a, b2) => Number(a.data?.seq ?? 0) - Number(b2.data?.seq ?? 0)).map((i) => [String(i.data.sentence), i.id])).entries()];
       if (sentences.length) {
         out.push(`${indent}  sentences:`);
-        for (const [s, id] of sentences)
-          out.push(`${indent}    ${s}  #${id}`);
+        for (const [s, id2] of sentences)
+          out.push(`${indent}    ${s}  #${id2}`);
       }
     }
     if (spec) {
@@ -41495,29 +43067,29 @@ function rootOf2(it, find) {
   return it;
 }
 function finder(board, changes) {
-  return (id) => {
-    if (!id)
+  return (id2) => {
+    if (!id2)
       return void 0;
-    if (board.items[id])
-      return board.items[id];
+    if (board.items[id2])
+      return board.items[id2];
     for (const c of changes)
-      if (c.before[id])
-        return c.before[id];
+      if (c.before[id2])
+        return c.before[id2];
     return void 0;
   };
 }
-function containerName(id, board, changes) {
-  if (!id)
+function containerName(id2, board, changes) {
+  if (!id2)
     return void 0;
-  const cur = board.items[id];
+  const cur = board.items[id2];
   if (cur)
-    return short3(cur.text, 40) || id;
+    return short3(cur.text, 40) || id2;
   for (const c of changes) {
-    const b2 = c.before[id];
+    const b2 = c.before[id2];
     if (b2)
-      return short3(b2.text, 40) || id;
+      return short3(b2.text, 40) || id2;
   }
-  return id;
+  return id2;
 }
 var isUiBox = (i) => i.type === "ui" && Boolean(i.data?.ui?.container);
 function containerOf(board, item) {
@@ -41632,7 +43204,7 @@ function summarize(board, changes, opts = {}) {
       if (patch.label !== void 0 && patch.label !== was?.label)
         parts2.push(`relabelled "${short3(was?.label)}" \u2192 "${short3(patch.label)}"`);
       if (patch.from !== void 0 && patch.from !== was?.from || patch.to !== void 0 && patch.to !== was?.to) {
-        const end = (id) => nameOf(board.items[id ?? ""] ?? ch.before[id ?? ""], board);
+        const end = (id2) => nameOf(board.items[id2 ?? ""] ?? ch.before[id2 ?? ""], board);
         parts2.push(`reconnected to ${end(patch.from ?? was?.from)} \u2192 ${end(patch.to ?? was?.to)}`);
       }
       if (patch.data !== void 0 && JSON.stringify(patch.data.bend) !== JSON.stringify(was?.data?.bend))
@@ -41671,9 +43243,9 @@ function foldedLine(board, changes, folded2) {
   const lo = Math.min(...seqs);
   const hi = Math.max(...seqs);
   const authors = [...new Set(all.map((f) => f.author))].join("/");
-  const names = [...folded2.keys()].map((id) => {
-    const it = board.items[id] ?? changes.find((c) => c.before[id])?.before[id];
-    return short3(it?.type === "arrow" ? nameOf(it, board) : it?.text, 30) || id;
+  const names = [...folded2.keys()].map((id2) => {
+    const it = board.items[id2] ?? changes.find((c) => c.before[id2])?.before[id2];
+    return short3(it?.type === "arrow" ? nameOf(it, board) : it?.text, 30) || id2;
   });
   const shown = names.slice(0, 6).join(", ") + (names.length > 6 ? ", \u2026" : "");
   const verb = all.some((f) => f.resized) ? "moved or resized" : "moved";
@@ -41682,8 +43254,8 @@ function foldedLine(board, changes, folded2) {
 function cardMoves(board, changes) {
   const out = [];
   const find = finder(board, changes);
-  const columnName = (id) => {
-    const c = find(id);
+  const columnName = (id2) => {
+    const c = find(id2);
     return c && c.type === "lane" && c.role === "column" ? c.text ?? c.id : void 0;
   };
   for (const ch of changes) {
@@ -41726,8 +43298,8 @@ function agentSeenOps(board, changes, agent) {
       ids.add(op.kind === "add" ? op.item.id : op.id);
   }
   const ops = [];
-  for (const id of ids) {
-    const it = board.items[id];
+  for (const id2 of ids) {
+    const it = board.items[id2];
     const op = it?.type === "comment" && it.createdBy === "user" && it.text?.trim() ? markSeen(it, "agent", agent) : void 0;
     if (op)
       ops.push(op);
@@ -41790,10 +43362,10 @@ function filterChanges(board, changes, f) {
     if (fr !== "board") {
       const set2 = itemsInFrame(board, fr);
       const key = fr.data?.diagram?.key;
-      const was = (id, before) => {
-        if (set2.has(id))
+      const was = (id2, before) => {
+        if (set2.has(id2))
           return true;
-        if (key && id.startsWith(`${key}.`))
+        if (key && id2.startsWith(`${key}.`))
           return true;
         if (!before)
           return false;
@@ -41815,11 +43387,11 @@ function filterChanges(board, changes, f) {
       continue;
     }
     const ops = c.ops.filter((op) => {
-      const id = op.kind === "add" ? op.item.id : op.id;
-      const before = c.before[id] ?? (op.kind === "add" ? op.item : void 0);
-      if (kinds && !kinds.has(opKind(op, c.before[id])))
+      const id2 = op.kind === "add" ? op.item.id : op.id;
+      const before = c.before[id2] ?? (op.kind === "add" ? op.item : void 0);
+      if (kinds && !kinds.has(opKind(op, c.before[id2])))
         return false;
-      if (inFrame && !inFrame(id, before ?? board.items[id]))
+      if (inFrame && !inFrame(id2, before ?? board.items[id2]))
         return false;
       return true;
     });
@@ -41833,17 +43405,17 @@ function diffSummary(board, changes, lines2, o = { since: 0 }) {
   const byFrame = /* @__PURE__ */ new Map();
   let ops = 0;
   const tree = containmentTree(board);
-  const frameOf2 = (id, before) => {
-    for (let cur = id, g2 = 0; cur && g2 < 200; g2++, cur = tree.parent.get(cur) ?? board.items[cur]?.parent) {
+  const frameOf2 = (id2, before) => {
+    for (let cur = id2, g2 = 0; cur && g2 < 200; g2++, cur = tree.parent.get(cur) ?? board.items[cur]?.parent) {
       const spec = diagramSpecOf(board.items[cur]);
       if (spec)
         return spec.key;
     }
-    const it = before ?? board.items[id];
+    const it = before ?? board.items[id2];
     const ref2 = it?.target ?? it?.from ?? it?.parent;
-    if (ref2 && ref2 !== id && board.items[ref2])
+    if (ref2 && ref2 !== id2 && board.items[ref2])
       return frameOf2(ref2, void 0);
-    const key = /^([a-z0-9-]+)\./.exec(id)?.[1];
+    const key = /^([a-z0-9-]+)\./.exec(id2)?.[1];
     return key && board.items[`diagram.${key}`] ? key : board.kind !== "freeform" ? board.kind : "(no frame)";
   };
   for (const c of changes) {
@@ -41857,13 +43429,13 @@ function diffSummary(board, changes, lines2, o = { since: 0 }) {
       continue;
     }
     for (const op of c.ops) {
-      const id = op.kind === "add" ? op.item.id : op.id;
-      if (op.kind === "update" && isSeenOnly(op, c.before[id]))
+      const id2 = op.kind === "add" ? op.item.id : op.id;
+      if (op.kind === "update" && isSeenOnly(op, c.before[id2]))
         continue;
       ops++;
-      const k2 = opKind(op, c.before[id]);
+      const k2 = opKind(op, c.before[id2]);
       m2.set(k2, (m2.get(k2) ?? 0) + 1);
-      const fr = frameOf2(id, c.before[id] ?? (op.kind === "add" ? op.item : void 0));
+      const fr = frameOf2(id2, c.before[id2] ?? (op.kind === "add" ? op.item : void 0));
       byFrame.set(fr, (byFrame.get(fr) ?? 0) + 1);
     }
   }
@@ -41999,14 +43571,14 @@ function normalizeEventStorming(raw) {
   const byText = /* @__PURE__ */ new Map();
   const unresolved = [];
   const declare = (kind, explicit, text3) => {
-    const id = alloc(explicit, text3, kind);
-    kindOf.set(id, kind);
+    const id2 = alloc(explicit, text3, kind);
+    kindOf.set(id2, kind);
     if (!byText.has(kind))
       byText.set(kind, /* @__PURE__ */ new Map());
     const m2 = byText.get(kind);
     if (!m2.has(text3))
-      m2.set(text3, id);
-    return id;
+      m2.set(text3, id2);
+    return id2;
   };
   const resolve = (r2, kinds, element, field) => {
     if (kindOf.has(r2) && kinds.includes(kindOf.get(r2)))
@@ -42029,20 +43601,20 @@ function normalizeEventStorming(raw) {
     const known = kindOf.get(name) === "person" ? name : byText.get("person")?.get(name);
     if (known)
       return known;
-    const id = declare("person", void 0, name);
-    people.push({ id, text: name });
+    const id2 = declare("person", void 0, name);
+    people.push({ id: id2, text: name });
     void element;
     void field;
-    return id;
+    return id2;
   };
   const systemsRaw = c.systems.map((s) => typeof s === "string" ? { text: s } : s);
   const systems = systemsRaw.map((s) => ({ id: declare("system", s.id, s.text), text: s.text, external: "external" in s ? !!s.external : false, raises: [] }));
   const legacyExternals = c.externals.map((x2) => {
     const known = byText.get("system")?.get(x2.text);
-    const id = known ?? declare("system", x2.id, x2.text);
+    const id2 = known ?? declare("system", x2.id, x2.text);
     if (!known)
-      systems.push({ id, text: x2.text, external: true, raises: [] });
-    return { id, event: x2.event };
+      systems.push({ id: id2, text: x2.text, external: true, raises: [] });
+    return { id: id2, event: x2.event };
   });
   const aggregates = c.aggregates.map((a) => typeof a === "string" ? { text: a } : a).map((a) => ({ id: declare("aggregate", a.id, a.text), text: a.text }));
   const eventIds = c.events.map((e) => declare("event", e.id, e.text));
@@ -42050,29 +43622,29 @@ function normalizeEventStorming(raw) {
   const policyIds = c.policies.map((p) => declare("policy", p.id, p.text));
   const readModelIds = c.readModels.map((r2) => declare("read-model", r2.id, r2.text));
   const events = c.events.map((e, i) => {
-    const id = eventIds[i];
+    const id2 = eventIds[i];
     return {
-      id,
+      id: id2,
       text: e.text,
       lane: laneOf(e.lane),
       order: i,
       pivotal: !!e.pivotal,
       time: e.time,
       recurring: !!e.recurring,
-      person: personRef(e.person ?? e.actor, id, "person"),
-      aggregate: e.aggregate ? resolve(e.aggregate, ["aggregate"], id, "aggregate") : void 0,
+      person: personRef(e.person ?? e.actor, id2, "person"),
+      aggregate: e.aggregate ? resolve(e.aggregate, ["aggregate"], id2, "aggregate") : void 0,
       traces: e.traces ?? []
     };
   });
   const commands = c.commands.map((k2, i) => {
-    const id = commandIds[i];
+    const id2 = commandIds[i];
     return {
-      id,
+      id: id2,
       text: k2.text,
-      by: personRef(k2.by ?? k2.actor, id, "by"),
-      system: k2.system ? resolve(k2.system, ["system"], id, "system") : void 0,
-      produces: resolveAll(k2.produces ?? k2.event, ["event"], id, "produces"),
-      aggregate: k2.aggregate ? resolve(k2.aggregate, ["aggregate"], id, "aggregate") : void 0,
+      by: personRef(k2.by ?? k2.actor, id2, "by"),
+      system: k2.system ? resolve(k2.system, ["system"], id2, "system") : void 0,
+      produces: resolveAll(k2.produces ?? k2.event, ["event"], id2, "produces"),
+      aggregate: k2.aggregate ? resolve(k2.aggregate, ["aggregate"], id2, "aggregate") : void 0,
       traces: k2.traces ?? []
     };
   });
@@ -42102,24 +43674,24 @@ function normalizeEventStorming(raw) {
   }
   const anyElement = ["event", "command", "policy", "read-model", "person", "system", "aggregate", "hotspot", "opportunity"];
   const note = (kind, n4) => {
-    const id = declare(kind, n4.id, n4.text);
+    const id2 = declare(kind, n4.id, n4.text);
     const target = n4.on ?? n4.near;
-    return { id, text: n4.text, on: target ? resolve(target, anyElement, id, "on") : void 0 };
+    return { id: id2, text: n4.text, on: target ? resolve(target, anyElement, id2, "on") : void 0 };
   };
   const hotspots = c.hotspots.map((h) => ({ ...note("hotspot", h), kind: h.kind }));
   const opportunities = c.opportunities.map((o) => note("opportunity", o));
   const values = c.values.map((v2) => ({ ...note("value", v2), sign: v2.sign, currency: v2.currency }));
   const votes = c.votes.map((v2, i) => {
-    const id = declare("vote", v2.id, `vote-${i + 1}`);
-    return { id, on: resolve(v2.on, ["hotspot", "opportunity", "event"], id, "on"), count: v2.count };
+    const id2 = declare("vote", v2.id, `vote-${i + 1}`);
+    return { id: id2, on: resolve(v2.on, ["hotspot", "opportunity", "event"], id2, "on"), count: v2.count };
   });
   const milestones = c.milestones.map((m2) => {
-    const id = declare("milestone", m2.id, m2.text);
-    return { id, text: m2.text, before: m2.before ? resolve(m2.before, ["event"], id, "before") : void 0 };
+    const id2 = declare("milestone", m2.id, m2.text);
+    return { id: id2, text: m2.text, before: m2.before ? resolve(m2.before, ["event"], id2, "before") : void 0 };
   });
   const phases = c.phases.map((p) => {
-    const id = declare("phase", p.id, p.text);
-    return { id, text: p.text, from: p.from ? resolve(p.from, ["event"], id, "from") : void 0, to: p.to ? resolve(p.to, ["event"], id, "to") : void 0 };
+    const id2 = declare("phase", p.id, p.text);
+    return { id: id2, text: p.text, from: p.from ? resolve(p.from, ["event"], id2, "from") : void 0, to: p.to ? resolve(p.to, ["event"], id2, "to") : void 0 };
   });
   c.events.forEach((e, i) => {
     if (e.phase)
@@ -42197,8 +43769,8 @@ function placeFlow(nodes, edges, timeline, siblings, opts = {}) {
   const ids = nodes.map((n4) => n4.id);
   const known = new Set(ids);
   const bandOf = new Map(nodes.map((n4) => [n4.id, n4.band]));
-  const succ = new Map(ids.map((id) => [id, []]));
-  const pred = new Map(ids.map((id) => [id, []]));
+  const succ = new Map(ids.map((id2) => [id2, []]));
+  const pred = new Map(ids.map((id2) => [id2, []]));
   const add2 = (a, b2) => {
     if (!known.has(a) || !known.has(b2) || a === b2 || succ.get(a).includes(b2))
       return;
@@ -42216,43 +43788,43 @@ function placeFlow(nodes, edges, timeline, siblings, opts = {}) {
           back.add(`${a}>${b2}`);
   }
   const byTime = (x2, y2) => (t?.get(x2) ?? Infinity) - (t?.get(y2) ?? Infinity);
-  const starts = ids.filter((id) => pred.get(id).every((p) => back.has(`${p}>${id}`)));
+  const starts = ids.filter((id2) => pred.get(id2).every((p) => back.has(`${p}>${id2}`)));
   const state = /* @__PURE__ */ new Map();
-  const visit2 = (id) => {
-    state.set(id, 1);
-    for (const s of succ.get(id)) {
-      if (back.has(`${id}>${s}`))
+  const visit2 = (id2) => {
+    state.set(id2, 1);
+    for (const s of succ.get(id2)) {
+      if (back.has(`${id2}>${s}`))
         continue;
       if (state.get(s) === 1)
-        back.add(`${id}>${s}`);
+        back.add(`${id2}>${s}`);
       else if (!state.has(s))
         visit2(s);
     }
-    state.set(id, 2);
+    state.set(id2, 2);
   };
-  for (const id of [...[...starts].sort(byTime), ...ids])
-    if (!state.has(id))
-      visit2(id);
+  for (const id2 of [...[...starts].sort(byTime), ...ids])
+    if (!state.has(id2))
+      visit2(id2);
   const againId = opts.againId ?? againIdOf;
   const again = [];
   const retarget = /* @__PURE__ */ new Map();
-  const count = /* @__PURE__ */ new Map();
+  const count2 = /* @__PURE__ */ new Map();
   for (const a of [...ids]) {
     for (const b2 of [...succ.get(a)]) {
       if (!back.has(`${a}>${b2}`))
         continue;
-      const n4 = count.get(b2) ?? 0;
-      count.set(b2, n4 + 1);
-      const id = againId(b2, n4);
+      const n4 = count2.get(b2) ?? 0;
+      count2.set(b2, n4 + 1);
+      const id2 = againId(b2, n4);
       const band = bandOf.get(a);
-      again.push({ id, of: b2, after: a, band });
-      retarget.set(`${a}>${b2}`, id);
-      ids.push(id);
-      known.add(id);
-      bandOf.set(id, band);
-      succ.set(id, []);
-      pred.set(id, []);
-      add2(a, id);
+      again.push({ id: id2, of: b2, after: a, band });
+      retarget.set(`${a}>${b2}`, id2);
+      ids.push(id2);
+      known.add(id2);
+      bandOf.set(id2, band);
+      succ.set(id2, []);
+      pred.set(id2, []);
+      add2(a, id2);
     }
   }
   const forward = (a, b2) => !back.has(`${a}>${b2}`);
@@ -42285,27 +43857,27 @@ function placeFlow(nodes, edges, timeline, siblings, opts = {}) {
   }
   const order = topo(ids, succ, forward);
   const rank = /* @__PURE__ */ new Map();
-  for (const id of order)
-    rank.set(id, Math.max(0, ...pred.get(id).filter((p) => forward(p, id)).map((p) => rank.get(p) + 1)));
-  for (const id of [...order].reverse()) {
-    if (isEvent.has(id))
+  for (const id2 of order)
+    rank.set(id2, Math.max(0, ...pred.get(id2).filter((p) => forward(p, id2)).map((p) => rank.get(p) + 1)));
+  for (const id2 of [...order].reverse()) {
+    if (isEvent.has(id2))
       continue;
-    const next = succ.get(id).filter((s) => forward(id, s)).map((s) => rank.get(s));
+    const next = succ.get(id2).filter((s) => forward(id2, s)).map((s) => rank.get(s));
     if (next.length)
-      rank.set(id, Math.max(rank.get(id), Math.min(...next) - 1));
+      rank.set(id2, Math.max(rank.get(id2), Math.min(...next) - 1));
   }
   const reach = /* @__PURE__ */ new Map();
-  for (const id of [...order].reverse())
-    reach.set(id, Math.max(rank.get(id), ...succ.get(id).filter((s) => forward(id, s)).map((s) => reach.get(s) ?? rank.get(s))));
+  for (const id2 of [...order].reverse())
+    reach.set(id2, Math.max(rank.get(id2), ...succ.get(id2).filter((s) => forward(id2, s)).map((s) => reach.get(s) ?? rank.get(s))));
   const ancestors = /* @__PURE__ */ new Map();
-  const ancestorsOf = (id) => {
-    const hit2 = ancestors.get(id);
+  const ancestorsOf = (id2) => {
+    const hit2 = ancestors.get(id2);
     if (hit2)
       return hit2;
     const out = /* @__PURE__ */ new Set();
-    ancestors.set(id, out);
-    for (const p of pred.get(id)) {
-      if (!causal.has(`${p}>${id}`) || !forward(p, id))
+    ancestors.set(id2, out);
+    for (const p of pred.get(id2)) {
+      if (!causal.has(`${p}>${id2}`) || !forward(p, id2))
         continue;
       out.add(p);
       for (const x2 of ancestorsOf(p))
@@ -42321,40 +43893,40 @@ function placeFlow(nodes, edges, timeline, siblings, opts = {}) {
   };
   const taken = /* @__PURE__ */ new Set();
   const row = /* @__PURE__ */ new Map();
-  const place2 = (id, want) => {
-    if (row.has(id))
+  const place2 = (id2, want) => {
+    if (row.has(id2))
       return;
     let r2 = want;
-    while (taken.has(`${bandOf.get(id)}|${rank.get(id)}|${r2}`))
+    while (taken.has(`${bandOf.get(id2)}|${rank.get(id2)}|${r2}`))
       r2++;
-    row.set(id, r2);
-    taken.add(`${bandOf.get(id)}|${rank.get(id)}|${r2}`);
-    const next = succ.get(id).filter((s) => forward(id, s) && !branchOfFork(id, s));
+    row.set(id2, r2);
+    taken.add(`${bandOf.get(id2)}|${rank.get(id2)}|${r2}`);
+    const next = succ.get(id2).filter((s) => forward(id2, s) && !branchOfFork(id2, s));
     const pos = new Map(next.map((s, i) => [s, i]));
     next.sort((x2, y2) => reach.get(y2) - reach.get(x2) || pos.get(x2) - pos.get(y2));
     for (const s of next)
       place2(s, r2);
   };
-  for (const id of order)
-    if (pred.get(id).every((p) => !forward(p, id)))
-      place2(id, 0);
-  for (const id of ids)
-    place2(id, 0);
+  for (const id2 of order)
+    if (pred.get(id2).every((p) => !forward(p, id2)))
+      place2(id2, 0);
+  for (const id2 of ids)
+    place2(id2, 0);
   return { rank, row, again, retarget };
 }
 function topo(ids, succ, forward) {
-  const indeg = new Map(ids.map((id) => [id, 0]));
+  const indeg = new Map(ids.map((id2) => [id2, 0]));
   for (const a of ids)
     for (const b2 of succ.get(a))
       if (forward(a, b2))
         indeg.set(b2, indeg.get(b2) + 1);
-  const queue = ids.filter((id) => indeg.get(id) === 0);
+  const queue = ids.filter((id2) => indeg.get(id2) === 0);
   const out = [];
   while (queue.length) {
-    const id = queue.shift();
-    out.push(id);
-    for (const s of succ.get(id)) {
-      if (!forward(id, s))
+    const id2 = queue.shift();
+    out.push(id2);
+    for (const s of succ.get(id2)) {
+      if (!forward(id2, s))
         continue;
       indeg.set(s, indeg.get(s) - 1);
       if (indeg.get(s) === 0)
@@ -42374,7 +43946,7 @@ var STICKY_H = 110;
 var SMALL_W = 120;
 var SMALL_H = 80;
 var GAP = 30;
-var PAD = 40;
+var PAD2 = 40;
 var LANE_HEADER = 44;
 function shortHash(s) {
   return createHash("sha1").update(s).digest("hex").slice(0, 6);
@@ -42424,7 +43996,7 @@ function arrowId(scope, from, to, key) {
 function arrow(scope, from, to, now, label2, role, extra = {}) {
   return make({ id: arrowId(scope, from, to, extra.key), type: "arrow", x: 0, y: 0, w: 0, h: 0, from, to, label: label2, role, color: "grey", ...extra.data ? { data: extra.data } : {} }, now);
 }
-function fit(container, children, pad = PAD, header = LANE_HEADER) {
+function fit(container, children, pad = PAD2, header = LANE_HEADER) {
   if (children.length === 0)
     return container;
   const minX = Math.min(...children.map((c) => c.x));
@@ -42487,24 +44059,24 @@ function renderEventStorming(raw, opts = {}) {
   const laneKeys = m2.lanes.map((name, i) => `lane:${i}:${name}`);
   const timelineBand = (lane) => m2.lanes.length ? laneKeys[lane] : "timeline";
   const eventById = new Map(m2.events.map((e) => [e.id, e]));
-  const bandOfEvent = (id) => {
-    if (!id)
+  const bandOfEvent = (id2) => {
+    if (!id2)
       return timelineBand(0);
-    const a = aggOf.get(id);
-    return a ? `agg:${a}` : timelineBand(eventById.get(id)?.lane ?? 0);
+    const a = aggOf.get(id2);
+    return a ? `agg:${a}` : timelineBand(eventById.get(id2)?.lane ?? 0);
   };
-  const personText = (id) => m2.people.find((p) => p.id === id)?.text ?? id;
-  const systemText = (id) => m2.systems.find((s) => s.id === id)?.text ?? id;
-  const systemRole = (id) => m2.systems.find((s) => s.id === id)?.external ? "external" : "system";
+  const personText = (id2) => m2.people.find((p) => p.id === id2)?.text ?? id2;
+  const systemText = (id2) => m2.systems.find((s) => s.id === id2)?.text ?? id2;
+  const systemRole = (id2) => m2.systems.find((s) => s.id === id2)?.external ? "external" : "system";
   const nodes = [];
   const edges = [];
   const systemOcc = /* @__PURE__ */ new Map();
-  const nodeOf = /* @__PURE__ */ new Map();
+  const nodeOf2 = /* @__PURE__ */ new Map();
   const inlineRm = /* @__PURE__ */ new Set();
-  const ev = (id) => itemId("event", id);
+  const ev = (id2) => itemId("event", id2);
   for (const e of m2.events) {
     nodes.push({ id: ev(e.id), band: bandOfEvent(e.id) });
-    nodeOf.set(e.id, ev(e.id));
+    nodeOf2.set(e.id, ev(e.id));
   }
   if (detailed) {
     for (const k2 of m2.commands) {
@@ -42512,7 +44084,7 @@ function renderEventStorming(raw, opts = {}) {
       const band = aggOf.has(k2.id) ? `agg:${aggOf.get(k2.id)}` : bandOfEvent(k2.produces[0] ?? via);
       const cmd = itemId("command", k2.id);
       nodes.push({ id: cmd, band });
-      nodeOf.set(k2.id, cmd);
+      nodeOf2.set(k2.id, cmd);
       let last = cmd;
       if (k2.system) {
         const sys = itemId("system", `${k2.system}.${k2.id}`);
@@ -42527,21 +44099,21 @@ function renderEventStorming(raw, opts = {}) {
     for (const p of m2.policies) {
       const po = itemId("policy", p.id);
       nodes.push({ id: po, band: aggOf.has(p.id) ? `agg:${aggOf.get(p.id)}` : bandOfEvent(p.when[0]) });
-      nodeOf.set(p.id, po);
+      nodeOf2.set(p.id, po);
       for (const e of p.when)
         edges.push([ev(e), po]);
       for (const k2 of p.then)
         edges.push([po, itemId("command", k2)]);
     }
     for (const r2 of m2.readModels) {
-      const cmds = r2.informs.filter((x2) => m2.kindOf.get(x2) === "command" && nodeOf.has(x2));
+      const cmds = r2.informs.filter((x2) => m2.kindOf.get(x2) === "command" && nodeOf2.has(x2));
       if (!cmds.length)
         continue;
       const rm = itemId("read-model", r2.id);
       const updates = r2.updatedBy.filter((e) => eventById.has(e));
-      const band = aggOf.has(r2.id) ? `agg:${aggOf.get(r2.id)}` : updates.length ? bandOfEvent(updates[updates.length - 1]) : nodes.find((n4) => n4.id === nodeOf.get(cmds[0]))?.band ?? timelineBand(0);
+      const band = aggOf.has(r2.id) ? `agg:${aggOf.get(r2.id)}` : updates.length ? bandOfEvent(updates[updates.length - 1]) : nodes.find((n4) => n4.id === nodeOf2.get(cmds[0]))?.band ?? timelineBand(0);
       nodes.push({ id: rm, band });
-      nodeOf.set(r2.id, rm);
+      nodeOf2.set(r2.id, rm);
       inlineRm.add(r2.id);
       for (const e of updates)
         edges.push([ev(e), rm]);
@@ -42554,12 +44126,12 @@ function renderEventStorming(raw, opts = {}) {
     for (const e of s.raises) {
       if (!eventById.has(e) || systemOcc.has(`${s.id}|${e}`))
         continue;
-      const id = itemId("system", `${s.id}.${e}`);
-      systemOcc.set(`${s.id}|${e}`, id);
-      raisers.push({ id, system: s.id, event: e });
+      const id2 = itemId("system", `${s.id}.${e}`);
+      systemOcc.set(`${s.id}|${e}`, id2);
+      raisers.push({ id: id2, system: s.id, event: e });
       if (detailed) {
-        nodes.push({ id, band: bandOfEvent(e) });
-        edges.push([id, ev(e)]);
+        nodes.push({ id: id2, band: bandOfEvent(e) });
+        edges.push([id2, ev(e)]);
       }
     }
   }
@@ -42591,23 +44163,23 @@ function renderEventStorming(raw, opts = {}) {
     }
   }
   const bandOf = new Map(nodes.map((n4) => [n4.id, n4.band]));
-  const at3 = (id) => ({ band: bandOf.get(id) ?? timelineBand(0), rank: rank.get(id) ?? 0, row: row.get(id) ?? 0 });
+  const at3 = (id2) => ({ band: bandOf.get(id2) ?? timelineBand(0), rank: rank.get(id2) ?? 0, row: row.get(id2) ?? 0 });
   const atElement = (element) => {
-    const n4 = element ? nodeOf.get(element) : void 0;
+    const n4 = element ? nodeOf2.get(element) : void 0;
     return n4 && rank.has(n4) ? at3(n4) : void 0;
   };
   const slots = [];
   const slot = (s) => slots.push({ ...s, data: s.data ?? {} });
   const rmWhere = /* @__PURE__ */ new Map();
   const personAt = /* @__PURE__ */ new Map();
-  const personSlot = (person, where, anchor3) => {
+  const personSlot = (person, where, anchor4) => {
     const key = `${where.band}|${where.rank}|${where.row}|${person}`;
     if (personAt.has(key))
       return personAt.get(key);
-    const id = itemId("person", `${person}.${anchor3}`);
-    personAt.set(key, id);
-    slot({ ...where, strip: "person", id, role: "person", text: personText(person), color: ES_COLORS.person, w: SMALL_W, h: SMALL_H, data: { element: person, occurrence: true, for: anchor3 } });
-    return id;
+    const id2 = itemId("person", `${person}.${anchor4}`);
+    personAt.set(key, id2);
+    slot({ ...where, strip: "person", id: id2, role: "person", text: personText(person), color: ES_COLORS.person, w: SMALL_W, h: SMALL_H, data: { element: person, occurrence: true, for: anchor4 } });
+    return id2;
   };
   for (const e of m2.events) {
     slot({
@@ -42645,7 +44217,7 @@ function renderEventStorming(raw, opts = {}) {
       const lastUpdate = r2.updatedBy.map((e) => atElement(e)).filter(Boolean).sort((a, b2) => b2.rank - a.rank)[0];
       const inline = inlineRm.has(r2.id) && rank.has(rm);
       const where = inline ? at3(rm) : lastUpdate ? { ...lastUpdate, rank: lastUpdate.rank + 1 } : { band: timelineBand(0), rank: 0, row: 0 };
-      nodeOf.set(r2.id, rm);
+      nodeOf2.set(r2.id, rm);
       rmWhere.set(r2.id, where);
       slot({ ...where, strip: inline ? "main" : "read-model", id: rm, role: "read-model", text: r2.text, color: ES_COLORS["read-model"], w: STICKY_W, h: STICKY_H, data: { element: r2.id, updatedBy: r2.updatedBy, informs: r2.informs, ...r2.traces.length ? { traces: r2.traces } : {} } });
     }
@@ -42688,10 +44260,10 @@ function renderEventStorming(raw, opts = {}) {
     slot({ ...where, strip: "milestone", id: itemId("milestone", ms.id), role: "milestone", text: ms.text, color: ES_COLORS.milestone, w: SMALL_W, h: MILESTONE_H, data: { element: ms.id, before: ms.before } });
   }
   const noteWhere = /* @__PURE__ */ new Map();
-  const note = (role, id, text3, on, i, color, data = {}) => {
+  const note = (role, id2, text3, on, i, color, data = {}) => {
     const where = (on ? noteWhere.get(on) ?? atElement(on) : void 0) ?? { band: timelineBand(0), rank: i, row: 0 };
-    noteWhere.set(id, where);
-    slot({ ...where, strip: "note", id: itemId(role, id), role, text: text3, color, w: SMALL_W, h: SMALL_H, data: { element: id, on, ...data } });
+    noteWhere.set(id2, where);
+    slot({ ...where, strip: "note", id: itemId(role, id2), role, text: text3, color, w: SMALL_W, h: SMALL_H, data: { element: id2, on, ...data } });
   };
   m2.hotspots.forEach((h, i) => note("hotspot", h.id, h.text, h.on, i, ES_COLORS.hotspot, { rotate: -8, ...h.kind ? { kind: h.kind } : {} }));
   m2.opportunities.forEach((o, i) => note("opportunity", o.id, o.text, o.on, i, ES_COLORS.opportunity));
@@ -42733,9 +44305,9 @@ function renderEventStorming(raw, opts = {}) {
       const dx = s.rank * COL + Math.max(0, (STICKY_W - s.w) / 2);
       return { s, dx, dy: top.get(key) + k2 * (unit.get(key) + STACK) };
     });
-    return { positioned, height: Math.max(y3 - GAP * 2, STICKY_H) + PAD };
+    return { positioned, height: Math.max(y3 - GAP * 2, STICKY_H) + PAD2 };
   };
-  const eventRank = (id) => id && !aggOf.has(id) ? rank.get(ev(id)) : void 0;
+  const eventRank = (id2) => id2 && !aggOf.has(id2) ? rank.get(ev(id2)) : void 0;
   const timelineRanks = m2.events.filter((e) => !aggOf.has(e.id)).map((e) => rank.get(ev(e.id)));
   const lastRank = Math.max(0, ...timelineRanks);
   const phaseBars = m2.phases.map((ph) => {
@@ -42755,7 +44327,7 @@ function renderEventStorming(raw, opts = {}) {
   const PHASE_H = 32;
   const phasesH = phaseRows.length ? phaseRows.length * (PHASE_H + STACK) + GAP : 0;
   phaseBars.forEach((b2, i) => {
-    items.push(make({ id: itemId("phase", b2.ph.id), type: "text", x: PAD + b2.from * COL, y: PAD + phaseRowOf[i] * (PHASE_H + STACK), w: (b2.to - b2.from) * COL + STICKY_W, h: PHASE_H, text: b2.ph.text, role: "phase", color: ES_COLORS.phase, data: { element: b2.ph.id, from: b2.ph.from, to: b2.ph.to, header: "column" } }, now));
+    items.push(make({ id: itemId("phase", b2.ph.id), type: "text", x: PAD2 + b2.from * COL, y: PAD2 + phaseRowOf[i] * (PHASE_H + STACK), w: (b2.to - b2.from) * COL + STICKY_W, h: PHASE_H, text: b2.ph.text, role: "phase", color: ES_COLORS.phase, data: { element: b2.ph.id, from: b2.ph.from, to: b2.ph.to, header: "column" } }, now));
   });
   const timelineBands = m2.lanes.length ? laneKeys : ["timeline"];
   const laneIds = /* @__PURE__ */ new Map();
@@ -42770,14 +44342,14 @@ function renderEventStorming(raw, opts = {}) {
   const itemOf = /* @__PURE__ */ new Map();
   const bandTop = /* @__PURE__ */ new Map();
   const bandH = /* @__PURE__ */ new Map();
-  let y2 = PAD + phasesH;
+  let y2 = PAD2 + phasesH;
   for (const band of timelineBands) {
     const laid = layoutBand(band);
     const top = y2 + (m2.lanes.length ? LANE_HEADER : 0);
     bandTop.set(band, top);
     bandH.set(band, laid.height);
     for (const { s, dx, dy } of laid.positioned) {
-      const it = make({ id: s.id, type: "sticky", x: PAD + dx, y: top + dy, w: s.w, h: s.h, text: s.text, color: s.color, role: s.role, parent: laneIds.get(band), order: s.order, data: s.data }, now);
+      const it = make({ id: s.id, type: "sticky", x: PAD2 + dx, y: top + dy, w: s.w, h: s.h, text: s.text, color: s.color, role: s.role, parent: laneIds.get(band), order: s.order, data: s.data }, now);
       items.push(it);
       itemOf.set(s.id, it);
     }
@@ -42786,13 +44358,13 @@ function renderEventStorming(raw, opts = {}) {
   for (const e of m2.events.filter((e2) => e2.pivotal && !aggOf.has(e2.id))) {
     const band = bandOfEvent(e.id);
     const r2 = rank.get(ev(e.id)) ?? 0;
-    items.push(make({ id: itemId("pivotal", e.id), type: "text", x: PAD + r2 * COL - (COL - STICKY_W) / 2 - 2, y: bandTop.get(band) - (m2.lanes.length ? LANE_HEADER / 2 : 0), w: 4, h: bandH.get(band), text: "", role: "pivotal", color: "grey", parent: laneIds.get(band), data: { for: ev(e.id), element: e.id } }, now));
+    items.push(make({ id: itemId("pivotal", e.id), type: "text", x: PAD2 + r2 * COL - (COL - STICKY_W) / 2 - 2, y: bandTop.get(band) - (m2.lanes.length ? LANE_HEADER / 2 : 0), w: 4, h: bandH.get(band), text: "", role: "pivotal", color: "grey", parent: laneIds.get(band), data: { for: ev(e.id), element: e.id } }, now));
   }
-  const width = PAD * 2 + lastRank * COL + PIVOTAL_W;
+  const width = PAD2 * 2 + lastRank * COL + PIVOTAL_W;
   const laneItems = m2.lanes.map((name, i) => {
     const key = laneKeys[i];
     const base = make({ id: laneIds.get(key), type: "lane", x: 0, y: bandTop.get(key) - LANE_HEADER, w: width, h: bandH.get(key) + LANE_HEADER, text: name, role: "lane", color: "grey", order: i, data: { header: "row" } }, now);
-    return fit(base, items.filter((it) => it.parent === base.id), PAD, LANE_HEADER);
+    return fit(base, items.filter((it) => it.parent === base.id), PAD2, LANE_HEADER);
   });
   const laneW = Math.max(width, ...laneItems.map((l) => l.x + l.w));
   const lanes = laneItems.map((l) => ({ ...l, x: 0, w: laneW }));
@@ -42800,7 +44372,7 @@ function renderEventStorming(raw, opts = {}) {
   const aggFrames = [];
   const aggBands = m2.aggregates.filter((a) => [...aggOf.values()].includes(a.id)).map((a) => `agg:${a.id}`);
   if (aggBands.length) {
-    let x2 = PAD;
+    let x2 = PAD2;
     const top = bottom + GAP * 2 + LANE_HEADER;
     for (const band of aggBands) {
       const a = m2.aggregates.find((g2) => `agg:${g2.id}` === band);
@@ -42821,13 +44393,13 @@ function renderEventStorming(raw, opts = {}) {
   }
   if (m2.definitions.length) {
     const dy = bottom + GAP;
-    m2.definitions.forEach((d, i) => items.push(make({ id: itemId("definition", d.id), type: "sticky", x: PAD + i * (STICKY_W + GAP), y: dy, w: STICKY_W, h: STICKY_H, text: `${d.term}: ${d.text}`, role: "definition", color: ES_COLORS.definition, data: { element: d.id, term: d.term } }, now)));
+    m2.definitions.forEach((d, i) => items.push(make({ id: itemId("definition", d.id), type: "sticky", x: PAD2 + i * (STICKY_W + GAP), y: dy, w: STICKY_W, h: STICKY_H, text: `${d.term}: ${d.text}`, role: "definition", color: ES_COLORS.definition, data: { element: d.id, term: d.term } }, now)));
     bottom = dy + STICKY_H;
   }
   if (m2.legend)
     bottom = legend(m2, items, scope, bottom, now);
   const arrows = [];
-  const has = (id) => itemOf.has(id);
+  const has = (id2) => itemOf.has(id2);
   const to = (from, target) => retarget.get(`${from}>${target}`) ?? target;
   if (detailed) {
     for (const k2 of m2.commands) {
@@ -42857,7 +44429,7 @@ function renderEventStorming(raw, opts = {}) {
         if (has(ev(e)))
           arrows.push(arrow(scope, ev(e), to(ev(e), rm), now, void 0, "updates"));
       for (const x2 of r2.informs) {
-        const occurrences = [...personAt.entries()].filter(([key]) => key.endsWith(`|${x2}`)).map(([, id]) => itemOf.get(id)).filter((it) => Boolean(it));
+        const occurrences = [...personAt.entries()].filter(([key]) => key.endsWith(`|${x2}`)).map(([, id2]) => itemOf.get(id2)).filter((it) => Boolean(it));
         const person = occurrences.filter((it) => it.x >= rmX).sort((a, b2) => a.x - b2.x)[0] ?? occurrences.sort((a, b2) => b2.x - a.x)[0];
         const target = m2.kindOf.get(x2) === "command" ? to(rm, itemId("command", x2)) : person?.id;
         if (target && has(target))
@@ -42865,10 +44437,10 @@ function renderEventStorming(raw, opts = {}) {
       }
     }
   }
-  for (const [key, id] of systemOcc) {
-    const [sys, anchor3] = key.split("|");
-    if (m2.kindOf.get(anchor3) === "event" && has(ev(anchor3)) && has(id))
-      arrows.push(arrow(scope, id, to(id, ev(anchor3)), now, void 0, "raises", { data: { system: sys } }));
+  for (const [key, id2] of systemOcc) {
+    const [sys, anchor4] = key.split("|");
+    if (m2.kindOf.get(anchor4) === "event" && has(ev(anchor4)) && has(id2))
+      arrows.push(arrow(scope, id2, to(id2, ev(anchor4)), now, void 0, "raises", { data: { system: sys } }));
   }
   return offsetAll([...lanes, ...aggFrames, ...items, ...arrows], opts.at);
 }
@@ -42895,12 +44467,12 @@ function flowTimes(m2, itemId, systemOcc, inlineRm) {
     commandT.set(k2.id, at3);
     t.set(itemId("command", k2.id), at3);
   }
-  for (const [key, id] of systemOcc) {
-    const anchor3 = key.slice(key.indexOf("|") + 1);
-    if (commandT.has(anchor3))
-      t.set(id, commandT.get(anchor3) + 0.2);
-    else if (idx.has(anchor3))
-      t.set(id, idx.get(anchor3) - 0.3);
+  for (const [key, id2] of systemOcc) {
+    const anchor4 = key.slice(key.indexOf("|") + 1);
+    if (commandT.has(anchor4))
+      t.set(id2, commandT.get(anchor4) + 0.2);
+    else if (idx.has(anchor4))
+      t.set(id2, idx.get(anchor4) - 0.3);
   }
   for (const r2 of m2.readModels) {
     if (!inlineRm.has(r2.id))
@@ -42929,9 +44501,9 @@ function legend(m2, items, scope, bottom, now) {
   if (!kinds.length)
     return bottom;
   const y2 = bottom + GAP;
-  items.push(make({ id: `${scope}.legend-title.legend`, type: "text", x: PAD, y: y2, w: 400, h: 28, text: "Legend \u2014 Introducing EventStorming (p.314)", role: "legend-title", color: "white" }, now));
+  items.push(make({ id: `${scope}.legend-title.legend`, type: "text", x: PAD2, y: y2, w: 400, h: 28, text: "Legend \u2014 Introducing EventStorming (p.314)", role: "legend-title", color: "white" }, now));
   const LEGEND_W = 150;
-  kinds.forEach((k2, i) => items.push(make({ id: `${scope}.legend.${k2}`, type: "sticky", x: PAD + i * (LEGEND_W + GAP / 2), y: y2 + 36, w: LEGEND_W, h: 60, text: ES_LEGEND[k2], role: "legend", color: ES_COLORS[k2], data: { for: k2 } }, now)));
+  kinds.forEach((k2, i) => items.push(make({ id: `${scope}.legend.${k2}`, type: "sticky", x: PAD2 + i * (LEGEND_W + GAP / 2), y: y2 + 36, w: LEGEND_W, h: 60, text: ES_LEGEND[k2], role: "legend", color: ES_COLORS[k2], data: { for: k2 } }, now)));
   return y2 + 36 + 60;
 }
 
@@ -42993,7 +44565,7 @@ function renderUserStoryMap(raw, opts = {}) {
   const scope = opts.scope ?? "usm";
   const itemId = (role, element) => `${scope}.${role}.${element}`;
   const items = [];
-  const rowActivity = PAD;
+  const rowActivity = PAD2;
   const rowStep = rowActivity + STICKY_H + GAP;
   const rowStoriesStart = rowStep + CARD_H + GAP + LANE_HEADER;
   let col = 0;
@@ -43004,12 +44576,12 @@ function renderUserStoryMap(raw, opts = {}) {
     if (a.steps.length === 0)
       col++;
     const span = Math.max(col - startCol, 1);
-    items.push(make({ id: itemId("activity", a.id), type: "sticky", x: PAD + startCol * COL2, y: rowActivity, w: span * COL2 - GAP / 2, h: STICKY_H, text: a.text, color: "blue", role: "activity", order: ai, data: { element: a.id, header: "column" } }, now));
+    items.push(make({ id: itemId("activity", a.id), type: "sticky", x: PAD2 + startCol * COL2, y: rowActivity, w: span * COL2 - GAP / 2, h: STICKY_H, text: a.text, color: "blue", role: "activity", order: ai, data: { element: a.id, header: "column" } }, now));
   });
   stepCols.forEach((s, i) => {
-    items.push(make({ id: itemId("step", s.id), type: "sticky", x: PAD + s.col * COL2, y: rowStep, w: CARD_W, h: CARD_H, text: s.text, color: "yellow", role: "step", order: i, data: { element: s.id, header: "column" } }, now));
+    items.push(make({ id: itemId("step", s.id), type: "sticky", x: PAD2 + s.col * COL2, y: rowStep, w: CARD_W, h: CARD_H, text: s.text, color: "yellow", role: "step", order: i, data: { element: s.id, header: "column" } }, now));
   });
-  const width = PAD * 2 + Math.max(col, 1) * COL2;
+  const width = PAD2 * 2 + Math.max(col, 1) * COL2;
   let y2 = rowStoriesStart;
   const lanes = [];
   const laneSlugs = /* @__PURE__ */ new Set();
@@ -43030,12 +44602,12 @@ function renderUserStoryMap(raw, opts = {}) {
           data.acceptance = st.acceptance;
         if (st.traces.length)
           data.traces = st.traces;
-        laneStories.push(make({ id: itemId("story", st.id), type: "card", x: PAD + s.col * COL2, y: y2 + k2 * (CARD_H + GAP / 2), w: CARD_W, h: CARD_H, text: st.text, color: "white", role: "story", parent: laneId, order: k2, data }, now));
+        laneStories.push(make({ id: itemId("story", st.id), type: "card", x: PAD2 + s.col * COL2, y: y2 + k2 * (CARD_H + GAP / 2), w: CARD_W, h: CARD_H, text: st.text, color: "white", role: "story", parent: laneId, order: k2, data }, now));
       });
     });
-    const laneH = Math.max(maxRows, 1) * (CARD_H + GAP / 2) + PAD;
+    const laneH = Math.max(maxRows, 1) * (CARD_H + GAP / 2) + PAD2;
     const lane = make({ id: laneId, type: "lane", x: 0, y: y2 - LANE_HEADER, w: width, h: laneH + LANE_HEADER, text: rel, role: "release", color: "grey", order: ri, data: { release: rel, header: "row" } }, now);
-    lanes.push(fit(lane, laneStories, PAD / 2, LANE_HEADER));
+    lanes.push(fit(lane, laneStories, PAD2 / 2, LANE_HEADER));
     items.push(...laneStories);
     y2 += laneH + LANE_HEADER + GAP / 2;
   });
@@ -43070,13 +44642,13 @@ function renderUserJourney(raw, opts = {}) {
   const c = userJourneySchema.parse(raw);
   const now = opts.now ?? (/* @__PURE__ */ new Date()).toISOString();
   const scope = opts.scope ?? "uj";
-  const id = (role, name) => stableId(scope, role, name);
+  const id2 = (role, name) => stableId(scope, role, name);
   const items = [];
   const labelW = 130;
-  const x0 = PAD + labelW + GAP;
+  const x0 = PAD2 + labelW + GAP;
   const alloc = idAllocator();
   const stageEl = c.stages.map((s) => alloc(void 0, s.text, "stage"));
-  items.push(make({ id: id("persona", c.persona), type: "text", x: PAD, y: PAD, w: labelW + c.stages.length * COL3, h: 40, text: `Persona: ${c.persona}`, role: "persona", color: "white" }, now));
+  items.push(make({ id: id2("persona", c.persona), type: "text", x: PAD2, y: PAD2, w: labelW + c.stages.length * COL3, h: 40, text: `Persona: ${c.persona}`, role: "persona", color: "white" }, now));
   const facets = [
     { key: "actions", label: "Actions", color: "white" },
     { key: "touchpoints", label: "Touchpoints", color: "blue" },
@@ -43084,32 +44656,32 @@ function renderUserJourney(raw, opts = {}) {
     { key: "opportunities", label: "Opportunities", color: "green" }
   ];
   const maxRows = (key) => Math.max(1, ...c.stages.map((s) => s[key].length));
-  let y2 = PAD + 40 + GAP;
+  let y2 = PAD2 + 40 + GAP;
   c.stages.forEach((s, i) => {
-    items.push(make({ id: id("stage", s.text), type: "sticky", x: x0 + i * COL3, y: y2, w: STICKY_W, h: 70, text: s.text, color: "yellow", role: "stage", order: i, data: { element: stageEl[i] } }, now));
+    items.push(make({ id: id2("stage", s.text), type: "sticky", x: x0 + i * COL3, y: y2, w: STICKY_W, h: 70, text: s.text, color: "yellow", role: "stage", order: i, data: { element: stageEl[i] } }, now));
   });
   y2 += 70 + GAP;
   const drawFacet = (f) => {
     const rows = maxRows(f.key);
-    const rowId = id("row", f.label);
-    items.push(make({ id: rowId, type: "text", x: PAD, y: y2, w: labelW, h: 40, text: f.label, role: "row-label", color: "grey" }, now));
+    const rowId = id2("row", f.label);
+    items.push(make({ id: rowId, type: "text", x: PAD2, y: y2, w: labelW, h: 40, text: f.label, role: "row-label", color: "grey" }, now));
     c.stages.forEach((s, i) => {
       s[f.key].forEach((t, k2) => {
-        items.push(make({ id: id(f.key.replace(/s$/, ""), `${s.text}/${t}`), type: "sticky", x: x0 + i * COL3, y: y2 + k2 * ROW_H, w: STICKY_W, h: ROW_H - GAP / 2, text: t, color: f.color, role: f.key.replace(/s$/, ""), data: { stage: s.text, element: alloc(`${stageEl[i]}/${slugify2(t) || f.key.replace(/s$/, "")}`, t) } }, now));
+        items.push(make({ id: id2(f.key.replace(/s$/, ""), `${s.text}/${t}`), type: "sticky", x: x0 + i * COL3, y: y2 + k2 * ROW_H, w: STICKY_W, h: ROW_H - GAP / 2, text: t, color: f.color, role: f.key.replace(/s$/, ""), data: { stage: s.text, element: alloc(`${stageEl[i]}/${slugify2(t) || f.key.replace(/s$/, "")}`, t) } }, now));
       });
     });
     y2 += rows * ROW_H + GAP / 2;
   };
   drawFacet(facets[0]);
   drawFacet(facets[1]);
-  const laneId = id("row", "Emotion");
-  items.push(make({ id: laneId, type: "lane", x: PAD, y: y2 - LANE_HEADER / 2, w: labelW + c.stages.length * COL3 + GAP, h: EMOTION_H + LANE_HEADER, text: "Emotion", role: "emotion-lane", color: "grey" }, now));
+  const laneId = id2("row", "Emotion");
+  items.push(make({ id: laneId, type: "lane", x: PAD2, y: y2 - LANE_HEADER / 2, w: labelW + c.stages.length * COL3 + GAP, h: EMOTION_H + LANE_HEADER, text: "Emotion", role: "emotion-lane", color: "grey" }, now));
   const faces = ["\u{1F62B}", "\u{1F641}", "\u{1F610}", "\u{1F642}", "\u{1F604}"];
   let prev;
   c.stages.forEach((s, i) => {
     const level = s.emotion;
     const ey = y2 + (2 - level) * 40;
-    const e = make({ id: id("emotion", s.text), type: "sticky", x: x0 + i * COL3 + STICKY_W / 2 - 30, y: ey, w: 60, h: 40, text: faces[level + 2], color: level > 0 ? "green" : level < 0 ? "red" : "yellow", role: "emotion", parent: laneId, data: { stage: s.text, emotion: level, element: alloc(`${stageEl[i]}/emotion`, "emotion") } }, now);
+    const e = make({ id: id2("emotion", s.text), type: "sticky", x: x0 + i * COL3 + STICKY_W / 2 - 30, y: ey, w: 60, h: 40, text: faces[level + 2], color: level > 0 ? "green" : level < 0 ? "red" : "yellow", role: "emotion", parent: laneId, data: { stage: s.text, emotion: level, element: alloc(`${stageEl[i]}/emotion`, "emotion") } }, now);
     items.push(e);
     if (prev)
       items.push(arrow(scope, prev, e.id, now, void 0, "emotion-curve"));
@@ -43119,232 +44691,6 @@ function renderUserJourney(raw, opts = {}) {
   drawFacet(facets[2]);
   drawFacet(facets[3]);
   return offsetAll(items, opts.at);
-}
-
-// packages/canvas/dist/boardLink.js
-var LINK = /\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+|#[\p{L}\p{N}_][^\s()]*)\)|((?:https?:\/\/|mailto:)[^\s<>"'`\u0080-\uffff]+[^\s<>"'`.,;:!?)\]}\u0080-\uffff])/gu;
-function linkParts(text3) {
-  const out = [];
-  let last = 0;
-  for (const m2 of text3.matchAll(LINK)) {
-    const at3 = m2.index ?? 0;
-    if (m2[2]?.startsWith("#") && /[A-Za-z0-9_\])]/.test(text3[at3 - 1] ?? ""))
-      continue;
-    if (at3 > last)
-      out.push(text3.slice(last, at3));
-    out.push(m2[2] ? { label: m2[1], href: m2[2] } : { label: m2[3], href: m2[3] });
-    last = at3 + m2[0].length;
-  }
-  if (last < text3.length)
-    out.push(text3.slice(last));
-  return out;
-}
-function shownText(text3) {
-  if (!text3.includes("]("))
-    return text3;
-  return linkParts(text3).map((p) => typeof p === "string" ? p : p.label).join("");
-}
-var decoded = (s) => {
-  try {
-    return decodeURIComponent(s);
-  } catch {
-    return s;
-  }
-};
-var parse3 = (s) => {
-  try {
-    return new URL(s);
-  } catch {
-    return void 0;
-  }
-};
-var isLoopback = (host) => host === "localhost" || host === "127.0.0.1" || host === "[::1]";
-function sameCanvas(url2, origins) {
-  return origins.some((origin) => {
-    if (url2.origin === origin)
-      return true;
-    const here = parse3(origin);
-    return !!here && isLoopback(url2.hostname) && isLoopback(here.hostname) && url2.port === here.port;
-  });
-}
-function boardRef(href, board, origins = []) {
-  if (href.startsWith("#"))
-    return { ref: decoded(href.slice(1)) };
-  if (!/^https?:/i.test(href))
-    return void 0;
-  const url2 = parse3(href);
-  if (!url2 || !sameCanvas(url2, origins))
-    return void 0;
-  const m2 = /^\/b\/([^/]+)\/?$/.exec(url2.pathname);
-  if (!m2 || decoded(m2[1]) !== board.id)
-    return void 0;
-  const focus = url2.searchParams.get("focus");
-  if (focus)
-    return { focus };
-  const frame = url2.searchParams.get("frame");
-  return frame ? { frame } : void 0;
-}
-function boardRefTarget(board, at3) {
-  const item = (id) => Object.hasOwn(board.items, id) ? board.items[id] : void 0;
-  if ("focus" in at3)
-    return item(at3.focus);
-  if ("frame" in at3)
-    return item(diagramFrameId(at3.frame));
-  const own2 = item(at3.ref) ?? item(diagramFrameId(at3.ref));
-  if (own2)
-    return own2;
-  const slash = at3.ref.indexOf("/");
-  if (slash <= 0 || slash === at3.ref.length - 1)
-    return void 0;
-  const ref2 = { key: at3.ref.slice(0, slash), element: at3.ref.slice(slash + 1) };
-  const all = Object.values(board.items);
-  return traceTarget(all.filter((i) => i.type !== "arrow" && i.type !== "comment"), ref2) ?? traceTarget(all.filter((i) => i.type === "arrow"), ref2) ?? traceTarget(all.filter((i) => i.type === "comment"), ref2);
-}
-function deadLinks(board, text3, origins) {
-  return linkParts(text3).filter((p) => {
-    if (typeof p === "string")
-      return false;
-    const at3 = boardRef(p.href, board, origins);
-    return !!at3 && !boardRefTarget(board, at3);
-  });
-}
-var legacyCardSuffix = (element) => element.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
-function traceTarget(pool, ref2) {
-  if (!ref2.element)
-    return pool.find((i) => i.id === diagramFrameId(ref2.key));
-  const inDiagram = pool.filter((i) => i.id.startsWith(`${ref2.key}.`));
-  const byElement = inDiagram.filter((i) => i.data?.element === ref2.element);
-  const pick3 = (hits) => hits.find((i) => !i.data?.occurrence) ?? hits[0];
-  if (byElement.length)
-    return pick3(byElement);
-  const seq = (i) => typeof i.data?.seq === "number" ? i.data.seq : Infinity;
-  const byWorkObject = inDiagram.filter((i) => i.data?.workObject === ref2.element).sort((a, b2) => seq(a) - seq(b2));
-  if (byWorkObject.length)
-    return byWorkObject[0];
-  const suffixes = new Set([ref2.element, legacyCardSuffix(ref2.element)].filter(Boolean));
-  const byId = inDiagram.filter((i) => {
-    const rest = i.id.slice(ref2.key.length + 1);
-    const dot = rest.indexOf(".");
-    return dot > 0 && suffixes.has(rest.slice(dot + 1));
-  });
-  return pick3(byId);
-}
-
-// packages/canvas/dist/textMetrics.js
-function defaultFont(it) {
-  if (it.type === "text")
-    return it.role === "title" || it.role === "heading" ? 22 : it.role === "annotation" ? 12.5 : 15;
-  if (it.type === "sticky" && it.role === "actor")
-    return 12.5;
-  if (it.type === "card" && it.role === "card")
-    return 13.5;
-  return 13;
-}
-var fontOf = (it) => it.fontSize ?? defaultFont(it);
-function textBoxOf(it) {
-  const font = fontOf(it);
-  const lh = (k2) => Math.round(font * k2 * 10) / 10;
-  switch (it.type) {
-    case "sticky":
-      return { font, lineHeight: lh(1.3), weight: 500, padTop: 8, padRight: 10, padBottom: 14, padLeft: 10, center: it.role === "actor" };
-    case "card":
-      if (it.role === "card")
-        return { font, lineHeight: lh(1.3), weight: 500, padTop: 10, padRight: 12, padBottom: 10, padLeft: 12 };
-      return { font, lineHeight: lh(1.3), weight: 500, padTop: 8, padRight: 9, padBottom: 14, padLeft: 11 };
-    case "text":
-      if (it.role === "annotation")
-        return { font, lineHeight: lh(1.5), weight: 400, padTop: 6, padRight: 8, padBottom: 6, padLeft: 10 };
-      return { font, lineHeight: lh(1.5), weight: it.role === "title" || it.role === "heading" ? 600 : 400, padTop: 4, padRight: 6, padBottom: 4, padLeft: 6 };
-    case "frame":
-    case "lane":
-      return { font: 13.5, lineHeight: 18, weight: 600, padTop: 8, padRight: 10, padBottom: 0, padLeft: 10, nowrap: true };
-    case "wireframe":
-      if (it.role === "heading")
-        return { font: 17, lineHeight: 22, weight: 600, padTop: 2, padRight: 4, padBottom: 2, padLeft: 4 };
-      if (it.role === "button")
-        return { font: 13, lineHeight: 17, weight: 500, padTop: 0, padRight: 6, padBottom: 0, padLeft: 6, center: true };
-      return { font: 13, lineHeight: 19.5, weight: 400, padTop: 2, padRight: 8, padBottom: 2, padLeft: 8 };
-    default:
-      return { font, lineHeight: lh(1.4), weight: 400, padTop: 4, padRight: 6, padBottom: 4, padLeft: 6 };
-  }
-}
-var WIDE = /[ᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꀀ-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]|[\u{1f300}-\u{1faff}]/u;
-function charEm(ch) {
-  if (WIDE.test(ch))
-    return 1;
-  if (ch === " ")
-    return 0.26;
-  if (/[iljtfrI.,:;'|!()[\]{}`]/.test(ch))
-    return 0.3;
-  if (/[mwMW@%]/.test(ch))
-    return 0.85;
-  if (/[A-Z]/.test(ch))
-    return 0.64;
-  if (/[0-9]/.test(ch))
-    return 0.56;
-  return 0.53;
-}
-function measure(text3, font, weight = 400) {
-  let em = 0;
-  for (const ch of text3)
-    em += charEm(ch);
-  return em * font * (weight >= 600 ? 1.05 : weight >= 500 ? 1.02 : 1);
-}
-function wrap(text3, width, font, weight = 400) {
-  const out = [];
-  const w2 = Math.max(width, font);
-  for (const para of text3.replace(/\r\n/g, "\n").split("\n")) {
-    const tokens = para.match(/[ \t]+|[^\sᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꀀ-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]+|./gu) ?? [""];
-    let line = "";
-    for (const tok of tokens) {
-      const next = line + tok;
-      if (measure(next.trimEnd(), font, weight) <= w2 || line === "") {
-        if (measure(tok, font, weight) > w2 && line === "") {
-          for (const ch of tok) {
-            if (measure(line + ch, font, weight) > w2 && line)
-              out.push(line), line = "";
-            line += ch;
-          }
-          continue;
-        }
-        line = next;
-        continue;
-      }
-      out.push(line.trimEnd());
-      line = /^\s+$/.test(tok) ? "" : tok;
-      if (measure(line, font, weight) > w2) {
-        const long = line;
-        line = "";
-        for (const ch of long) {
-          if (measure(line + ch, font, weight) > w2 && line)
-            out.push(line), line = "";
-          line += ch;
-        }
-      }
-    }
-    out.push(line.trimEnd());
-  }
-  return out;
-}
-function fitText(it) {
-  const box = textBoxOf(it);
-  const innerW = Math.max(1, it.w - box.padLeft - box.padRight);
-  const text3 = it.text ?? "";
-  const lines2 = box.nowrap ? [text3.split("\n")[0] ?? ""] : wrap(shownText(text3), innerW, box.font, box.weight);
-  const innerH = Math.max(0, it.h - box.padTop - box.padBottom);
-  const glyph = (box.lineHeight - box.font) / 2 + 0.6 * box.font;
-  const fits = innerH + 0.5 < glyph ? 0 : Math.floor((innerH + 0.5 - glyph) / box.lineHeight) + 1;
-  const needH = Math.ceil(lines2.length * box.lineHeight + box.padTop + box.padBottom);
-  const clipped = text3.trim() !== "" && (box.nowrap ? measure(lines2[0], box.font, box.weight) > innerW + 1 : lines2.length > fits);
-  return { box, lines: lines2, fits, clipped, needH, innerW };
-}
-function sizeToText(it, text3, o) {
-  const box = textBoxOf(it);
-  const padX = box.padLeft + box.padRight;
-  const longest = Math.max(0, ...shownText(text3).replace(/\r\n/g, "\n").split("\n").map((l) => measure(l, box.font, box.weight)));
-  const w2 = Math.ceil(Math.min(o.maxW, Math.max(o.minW, longest + padX + 6)));
-  const { needH } = fitText({ ...it, w: w2, h: 0, text: text3 });
-  return { w: w2, h: Math.max(o.minH ?? 0, needH + 4) };
 }
 
 // packages/canvas/dist/diagrams/unknownFields.js
@@ -43626,19 +44972,19 @@ function normalizeUiMock(raw) {
     const used = /* @__PURE__ */ new Set();
     const alloc = (explicit, text3, type) => {
       const base = explicit && explicit.trim() || slugify2(text3 ?? "") || type;
-      let id = base;
-      for (let n4 = 2; used.has(id); n4++)
-        id = `${base}-${n4}`;
-      used.add(id);
-      return id;
+      let id2 = base;
+      for (let n4 = 2; used.has(id2); n4++)
+        id2 = `${base}-${n4}`;
+      used.add(id2);
+      return id2;
     };
     const el = (n4, path16) => {
       const { type, id: _id, text: text3, label: label2, children, note, goto, traces: traces2, items, rows, sample, ...props } = n4;
       const words = text3 ?? label2;
-      const id = alloc(n4.id, words, type);
+      const id2 = alloc(n4.id, words, type);
       return {
-        id,
-        ref: `${sid}/${id}`,
+        id: id2,
+        ref: `${sid}/${id2}`,
         type,
         ...words !== void 0 ? { text: words } : {},
         textKey: text3 === void 0 && label2 !== void 0 ? "label" : "text",
@@ -43671,11 +45017,11 @@ function normalizeUiMock(raw) {
 function walkUi(els) {
   return els.flatMap((e) => [e, ...walkUi(e.children)]);
 }
-var WIDE2 = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/;
+var WIDE3 = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/;
 function textWidth(s, px = 14, bold = false) {
   let w2 = 0;
   for (const ch of s)
-    w2 += WIDE2.test(ch) ? px : ch === " " ? px * 0.3 : /[A-Z0-9]/.test(ch) ? px * 0.64 : /[il.,:;'|!]/.test(ch) ? px * 0.3 : px * 0.54;
+    w2 += WIDE3.test(ch) ? px : ch === " " ? px * 0.3 : /[A-Z0-9]/.test(ch) ? px * 0.64 : /[il.,:;'|!]/.test(ch) ? px * 0.3 : px * 0.54;
   return Math.ceil(w2 * (bold ? 1.07 : 1));
 }
 function lineCount(s, px, maxW, bold = false) {
@@ -43980,9 +45326,9 @@ function checkUiMock(raw) {
           out.push({ severity: "warning", element: e.ref, message: `${NOTE_RULE}: ${t.at} "${shortText(t.text)}" (${word}) ${NOTE_RULE_MESSAGE}` });
       }
     }
-    for (const [id, n4] of explicit)
+    for (const [id2, n4] of explicit)
       if (n4 > 1)
-        out.push({ severity: "warning", element: `${s.id}/${id}`, message: `id "${id}" is used ${n4} times in screen ${s.id}; the others become ${id}-2 \u2026` });
+        out.push({ severity: "warning", element: `${s.id}/${id2}`, message: `id "${id2}" is used ${n4} times in screen ${s.id}; the others become ${id2}-2 \u2026` });
   }
   for (const f of m2.flows) {
     if (!screens.has(f.to))
@@ -44134,7 +45480,7 @@ function resolveOn(items, on, scope) {
   if (!want)
     return void 0;
   const pool = items.filter(annotatable);
-  const pick3 = (hits) => hits.find((i) => !i.data?.occurrence) ?? hits[0];
+  const pick3 = (hits2) => hits2.find((i) => !i.data?.occurrence) ?? hits2[0];
   return pool.find((i) => i.id === want) ?? pool.find((i) => i.id === `${scope}.${want}`) ?? pick3(pool.filter((i) => i.data?.element === want)) ?? pick3(pool.filter((i) => typeof i.text === "string" && i.text.trim() === want));
 }
 var ON_NAMES = {
@@ -44144,7 +45490,8 @@ var ON_NAMES = {
   wireframe: "a screen (`<screen>`) or an element (`<screen>/<element>`: the slug of its text, else its role) by id, or its text",
   "ui-mock": "a screen (`<screen>`) or an element (`<screen>/<element>`) \u2014 a stack, row or grid is not drawn: name an element in it",
   kanban: "a card by its id (else the slug of its title) or its title, or a column by the slug of its name",
-  workflow: "a step or a trigger by its id"
+  workflow: "a step or a trigger by its id",
+  structure: "a node by its id"
 };
 function unresolvedAnnotations(kind, content, items, scope) {
   const list3 = annotationsIn(content);
@@ -44266,30 +45613,30 @@ function renderWireframe(raw, opts = {}) {
   const c = wireframeSchema.parse(raw);
   const now = opts.now ?? (/* @__PURE__ */ new Date()).toISOString();
   const scope = opts.scope ?? "wf";
-  const id = (role, name) => stableId(scope, role, name);
+  const id2 = (role, name) => stableId(scope, role, name);
   const alloc = idAllocator();
   const screens = [];
-  let sx = PAD;
+  let sx = PAD2;
   c.screens.forEach((s, si) => {
     const width = s.w ?? 960;
     const gridPad = 16;
     const colW = (width - gridPad * 2) / 12;
     const rows = s.h ?? Math.max(8, ...s.elements.map((e) => e.y + (e.h ?? 1))) + 1;
     const height = rows * ROW + gridPad * 2 + 32;
-    const screenId = id("screen", s.name);
+    const screenId = id2("screen", s.name);
     const screenEl = alloc(void 0, s.name, "screen");
-    const screen = make({ id: screenId, type: "wireframe", x: sx, y: PAD, w: width, h: height, text: s.name, role: "screen", color: "white", order: si, data: { element: screenEl } }, now);
+    const screen = make({ id: screenId, type: "wireframe", x: sx, y: PAD2, w: width, h: height, text: s.name, role: "screen", color: "white", order: si, data: { element: screenEl } }, now);
     const laid = { screen, items: [], notes: [] };
     s.elements.forEach((e, ei) => {
       const ex = sx + gridPad + e.x * colW;
-      const ey = PAD + 32 + gridPad + e.y * ROW;
+      const ey = PAD2 + 32 + gridPad + e.y * ROW;
       const ew = e.w * colW - 8;
       const eh = (e.h ?? 1) * ROW - 8;
-      const elId = id(e.role, `${s.name}/${e.text ?? ""}#${ei}`);
+      const elId = id2(e.role, `${s.name}/${e.text ?? ""}#${ei}`);
       const element = alloc(`${screenEl}/${slugify2(e.text ?? "") || e.role}`, e.role);
       laid.items.push(make({ id: elId, type: "wireframe", x: ex, y: ey, w: ew, h: eh, text: e.text, role: e.role, color: "grey", parent: screenId, order: ei, data: { element } }, now));
       if (e.note)
-        laid.notes.push({ id: id("comment", `${s.name}/${e.text ?? ""}#${ei}`), text: e.note, on: element, target: elId, anchorX: ex, anchorY: ey, seq: ei });
+        laid.notes.push({ id: id2("comment", `${s.name}/${e.text ?? ""}#${ei}`), text: e.note, on: element, target: elId, anchorX: ex, anchorY: ey, seq: ei });
     });
     screens.push(laid);
     sx += width + SCREEN_GAP;
@@ -44364,10 +45711,10 @@ function layered(nodes, edges, opts = {}) {
   const queue = nodes.filter((n4) => indeg.get(n4.id) === 0).map((n4) => n4.id);
   const layer = /* @__PURE__ */ new Map();
   for (let qi = 0; qi < queue.length; qi++) {
-    const id = queue[qi];
-    const ps = preds.get(id);
-    layer.set(id, known.get(id).source ? 0 : ps.length ? Math.max(...ps.map((p) => layer.get(p))) + 1 : 1);
-    for (const s of succs.get(id)) {
+    const id2 = queue[qi];
+    const ps = preds.get(id2);
+    layer.set(id2, known.get(id2).source ? 0 : ps.length ? Math.max(...ps.map((p) => layer.get(p))) + 1 : 1);
+    for (const s of succs.get(id2)) {
       indeg.set(s, indeg.get(s) - 1);
       if (indeg.get(s) === 0)
         queue.push(s);
@@ -44395,17 +45742,17 @@ function layered(nodes, edges, opts = {}) {
       return;
     let prev = e.from;
     for (let l = layer.get(e.from) + 1; l < layer.get(e.to); l++) {
-      const id = `\0${i}:${l}`;
-      layers[l].push({ id, h: laneH, dummy: true });
-      link(prev, id);
-      prev = id;
+      const id2 = `\0${i}:${l}`;
+      layers[l].push({ id: id2, h: laneH, dummy: true });
+      link(prev, id2);
+      prev = id2;
     }
     link(prev, e.to);
   });
   const pos = /* @__PURE__ */ new Map();
   const index = () => layers.forEach((ls) => ls.forEach((s, i) => pos.set(s.id, i)));
   index();
-  const crossings = () => {
+  const crossings2 = () => {
     let c = 0;
     for (let l = 0; l < layers.length - 1; l++) {
       const segs = [];
@@ -44428,7 +45775,7 @@ function layered(nodes, edges, opts = {}) {
     ls.forEach((s, i) => pos.set(s.id, i));
   };
   let best = layers.map((ls) => [...ls]);
-  let bestC = crossings();
+  let bestC = crossings2();
   for (let it = 0; it < (opts.sweeps ?? 12) && bestC > 0; it++) {
     if (it % 2 === 0)
       for (let l = 1; l < layers.length; l++)
@@ -44436,7 +45783,7 @@ function layered(nodes, edges, opts = {}) {
     else
       for (let l = layers.length - 2; l >= 0; l--)
         sortBy(layers[l], slotDown);
-    const c = crossings();
+    const c = crossings2();
     if (c < bestC)
       bestC = c, best = layers.map((ls) => [...ls]);
   }
@@ -44448,7 +45795,7 @@ function layered(nodes, edges, opts = {}) {
     for (const s of ls)
       y2.set(s.id, at3), at3 += s.h + gap;
   }
-  const centre2 = (id, h) => y2.get(id) + h / 2;
+  const centre2 = (id2, h) => y2.get(id2) + h / 2;
   const hOf = new Map(layers.flat().map((s) => [s.id, s.h]));
   const median = (xs) => {
     const s = [...xs].sort((a, b2) => a - b2);
@@ -44542,16 +45889,16 @@ function renderWorkflow(raw, opts = {}) {
   const lay = layered(c.nodes.map((n4) => ({ id: n4.id, source: n4.kind === "trigger", h: STICKY_H })), c.edges.map((e) => ({ from: e.from, to: e.to })), { gap: GAP + 10 });
   const layer = lay.layer;
   const agentId = (a) => `${scope}.agent.${a}`;
-  const frameH = c.agents.length ? LANE_HEADER + AGENT_H + PAD : 0;
-  const graphTop = PAD + (frameH ? frameH + GAP * 2 : 0);
+  const frameH = c.agents.length ? LANE_HEADER + AGENT_H + PAD2 : 0;
+  const graphTop = PAD2 + (frameH ? frameH + GAP * 2 : 0);
   const labelOf = (n4) => n4.label ?? n4.id;
   for (const n4 of c.nodes) {
     const l = layer.get(n4.id);
-    const row = [...layer].filter(([id, k2]) => k2 === l && lay.y.get(id) < lay.y.get(n4.id)).length;
+    const row = [...layer].filter(([id2, k2]) => k2 === l && lay.y.get(id2) < lay.y.get(n4.id)).length;
     items.push(make({
       id: nodeId(n4.id),
       type: "card",
-      x: PAD + l * COL4,
+      x: PAD2 + l * COL4,
       y: graphTop + lay.y.get(n4.id),
       w: STICKY_W,
       h: STICKY_H,
@@ -44575,8 +45922,8 @@ function renderWorkflow(raw, opts = {}) {
     const cards = c.agents.map((a, i) => make({
       id: agentId(a.id),
       type: "card",
-      x: PAD + PAD + i * (AGENT_W + AGENT_GAP),
-      y: PAD + LANE_HEADER,
+      x: PAD2 + PAD2 + i * (AGENT_W + AGENT_GAP),
+      y: PAD2 + LANE_HEADER,
       w: AGENT_W,
       h: AGENT_H,
       text: `@${a.id}
@@ -44587,7 +45934,7 @@ ${a.model ?? "model?"} \xB7 ${a.runner ?? "claude-code"}`,
       order: i,
       data: { agent: a.id, model: a.model, runner: a.runner ?? "claude-code", tools: a.tools ?? [], effort: a.effort, steps: a.steps, delegates: a.delegates ?? [], description: a.description, legacy: !!a.legacy, ...a.detail ? { detail: a.detail } : {} }
     }, now));
-    const frame = fit(make({ id: `${scope}.agents`, type: "frame", x: PAD, y: PAD, w: 0, h: 0, text: "Agents", role: "agents", color: "grey" }, now), cards, PAD, LANE_HEADER);
+    const frame = fit(make({ id: `${scope}.agents`, type: "frame", x: PAD2, y: PAD2, w: 0, h: 0, text: "Agents", role: "agents", color: "grey" }, now), cards, PAD2, LANE_HEADER);
     items.unshift(frame, ...cards);
     for (const a of c.agents) {
       for (const step of a.steps)
@@ -44599,7 +45946,7 @@ ${a.model ?? "model?"} \xB7 ${a.runner ?? "claude-code"}`,
     }
   }
   if (c.name)
-    items.unshift(make({ id: `${scope}.title`, type: "text", x: PAD, y: PAD - 36, w: 400, h: 28, text: c.name, role: "title", color: "white" }, now));
+    items.unshift(make({ id: `${scope}.title`, type: "text", x: PAD2, y: PAD2 - 36, w: 400, h: 28, text: c.name, role: "title", color: "white" }, now));
   return offsetAll(items, opts.at);
 }
 
@@ -44690,174 +46037,6 @@ function bottomOf(board, column, h) {
   const last = cards[cards.length - 1];
   const y2 = last ? last.y + last.h + CARD_GAP : column.y + COLUMN_HEADER + CARD_GAP;
   return { x: column.x + COLUMN_PAD, y: y2, laneH: Math.max(column.h, y2 + h + COLUMN_PAD - column.y) };
-}
-
-// packages/canvas/dist/edgeLabel.js
-var EDGE_LABEL = {
-  /** label text on a wire */
-  font: 11,
-  /** a domain-story verb (it carries the sentence, so a little larger — still under the 12.5 px pictogram names) */
-  dsFont: 12,
-  lineHeight: 14,
-  padX: 4,
-  padY: 1,
-  /** widest a label gets before it wraps */
-  maxW: 168,
-  /** at most this many lines; the rest is cut with … */
-  maxLines: 2,
-  /** air kept between a label and any card */
-  gap: 3,
-  /** the dot shown when the label fits nowhere */
-  dot: 10
-};
-function labelControl(data) {
-  const l = data?.label;
-  if (!l || typeof l !== "object" || Array.isArray(l))
-    return {};
-  const o = l;
-  const out = {};
-  if (typeof o.at === "number" && Number.isFinite(o.at))
-    out.at = Math.min(1, Math.max(0, o.at));
-  if (typeof o.short === "string" && o.short.trim())
-    out.short = o.short.trim();
-  return out;
-}
-function isLabelObstacle(it) {
-  if (it.type === "arrow" || it.type === "comment" || it.type === "frame" || it.type === "lane")
-    return false;
-  if (it.type === "wireframe" && it.role === "screen")
-    return false;
-  if (it.type === "ui" && it.data?.ui?.container)
-    return false;
-  if (DECOR.has(it.role ?? "") || it.w <= 8 || it.h <= 8)
-    return false;
-  return true;
-}
-var DECOR = /* @__PURE__ */ new Set(["pivotal", "release-cut", "phase", "legend-title", "scope"]);
-function cutLine(s, maxW, font) {
-  const t = s.replace(/\s+/g, " ").trim();
-  if (measure(t, font) <= maxW)
-    return t;
-  let out = "";
-  for (const ch of t) {
-    if (measure(out + ch + "\u2026", font) > maxW)
-      break;
-    out += ch;
-  }
-  return out.trimEnd() + "\u2026";
-}
-function labelLines(text3, width, font = EDGE_LABEL.font, maxLines = EDGE_LABEL.maxLines) {
-  const t = text3.replace(/\s+/g, " ").trim();
-  if (!t)
-    return { lines: [], cut: false };
-  if (measure(t, font) <= width)
-    return { lines: [t], cut: false };
-  const all = wrap(t, width, font);
-  if (all.length <= maxLines)
-    return { lines: all, cut: false };
-  const kept = all.slice(0, maxLines - 1);
-  const restStart = kept.reduce((n4, l) => t.indexOf(l, n4) + l.length, 0);
-  return { lines: [...kept, cutLine(t.slice(restStart), width, font)], cut: true };
-}
-function labelSize(lines2, font = EDGE_LABEL.font) {
-  const w2 = Math.max(0, ...lines2.map((l) => measure(l, font))) + EDGE_LABEL.padX * 2;
-  const lh = font === EDGE_LABEL.font ? EDGE_LABEL.lineHeight : Math.round(font * 1.25);
-  return { w: Math.ceil(w2), h: lines2.length * lh + EDGE_LABEL.padY * 2 };
-}
-var hit = (r2, b2, gap) => r2.x < b2.x + b2.w + gap && r2.x + r2.w + gap > b2.x && r2.y < b2.y + b2.h + gap && r2.y + r2.h + gap > b2.y;
-function labelHits(x2, y2, w2, h, boxes, gap = EDGE_LABEL.gap) {
-  const r2 = { x: x2 - w2 / 2, y: y2 - h / 2, w: w2, h };
-  return boxes.filter((b2) => hit(r2, b2, gap));
-}
-function pointAlong(path16, t) {
-  const lens = path16.slice(1).map((p, i) => Math.hypot(p.x - path16[i].x, p.y - path16[i].y));
-  const total = lens.reduce((a, b2) => a + b2, 0);
-  let d = total * t;
-  for (let i = 0; i < lens.length; i++) {
-    if (d <= lens[i] || i === lens.length - 1) {
-      const k2 = lens[i] ? Math.min(1, d / lens[i]) : 0;
-      return { x: path16[i].x + (path16[i + 1].x - path16[i].x) * k2, y: path16[i].y + (path16[i + 1].y - path16[i].y) * k2 };
-    }
-    d -= lens[i];
-  }
-  return path16[0];
-}
-var FRACTIONS = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9];
-function spots(path16, at3) {
-  const out = [];
-  const segs = path16.slice(1).map((b2, i) => ({ a: path16[i], b: b2, i })).filter((s) => Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) > 1);
-  const dirOf = (s) => {
-    const l = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) || 1;
-    return { x: (s.b.x - s.a.x) / l, y: (s.b.y - s.a.y) / l };
-  };
-  if (at3 !== void 0 && segs.length) {
-    const p = pointAlong(path16, at3);
-    const seg = segs.find((s) => Math.abs((s.b.x - s.a.x) * (p.y - s.a.y) - (s.b.y - s.a.y) * (p.x - s.a.x)) < 1 && p.x >= Math.min(s.a.x, s.b.x) - 1 && p.x <= Math.max(s.a.x, s.b.x) + 1 && p.y >= Math.min(s.a.y, s.b.y) - 1 && p.y <= Math.max(s.a.y, s.b.y) + 1) ?? segs[0];
-    out.push({ p, dir: dirOf(seg) });
-  }
-  const horizontal = (s) => Math.abs(s.b.y - s.a.y) < 1;
-  const ordered = [...segs.filter(horizontal), ...segs.filter((s) => !horizontal(s))];
-  for (const s of ordered)
-    for (const t of FRACTIONS)
-      out.push({ p: { x: s.a.x + (s.b.x - s.a.x) * t, y: s.a.y + (s.b.y - s.a.y) * t }, dir: dirOf(s) });
-  return out;
-}
-function placeEdgeLabel(text3, path16, boxes, o = {}) {
-  const full = text3.replace(/\s+/g, " ").trim();
-  if (!full || path16.length < 2)
-    return void 0;
-  const font = o.font ?? EDGE_LABEL.font;
-  const xs = path16.map((p) => p.x);
-  const ys = path16.map((p) => p.y);
-  const m2 = EDGE_LABEL.maxW;
-  const near = boxes.filter((b2) => b2.x < Math.max(...xs) + m2 && b2.x + b2.w > Math.min(...xs) - m2 && b2.y < Math.max(...ys) + m2 && b2.y + b2.h > Math.min(...ys) - m2);
-  const variants = [];
-  const seen = /* @__PURE__ */ new Set();
-  const push = (mode, lines2) => {
-    const k2 = lines2.join("\n");
-    if (!lines2.length || seen.has(k2))
-      return;
-    seen.add(k2);
-    variants.push({ mode, lines: lines2 });
-  };
-  const whole = labelLines(full, EDGE_LABEL.maxW, font);
-  push(whole.cut ? "cut" : "full", whole.lines);
-  if (o.short) {
-    const s = labelLines(o.short, EDGE_LABEL.maxW, font);
-    push(s.cut ? "cut" : "short", s.lines);
-  }
-  for (const w2 of [120, 88, 60]) {
-    const src = o.short ?? full;
-    const l = labelLines(src, w2, font);
-    push(l.cut ? "cut" : o.short ? "short" : "full", l.lines);
-    push("cut", [cutLine(src, w2, font)]);
-  }
-  const tries = spots(path16, o.at);
-  for (const v2 of variants) {
-    const { w: w2, h } = labelSize(v2.lines, font);
-    for (const p of o.prefer ?? [])
-      if (!labelHits(p.x, p.y, w2, h, near).length)
-        return { mode: v2.mode, x: p.x, y: p.y, w: w2, h, lines: v2.lines, text: full, font };
-    for (const s of tries)
-      if (!labelHits(s.p.x, s.p.y, w2, h, near).length)
-        return { mode: v2.mode, x: s.p.x, y: s.p.y, w: w2, h, lines: v2.lines, text: full, font };
-    for (const s of tries) {
-      let nx = -s.dir.y;
-      let ny = s.dir.x;
-      if (ny > 0 || ny === 0 && nx > 0)
-        nx = -nx, ny = -ny;
-      const d = Math.abs(nx) * (w2 / 2) + Math.abs(ny) * (h / 2) + 2;
-      for (const k2 of [1, -1]) {
-        const x2 = s.p.x + nx * d * k2;
-        const y2 = s.p.y + ny * d * k2;
-        if (!labelHits(x2, y2, w2, h, near).length)
-          return { mode: v2.mode, x: x2, y: y2, w: w2, h, lines: v2.lines, text: full, font };
-      }
-    }
-  }
-  const D2 = EDGE_LABEL.dot;
-  const dotAt = tries.find((s) => !labelHits(s.p.x, s.p.y, D2, D2, near, 1).length)?.p ?? pointAlong(path16, 0.5);
-  return { mode: "dot", x: dotAt.x, y: dotAt.y, w: D2, h: D2, lines: [], text: full, font };
 }
 
 // packages/canvas/dist/templates/domain-story.js
@@ -44956,7 +46135,7 @@ var PREFERENCES = [
   [[1, 1], [1, -1], [1, 0], [0, 1], [0, -1], [-1, 1], [-1, -1], [-1, 0], [2, 0], [2, 1], [2, -1], [0, 2]]
 ];
 var SLOTS = [[1, 0], [1, 0.8], [1, -0.8], [0, 1], [0, -1], [-1, 0.8], [-1, -0.8], [-1, 0], [1.6, 0], [0, 1.7], [0, -1.7]];
-var copyKey = (id, k2) => k2 === 1 ? id : `${id}#${k2}`;
+var copyKey = (id2, k2) => k2 === 1 ? id2 : `${id2}#${k2}`;
 var parseCopyKey = (key) => {
   const i = key.lastIndexOf("#");
   return i > 0 ? { id: key.slice(0, i), copy: Number(key.slice(i + 1)) } : { id: key, copy: 1 };
@@ -44967,20 +46146,20 @@ function layoutWith(m2, sentences, order, pref, g2) {
   const cell2 = /* @__PURE__ */ new Map();
   const taken = /* @__PURE__ */ new Set();
   const nextTo = /* @__PURE__ */ new Map();
-  const put = (id, c, r2) => {
-    cell2.set(id, [c, r2]);
+  const put = (id2, c, r2) => {
+    cell2.set(id2, [c, r2]);
     taken.add(`${c},${r2}`);
   };
-  const near = (id, partner) => {
-    nextTo.set(id, partner);
+  const near = (id2, partner) => {
+    nextTo.set(id2, partner);
     const [pc, pr] = cell2.get(partner);
     for (const [dc, dr] of pref)
       if (!taken.has(`${pc + dc},${pr + dr}`))
-        return put(id, pc + dc, pr + dr);
+        return put(id2, pc + dc, pr + dr);
     let c = pc + 1;
     while (taken.has(`${c},${pr}`))
       c++;
-    put(id, c, pr);
+    put(id2, c, pr);
   };
   const cast = /* @__PURE__ */ new Map();
   const again = /* @__PURE__ */ new Map();
@@ -44990,21 +46169,21 @@ function layoutWith(m2, sentences, order, pref, g2) {
     put(order[0], 0, 0);
     for (const s of sentences) {
       const members2 = [s.actor, ...receiversOf(s)];
-      for (const id of members2) {
-        if (cell2.has(id))
+      for (const id2 of members2) {
+        if (cell2.has(id2))
           continue;
         const partner = members2.find((p) => cell2.has(p)) ?? [...cell2.keys()][cell2.size - 1];
-        near(id, partner);
+        near(id2, partner);
       }
       cast.set(s.id, { actor: s.actor, to: receiversOf(s) });
     }
-    for (const id of order)
-      if (!cell2.has(id))
-        near(id, [...cell2.keys()][cell2.size - 1]);
+    for (const id2 of order)
+      if (!cell2.has(id2))
+        near(id2, [...cell2.keys()][cell2.size - 1]);
   }
   const actor = /* @__PURE__ */ new Map();
-  for (const [id, [c, r2]] of cell2)
-    actor.set(id, { x: c * g2.cellW, y: r2 * g2.cellH, w: ICON_W, h: ICON_H });
+  for (const [id2, [c, r2]] of cell2)
+    actor.set(id2, { x: c * g2.cellW, y: r2 * g2.cellH, w: ICON_W, h: ICON_H });
   const boxes = [...actor.values()];
   const free = (b2) => !boxes.some((o) => overlaps(o, b2));
   const wayCount = /* @__PURE__ */ new Map();
@@ -45080,11 +46259,11 @@ function placeWithCopies(m2, sentences, order, g2, cell2, put, near, cast, again
   const repeats = new Set(m2.actors.filter((a) => a.repeat).map((a) => a.id));
   const copies = /* @__PURE__ */ new Map();
   let last;
-  const draw = (id, partner) => {
-    const list3 = copies.get(id) ?? [];
-    const key = copyKey(id, list3.length + 1);
+  const draw = (id2, partner) => {
+    const list3 = copies.get(id2) ?? [];
+    const key = copyKey(id2, list3.length + 1);
     list3.push(key);
-    copies.set(id, list3);
+    copies.set(id2, list3);
     if (partner)
       near(key, partner);
     else if (last)
@@ -45117,10 +46296,10 @@ function placeWithCopies(m2, sentences, order, g2, cell2, put, near, cast, again
     }
     return true;
   };
-  const nearest = (id, to) => {
+  const nearest = (id2, to) => {
     let best;
     let d = Infinity;
-    for (const k2 of copies.get(id) ?? []) {
+    for (const k2 of copies.get(id2) ?? []) {
       const e = to.length ? Math.min(...to.map((t) => dist(k2, t))) : 0;
       if (e < d)
         best = k2, d = e;
@@ -45130,29 +46309,29 @@ function placeWithCopies(m2, sentences, order, g2, cell2, put, near, cast, again
   let previous = [];
   for (const s of sentences) {
     const members2 = [s.actor, ...receiversOf(s)];
-    const forced = new Set((s.drawAgain ?? []).filter((id) => members2.includes(id)));
+    const forced = new Set((s.drawAgain ?? []).filter((id2) => members2.includes(id2)));
     const chosen = /* @__PURE__ */ new Map();
-    let anchor3;
-    for (const id of members2) {
-      const hit2 = forced.has(id) ? void 0 : nearest(id, previous);
-      if (hit2 && (!anchor3 || hit2.d < anchor3.d))
-        anchor3 = { id, ...hit2 };
+    let anchor4;
+    for (const id2 of members2) {
+      const hit2 = forced.has(id2) ? void 0 : nearest(id2, previous);
+      if (hit2 && (!anchor4 || hit2.d < anchor4.d))
+        anchor4 = { id: id2, ...hit2 };
     }
-    if (!anchor3)
-      anchor3 = { id: s.actor, key: draw(s.actor, void 0), d: 0 };
-    else if (anchor3.d > REUSE_CELLS && repeats.has(anchor3.id) && previous.length)
-      anchor3 = { id: anchor3.id, key: draw(anchor3.id, previous[previous.length - 1]), d: 0 };
-    chosen.set(anchor3.id, anchor3.key);
-    if (forced.has(anchor3.id))
-      again.set(anchor3.key, s.id);
-    for (const id of members2) {
-      if (chosen.has(id))
+    if (!anchor4)
+      anchor4 = { id: s.actor, key: draw(s.actor, void 0), d: 0 };
+    else if (anchor4.d > REUSE_CELLS && repeats.has(anchor4.id) && previous.length)
+      anchor4 = { id: anchor4.id, key: draw(anchor4.id, previous[previous.length - 1]), d: 0 };
+    chosen.set(anchor4.id, anchor4.key);
+    if (forced.has(anchor4.id))
+      again.set(anchor4.key, s.id);
+    for (const id2 of members2) {
+      if (chosen.has(id2))
         continue;
-      const hit2 = forced.has(id) ? void 0 : nearest(id, [anchor3.key]);
-      const reuse = hit2 && (!repeats.has(id) || hit2.d <= REUSE_CELLS && clean2(anchor3.key, hit2.key));
-      chosen.set(id, reuse ? hit2.key : draw(id, anchor3.key));
-      if (forced.has(id))
-        again.set(chosen.get(id), s.id);
+      const hit2 = forced.has(id2) ? void 0 : nearest(id2, [anchor4.key]);
+      const reuse = hit2 && (!repeats.has(id2) || hit2.d <= REUSE_CELLS && clean2(anchor4.key, hit2.key));
+      chosen.set(id2, reuse ? hit2.key : draw(id2, anchor4.key));
+      if (forced.has(id2))
+        again.set(chosen.get(id2), s.id);
     }
     const c = { actor: chosen.get(s.actor), to: receiversOf(s).map((r2) => chosen.get(r2)) };
     for (const r2 of c.to)
@@ -45160,9 +46339,9 @@ function placeWithCopies(m2, sentences, order, g2, cell2, put, near, cast, again
     cast.set(s.id, c);
     previous = [c.actor, ...c.to];
   }
-  for (const id of order)
-    if (!copies.has(id))
-      draw(id, void 0);
+  for (const id2 of order)
+    if (!copies.has(id2))
+      draw(id2, void 0);
 }
 function facing(from, to) {
   const a = centre(from);
@@ -45176,7 +46355,7 @@ function facing(from, to) {
 function bestLayout(m2) {
   const sentences = [...m2.sentences].sort((a, b2) => a.seq - b2.seq);
   const order = [];
-  const seen = (id) => void (order.includes(id) || order.push(id));
+  const seen = (id2) => void (order.includes(id2) || order.push(id2));
   for (const s of sentences) {
     seen(s.actor);
     s.to.forEach(seen);
@@ -45214,12 +46393,12 @@ function renderDomainStory(raw, opts = {}) {
   }
   const drawings = drawsCopies(m2) ? best.drawn : order;
   const actorId = (key) => {
-    const { id, copy } = parseCopyKey(key);
-    return copy > 1 ? `${itemId("actor", id)}.${copy}` : itemId("actor", id);
+    const { id: id2, copy } = parseCopyKey(key);
+    return copy > 1 ? `${itemId("actor", id2)}.${copy}` : itemId("actor", id2);
   };
   drawings.forEach((key, i) => {
-    const { id, copy } = parseCopyKey(key);
-    const a = m2.actors.find((x2) => x2.id === id);
+    const { id: id2, copy } = parseCopyKey(key);
+    const a = m2.actors.find((x2) => x2.id === id2);
     const b2 = best.actor.get(key);
     const traces2 = actorTraces.get(key);
     const again = copy > 1 ? best.again.get(key) : void 0;
@@ -45285,19 +46464,19 @@ function renderDomainStory(raw, opts = {}) {
     }
   }
   const outlines = [];
-  const drawingsIn = (id, members2) => {
+  const drawingsIn = (id2, members2) => {
     const used = /* @__PURE__ */ new Set();
     for (const s of sentences) {
       if (!members2.includes(s.id) && !(s.object && members2.includes(s.object)))
         continue;
       const c = best.cast.get(s.id);
       for (const k2 of [c.actor, ...c.to])
-        if (parseCopyKey(k2).id === id)
+        if (parseCopyKey(k2).id === id2)
           used.add(k2);
     }
-    return used.size > 1 || used.size === 1 && !used.has(id) ? [...used].map((k2) => actorItem.get(k2)).filter(Boolean) : [actorItem.get(id)];
+    return used.size > 1 || used.size === 1 && !used.has(id2) ? [...used].map((k2) => actorItem.get(k2)).filter(Boolean) : [actorItem.get(id2)];
   };
-  const memberItems = (members2) => members2.flatMap((id) => actorItem.has(id) ? drawingsIn(id, members2) : [objectItem.get(id) ?? [...objectItem.values()].find((o) => o.data?.workObject === id)]).filter((b2) => !!b2);
+  const memberItems = (members2) => members2.flatMap((id2) => actorItem.has(id2) ? drawingsIn(id2, members2) : [objectItem.get(id2) ?? [...objectItem.values()].find((o) => o.data?.workObject === id2)]).filter((b2) => !!b2);
   const shaped = groupOutlines(m2.groups.map((g2) => ({ id: g2.id, members: [...new Set(memberItems(g2.members).map((i) => i.id))], boxes: memberItems(g2.members) })));
   for (const g2 of m2.groups) {
     const o = shaped.get(g2.id);
@@ -45309,10 +46488,10 @@ function renderDomainStory(raw, opts = {}) {
   const all = [...outlines, ...items.filter((i) => i.type !== "arrow")];
   const minX = Math.min(...all.map((i) => i.x));
   const minY = Math.min(...all.map((i) => i.y));
-  const shifted = [...outlines, ...items].map((i) => i.type === "arrow" ? i : { ...i, x: i.x - minX + PAD, y: i.y - minY + PAD });
+  const shifted = [...outlines, ...items].map((i) => i.type === "arrow" ? i : { ...i, x: i.x - minX + PAD2, y: i.y - minY + PAD2 });
   const bottom = Math.max(...shifted.filter((i) => i.type !== "arrow").map((i) => i.y + i.h));
   const legendY = bottom + 90;
-  const legend2 = [make({ id: itemId("legend-title", "legend"), type: "text", x: PAD, y: legendY, w: 560, h: 24, text: "Legend \u2014 Domain Storytelling (domainstorytelling.org)", role: "legend-title" }, now)];
+  const legend2 = [make({ id: itemId("legend-title", "legend"), type: "text", x: PAD2, y: legendY, w: 560, h: 24, text: "Legend \u2014 Domain Storytelling (domainstorytelling.org)", role: "legend-title" }, now)];
   const entries = [
     ["actor", "person", "person"],
     ["actor", "group", "group"],
@@ -45322,20 +46501,20 @@ function renderDomainStory(raw, opts = {}) {
   ];
   entries.forEach(([what, kind, text3], i) => {
     const w2 = what === "activity" ? 260 : 110;
-    const x2 = PAD + i * 130 + (what === "activity" ? 10 : 0);
+    const x2 = PAD2 + i * 130 + (what === "activity" ? 10 : 0);
     legend2.push(make({ id: itemId("legend", `l${i}`), type: "card", x: x2, y: legendY + 36, w: w2, h: 88, text: text3, role: "legend", data: { ds: `legend-${what}`, kind } }, now));
   });
   const facets = [m2.scope.granularity, m2.scope.time, m2.scope.purity].filter(Boolean);
   if (facets.length)
-    legend2.push(make({ id: itemId("scope", "scope"), type: "text", x: PAD + 4 * 130 + 290, y: legendY + 50, w: 520, h: 64, text: `Scope: ${facets.join(" \xB7 ")}`, role: "scope", data: { scope: m2.scope } }, now));
+    legend2.push(make({ id: itemId("scope", "scope"), type: "text", x: PAD2 + 4 * 130 + 290, y: legendY + 50, w: 520, h: 64, text: `Scope: ${facets.join(" \xB7 ")}`, role: "scope", data: { scope: m2.scope } }, now));
   const kinds = [...new Set(m2.annotations.flatMap((n4) => n4.kind ? [n4.kind] : []))].sort();
   kinds.forEach((k2, i) => {
-    legend2.push(make({ id: itemId("legend", `note-${k2}`), type: "text", x: PAD + i * 170, y: legendY + 140, w: 150, h: 30, text: DS_NOTE_LABELS[k2], role: "annotation", color: DS_NOTE_COLORS[k2], data: { ds: "annotation", noteKind: k2, legend: true } }, now));
+    legend2.push(make({ id: itemId("legend", `note-${k2}`), type: "text", x: PAD2 + i * 170, y: legendY + 140, w: 150, h: 30, text: DS_NOTE_LABELS[k2], role: "annotation", color: DS_NOTE_COLORS[k2], data: { ds: "annotation", noteKind: k2, legend: true } }, now));
   });
   const onBoard = new Set(shifted.flatMap((i) => highlightsOf(i.data).map((h) => h.id)));
   const top = legendY + (kinds.length ? 186 : 140);
-  m2.highlights.filter((h) => onBoard.has(h.id)).forEach(({ id, text: text3, color, mark }, i) => {
-    legend2.push(make({ id: itemId("legend", `highlight-${id}`), type: "card", x: PAD + i % 3 * 264, y: top + Math.floor(i / 3) * 42, w: 248, h: 34, text: text3, role: "legend", data: { ds: "legend-highlight", highlights: [{ id, text: text3, color, mark }] } }, now));
+  m2.highlights.filter((h) => onBoard.has(h.id)).forEach(({ id: id2, text: text3, color, mark }, i) => {
+    legend2.push(make({ id: itemId("legend", `highlight-${id2}`), type: "card", x: PAD2 + i % 3 * 264, y: top + Math.floor(i / 3) * 42, w: 248, h: 34, text: text3, role: "legend", data: { ds: "legend-highlight", highlights: [{ id: id2, text: text3, color, mark }] } }, now));
   });
   return offsetAll([...shifted, ...legend2], opts.at).map((i) => nearOf.has(i.id) ? withHints(i, { near: nearOf.get(i.id) }) : i);
 }
@@ -45356,8 +46535,8 @@ function groupOutlines(groups) {
     const raw = union2(g2.boxes);
     const inner = [...out.entries()].filter(([, o]) => !o.nestedIn && subset(o.set, set2));
     const core = union2([raw, ...inner.map(([, o]) => ({ x: o.box.x - GROUP_NEST, y: o.box.y - GROUP_NEST - GROUP_TITLE_H, w: o.box.w + 2 * GROUP_NEST, h: o.box.h + 2 * GROUP_NEST + GROUP_TITLE_H }))]);
-    for (const [id, o] of inner)
-      o.nestedIn = g2.id === id ? void 0 : g2.id;
+    for (const [id2, o] of inner)
+      o.nestedIn = g2.id === id2 ? void 0 : g2.id;
     const box = { x: core.x - GROUP_PAD_X, y: core.y - GROUP_PAD_TOP, w: core.w + 2 * GROUP_PAD_X, h: core.h + GROUP_PAD_TOP + GROUP_PAD_BOTTOM };
     out.set(g2.id, { box, core, set: set2, overlaps: [] });
   }
@@ -45409,7 +46588,7 @@ function groupOutlines(groups) {
       A.overlaps.push(ids[j2]);
       B2.overlaps.push(ids[i]);
     }
-  return new Map([...out].map(([id, o]) => [id, { box: o.box, ...o.nestedIn ? { nestedIn: o.nestedIn } : {}, overlaps: o.overlaps }]));
+  return new Map([...out].map(([id2, o]) => [id2, { box: o.box, ...o.nestedIn ? { nestedIn: o.nestedIn } : {}, overlaps: o.overlaps }]));
 }
 
 // packages/canvas/dist/templates/ui-mock.js
@@ -45443,11 +46622,11 @@ function renderUiMock(raw, opts = {}) {
   const noteId = (ref2) => `${scope}.note.${ref2.replace("/", ".")}`;
   const items = [];
   const byRef = /* @__PURE__ */ new Map();
-  let sx = PAD;
+  let sx = PAD2;
   const screens = [];
   m2.screens.forEach((s, si) => {
     const lay = layoutScreen(s);
-    const sy = PAD + SCREEN_LABEL;
+    const sy = PAD2 + SCREEN_LABEL;
     const sid = screenId(s.id);
     byRef.set(s.id, sid);
     const look = { theme: s.theme.theme, accent: s.theme.accent, radius: s.theme.radius, font: s.theme.font };
@@ -45484,11 +46663,11 @@ function renderUiMock(raw, opts = {}) {
     items.push(...gutterItems(uiGutterOf(x2.screen), x2.screenNote, numberCallouts(x2.notes)));
   function elementItems(b2, order, sx2, sy, sid, look, notes) {
     const e = b2.el;
-    const id = elId(e.ref);
-    byRef.set(e.ref, id);
+    const id2 = elId(e.ref);
+    byRef.set(e.ref, id2);
     const [left, top] = [sx2 + b2.x, sy + b2.y];
     const item = make({
-      id,
+      id: id2,
       type: "ui",
       role: e.type,
       x: left,
@@ -45500,7 +46679,7 @@ function renderUiMock(raw, opts = {}) {
       parent: b2.parent ? elId(b2.parent) : sid,
       data: { element: e.ref, ui: uiData(e, look), ...e.traces.length ? { traces: e.traces } : {} }
     }, now);
-    const note = (n4) => notes.push({ ...n4, ref: e.ref, target: id, anchorX: left, seq: notes.length });
+    const note = (n4) => notes.push({ ...n4, ref: e.ref, target: id2, anchorX: left, seq: notes.length });
     if (e.note)
       note({ id: noteId(e.ref), text: e.note, anchorY: top, on: { item, kind: "element" } });
     e.props.items?.forEach((it, i) => {
@@ -45576,6 +46755,356 @@ function uiData(e, look) {
   };
 }
 
+// packages/canvas/dist/structureLayout.js
+var COL_GAP = 128;
+var ROW_GAP = 96;
+var MOST_IN_ROW = 5;
+var up16 = (v2) => Math.ceil(v2 / 16) * 16;
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = a + 1831565813 >>> 0;
+    let t = a;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function layoutStructure(model, size2) {
+  const ids = model.nodes.map((n4) => n4.id);
+  const at3 = new Map(ids.map((id2, i) => [id2, i]));
+  const N2 = ids.length;
+  const links = model.links.filter((l) => l.pair !== "back").map((l) => ({ a: at3.get(l.from), b: at3.get(l.to), kind: l.kind, both: !!l.pair }));
+  const below2 = ids.map(() => []);
+  const reaches = (from, to) => from === to || below2[from].some((n4) => reaches(n4, to));
+  const down = [];
+  for (const l of model.links) {
+    if (l.kind !== "control")
+      continue;
+    const [a, b2] = [at3.get(l.from), at3.get(l.to)];
+    if (a === b2 || reaches(b2, a))
+      continue;
+    below2[a].push(b2);
+    down.push([a, b2]);
+  }
+  const depth = new Int16Array(N2);
+  for (let k2 = 0; k2 < N2; k2++)
+    for (const [a, b2] of down)
+      depth[b2] = Math.max(depth[b2], depth[a] + 1);
+  const alone = ids.map((_2, i) => !links.some((l) => l.a === i || l.b === i));
+  const groups = model.groups.map((g2) => {
+    const members2 = (id2) => [...model.groups.find((o) => o.id === id2).nodes, ...model.groups.filter((o) => o.parent === id2).flatMap((o) => members2(o.id))];
+    let deep = 0;
+    for (let p = g2.parent; p; p = model.groups.find((o) => o.id === p)?.parent)
+      deep++;
+    const m2 = members2(g2.id);
+    return { id: g2.id, name: g2.name, depth: deep, parent: g2.parent, ids: m2, set: new Set(m2.map((id2) => at3.get(id2))) };
+  }).filter((g2) => g2.ids.length);
+  const levels = (g2) => 1 + Math.max(0, ...groups.filter((o) => o.parent === g2.id).map(levels));
+  const cardW = Math.max(1, ...[...size2.values()].map((s) => s.w));
+  const meanH = [...size2.values()].reduce((s, v2) => s + v2.h, 0) / Math.max(1, N2);
+  const colU = (cardW + COL_GAP) / 16;
+  const rowU = (meanH + ROW_GAP + 24) / 16;
+  const shapeCost = (w2, h) => {
+    const r2 = (w2 + 64) / (h + 150);
+    return N2 < 4 ? 0 : 200 * (r2 < 1.2 ? Math.log(1.2 / r2) : r2 > 1.8 ? Math.log(r2 / 1.8) : 0);
+  };
+  function rules(c, rows) {
+    let cost = 0;
+    for (const [a, b2] of down)
+      if (c[b2] >> 3 <= c[a] >> 3)
+        cost += 300 + 20 * ((c[a] >> 3) - (c[b2] >> 3));
+    for (const g2 of groups) {
+      let [r0, r1, c0, c1] = [99, -1, 99, -1];
+      for (const i of g2.set)
+        r0 = Math.min(r0, c[i] >> 3), r1 = Math.max(r1, c[i] >> 3), c0 = Math.min(c0, c[i] & 7), c1 = Math.max(c1, c[i] & 7);
+      cost += 5 * ((r1 - r0 + 1) * (c1 - c0 + 1) - g2.set.size);
+      for (let i = 0; i < N2; i++)
+        if (!g2.set.has(i) && c[i] >> 3 >= r0 && c[i] >> 3 <= r1 && (c[i] & 7) >= c0 && (c[i] & 7) <= c1)
+          cost += 400;
+      for (const o of groups) {
+        if (o === g2 || o.depth > g2.depth || o.depth === g2.depth && o.id > g2.id || [...g2.set].some((i) => o.set.has(i)))
+          continue;
+        let [p0, p1, q0, q1] = [99, -1, 99, -1];
+        for (const i of o.set)
+          p0 = Math.min(p0, c[i] >> 3), p1 = Math.max(p1, c[i] >> 3), q0 = Math.min(q0, c[i] & 7), q1 = Math.max(q1, c[i] & 7);
+        if (p0 <= r1 && p1 >= r0 && q0 <= c1 && q1 >= c0)
+          cost += 400;
+      }
+    }
+    for (let i = 0; i < N2; i++) {
+      if (alone[i])
+        cost += 60 * (rows - 1 - (c[i] >> 3));
+      for (let j2 = i + 1; j2 < N2; j2++)
+        if (c[i] >> 3 === c[j2] >> 3 && (c[i] & 7) > (c[j2] & 7))
+          cost += 0.4;
+    }
+    return cost;
+  }
+  const grid = new Int16Array(64 * 8);
+  function estimate(c) {
+    let [rows, cols, c0] = [0, 0, 7];
+    grid.fill(-1);
+    for (let i = 0; i < N2; i++) {
+      grid[c[i]] = i;
+      rows = Math.max(rows, (c[i] >> 3) + 1);
+      cols = Math.max(cols, (c[i] & 7) + 1);
+      c0 = Math.min(c0, c[i] & 7);
+    }
+    let cost = rules(c, rows) + shapeCost((cols - c0) * colU * 16 - COL_GAP, rows * rowU * 17) + 0.5 * ((cols - c0) * colU + rows * rowU);
+    const inRow = (r2, a, b2) => {
+      let k2 = 0;
+      for (let x2 = Math.min(a, b2) + 1; x2 < Math.max(a, b2); x2++)
+        if (grid[r2 * 8 + x2] >= 0)
+          k2++;
+      return k2;
+    };
+    const inCol = (x2, a, b2) => {
+      let k2 = 0;
+      for (let r2 = Math.min(a, b2) + 1; r2 < Math.max(a, b2); r2++)
+        if (grid[r2 * 8 + x2] >= 0)
+          k2++;
+      return k2;
+    };
+    for (let i = 0; i < links.length; i++) {
+      const l = links[i];
+      const [ra, ca, rb, cb] = [c[l.a] >> 3, c[l.a] & 7, c[l.b] >> 3, c[l.b] & 7];
+      let one = Math.abs(ra - rb) * rowU + Math.abs(ca - cb) * colU;
+      if (ra === rb)
+        one += 14 * inRow(ra, ca, cb);
+      else if (ca === cb)
+        one += 14 * inCol(ca, ra, rb);
+      else {
+        const over = (grid[ra * 8 + cb] >= 0 ? 1 : 0) + inRow(ra, ca, cb) + inCol(cb, ra, rb);
+        const under = (grid[rb * 8 + ca] >= 0 ? 1 : 0) + inCol(ca, ra, rb) + inRow(rb, ca, cb);
+        one += 5 + Math.min(8, 5 * Math.min(over, under));
+      }
+      cost += l.both ? one * 1.5 : one;
+      for (let j2 = 0; j2 < i; j2++) {
+        const m2 = links[j2];
+        if (l.a === m2.a || l.a === m2.b || l.b === m2.a || l.b === m2.b)
+          continue;
+        const [rc, cc, rd, cd] = [c[m2.a] >> 3, c[m2.a] & 7, c[m2.b] >> 3, c[m2.b] & 7];
+        const s1 = Math.sign((cb - ca) * (rc - ra) - (rb - ra) * (cc - ca));
+        const s2 = Math.sign((cb - ca) * (rd - ra) - (rb - ra) * (cd - ca));
+        const s3 = Math.sign((cd - cc) * (ra - rc) - (rd - rc) * (ca - cc));
+        const s4 = Math.sign((cd - cc) * (rb - rc) - (rd - rc) * (cb - cc));
+        if (s1 * s2 < 0 && s3 * s4 < 0)
+          cost += 9;
+      }
+    }
+    return cost;
+  }
+  function boxes(c, spare) {
+    const rows = [...new Set([...c].map((v2) => v2 >> 3))].sort((a, b2) => a - b2);
+    const cols = [...new Set([...c].map((v2) => v2 & 7))].sort((a, b2) => a - b2);
+    const row = (i) => rows.indexOf(c[i] >> 3);
+    const col = (i) => cols.indexOf(c[i] & 7);
+    const all = ids.map((_2, i) => i);
+    const tall = rows.map((_2, r2) => Math.max(...all.filter((i) => row(i) === r2).map((i) => size2.get(ids[i]).h)));
+    const rowGap = rows.map((_2, r2) => {
+      const starts = Math.max(0, ...groups.filter((g2) => Math.min(...[...g2.set].map(row)) === r2 + 1).map(levels));
+      const ends = Math.max(0, ...groups.filter((g2) => Math.max(...[...g2.set].map(row)) === r2).map(levels));
+      return up16(ROW_GAP + spare + starts * GROUP_TOP + ends * GROUP_PAD);
+    });
+    const colGap = cols.map((_2, k2) => {
+      const edges = (f) => Math.max(0, ...groups.filter((g2) => f([...g2.set].map(col))).map(levels));
+      let gap = COL_GAP + spare;
+      for (const l of model.links) {
+        const [a, b2] = [at3.get(l.from), at3.get(l.to)];
+        if (l.label && row(a) === row(b2) && Math.min(col(a), col(b2)) === k2 && Math.abs(col(a) - col(b2)) === 1)
+          gap = Math.max(gap, labelText(l.label).w + 40);
+      }
+      return up16(gap + GROUP_PAD * Math.max(0, edges((s) => Math.min(...s) === k2 + 1) + edges((s) => Math.max(...s) === k2) - 1));
+    });
+    const y2 = rows.map(() => 0);
+    for (let r2 = 1; r2 < rows.length; r2++)
+      y2[r2] = up16(y2[r2 - 1] + tall[r2 - 1] + rowGap[r2 - 1]);
+    const x2 = cols.map(() => 0);
+    for (let k2 = 1; k2 < cols.length; k2++)
+      x2[k2] = up16(x2[k2 - 1] + cardW + colGap[k2 - 1]);
+    const nodes = ids.map((id2, i) => ({ id: id2, x: x2[col(i)], y: y2[row(i)], ...size2.get(id2) }));
+    const made = groups.map((g2) => {
+      const kids = [...g2.set].map((i) => nodes[i]);
+      const inside3 = (i) => groups.filter((o) => o !== g2 && o.set.has(i) && o.depth > g2.depth).length;
+      const list3 = [...g2.set];
+      const x0 = Math.min(...list3.map((i, k2) => kids[k2].x - GROUP_PAD * (1 + inside3(i))));
+      const y0 = Math.min(...list3.map((i, k2) => kids[k2].y - GROUP_TOP * (1 + inside3(i))));
+      const x1 = Math.max(...list3.map((i, k2) => kids[k2].x + kids[k2].w + GROUP_PAD * (1 + inside3(i))));
+      const y1 = Math.max(...list3.map((i, k2) => kids[k2].y + kids[k2].h + GROUP_PAD * (1 + inside3(i))));
+      return { id: g2.id, x: x0, y: y0, w: x1 - x0, h: y1 - y0, title: groupTitleBox({ x: x0, y: y0, text: g2.name }), members: g2.ids };
+    });
+    return { nodes, groups: made, links: model.links };
+  }
+  const extent = (input2, res) => {
+    const b2 = [...input2.nodes, ...input2.groups];
+    for (const r2 of res.links.values()) {
+      for (const p of r2.points)
+        b2.push({ x: p.x - 4, y: p.y - 4, w: 8, h: 8 });
+      if (r2.label)
+        b2.push({ x: r2.label.x - r2.label.w / 2, y: r2.label.y - r2.label.h / 2, w: r2.label.w, h: r2.label.h });
+    }
+    const [x2, y2] = [Math.min(...b2.map((o) => o.x)), Math.min(...b2.map((o) => o.y))];
+    return { x: x2, y: y2, w: Math.max(...b2.map((o) => o.x + o.w)) - x2, h: Math.max(...b2.map((o) => o.y + o.h)) - y2 };
+  };
+  const tried = /* @__PURE__ */ new Map();
+  function really(cells, spare = 0) {
+    const key = `${spare}:${cells.join()}`;
+    const was = tried.get(key);
+    if (was)
+      return was;
+    const input2 = boxes(cells, spare);
+    const res = routeStructure(input2);
+    const box = extent(input2, res);
+    const rows = Math.max(...cells) >> 3;
+    const t = { cells, input: input2, res, box, cost: res.cost + rules(cells, rows + 1) + shapeCost(box.w, box.h) + 0.5 * (box.w + box.h) / 16 };
+    tried.set(key, t);
+    return t;
+  }
+  const chain = Math.max(0, ...depth) + 1;
+  const found = /* @__PURE__ */ new Map();
+  const widths = [...new Set([2, 3, 4, 5].map((w2) => Math.min(w2, MOST_IN_ROW, N2)))];
+  for (const C2 of widths) {
+    const R = Math.min(60, Math.max(chain, Math.ceil(N2 / C2)) + 1);
+    for (let start = 0; start < 3; start++) {
+      const random = seeded(C2 * 101 + start * 7 + N2);
+      const taken = new Int16Array(64 * 8).fill(-1);
+      const c = new Int16Array(N2);
+      for (const i of ids.map((_2, k2) => k2).sort((a, b2) => depth[a] - depth[b2] || a - b2)) {
+        let r2 = Math.min(depth[i], R - 1);
+        const free = () => [...Array(C2).keys()].find((k2) => taken[r2 * 8 + k2] < 0);
+        while (free() === void 0)
+          r2 = (r2 + 1) % R;
+        c[i] = r2 * 8 + free();
+        taken[c[i]] = i;
+      }
+      let cost = estimate(c);
+      let best2 = c.slice();
+      let least = cost;
+      const steps = 2500 + 220 * N2;
+      for (let s = 0; s < steps; s++) {
+        const heat = 28 * (1 - s / steps) ** 2 + 0.15;
+        const i = Math.floor(random() * N2);
+        const to = Math.floor(random() * R) * 8 + Math.floor(random() * C2);
+        const was = c[i];
+        if (to === was)
+          continue;
+        const j2 = taken[to];
+        const move = () => {
+          c[i] = to;
+          taken[to] = i;
+          taken[was] = j2;
+          if (j2 >= 0)
+            c[j2] = was;
+        };
+        move();
+        const next = estimate(c);
+        if (next <= cost || random() < Math.exp((cost - next) / heat)) {
+          cost = next;
+          if (cost < least - 1e-9)
+            least = cost, best2 = c.slice();
+        } else {
+          c[i] = was;
+          taken[was] = i;
+          taken[to] = j2;
+          if (j2 >= 0)
+            c[j2] = to;
+        }
+      }
+      const tight = squeeze(best2);
+      found.set(tight.join(), { cells: tight, cost: estimate(tight) });
+    }
+  }
+  const ranked = [...found.values()].sort((a, b2) => a.cost - b2.cost || (a.cells.join() < b2.cells.join() ? -1 : 1));
+  let best = ranked.slice(0, N2 > 24 ? 3 : 7).map((f) => really(f.cells)).reduce((a, b2) => b2.cost < a.cost ? b2 : a);
+  let budget = Math.round(700 / Math.max(6, N2));
+  for (let better = true; better && budget > 0; ) {
+    better = false;
+    const rows = (Math.max(...best.cells) >> 3) + 1;
+    const next = [];
+    for (let i = 0; i < N2; i++)
+      for (let to = 0; to < rows * 8; to++) {
+        if ((to & 7) >= MOST_IN_ROW || to === best.cells[i])
+          continue;
+        const j2 = best.cells.indexOf(to);
+        if (j2 >= 0 && j2 < i)
+          continue;
+        const c = best.cells.slice();
+        if (j2 >= 0)
+          c[j2] = c[i];
+        c[i] = to;
+        const t = squeeze(c);
+        next.push({ cells: t, cost: estimate(t) });
+      }
+    next.sort((a, b2) => a.cost - b2.cost);
+    for (const n4 of next.slice(0, 24)) {
+      if (budget-- <= 0)
+        break;
+      const t = really(n4.cells);
+      if (t.cost < best.cost - 0.01) {
+        best = t;
+        better = true;
+        break;
+      }
+    }
+  }
+  for (let spare = 32; best.res.trouble.length && spare <= 256; spare += 32) {
+    const t = really(best.cells, spare);
+    if (t.res.trouble.length < best.res.trouble.length || t.cost < best.cost)
+      best = t;
+  }
+  return {
+    nodes: new Map(best.input.nodes.map(({ id: id2, x: x2, y: y2, w: w2, h }) => [id2, { x: x2, y: y2, w: w2, h }])),
+    groups: new Map(best.input.groups.map(({ id: id2, x: x2, y: y2, w: w2, h }) => [id2, { x: x2, y: y2, w: w2, h, depth: groups.find((g2) => g2.id === id2).depth, members: groups.find((g2) => g2.id === id2).ids }])),
+    box: best.box,
+    trouble: best.res.trouble
+  };
+  function squeeze(c) {
+    const rows = [...new Set([...c].map((v2) => v2 >> 3))].sort((a, b2) => a - b2);
+    const cols = [...new Set([...c].map((v2) => v2 & 7))].sort((a, b2) => a - b2);
+    return c.map((v2) => rows.indexOf(v2 >> 3) * 8 + cols.indexOf(v2 & 7));
+  }
+}
+
+// packages/canvas/dist/templates/structure.js
+var EDGE = 32;
+var NOTHING_YET = "Who is part of this, and what is each one responsible for? Ask your agent to write it in";
+function renderStructure(raw, opts = {}) {
+  const content = structureSchema.parse(raw);
+  const now = opts.now ?? (/* @__PURE__ */ new Date()).toISOString();
+  const scope = opts.scope ?? "st";
+  const m2 = normalizeStructure(content);
+  const mark = (s) => ({ structure: s });
+  if (!m2.nodes.length)
+    return offsetAll([make({ id: `${scope}.empty`, type: "text", x: EDGE, y: EDGE, w: 380 - 2 * EDGE, h: 200 - 2 * EDGE, text: `${NOTHING_YET} ${opts.source ?? "its structure file"}.`, role: "note" }, now)], opts.at);
+  const words = content.labels ?? {};
+  const own2 = Object.keys(words).length ? { words } : {};
+  const w2 = cardWidth(m2.nodes, words);
+  const place2 = layoutStructure(m2, new Map(m2.nodes.map((n4) => [n4.id, { w: w2, h: layoutCard(n4, w2, words, n4.opens && Object.hasOwn(opts.titles ?? {}, n4.opens) ? opts.titles[n4.opens] : void 0).h }])));
+  const [dx, dy] = [EDGE - place2.box.x, PAD2 / 2 - place2.box.y];
+  const nodeId = (id2) => `${scope}.node.${id2}`;
+  const groupId = (id2) => `${scope}.group.${id2}`;
+  const linkId = (l) => arrowId(scope, nodeId(l.from), nodeId(l.to), l.id);
+  const items = [];
+  for (const g2 of [...m2.groups].sort((a, b2) => (place2.groups.get(a.id)?.depth ?? 0) - (place2.groups.get(b2.id)?.depth ?? 0))) {
+    const b2 = place2.groups.get(g2.id);
+    if (b2)
+      items.push(make({ id: groupId(g2.id), type: "frame", x: b2.x + dx, y: b2.y + dy, w: b2.w, h: b2.h, text: g2.name, role: "structure-group", color: "white", ...g2.parent ? { parent: groupId(g2.parent) } : {}, data: { element: g2.id, ...mark({ part: "group", of: scope, members: b2.members.map(nodeId), depth: b2.depth }) } }, now));
+  }
+  for (const n4 of m2.nodes) {
+    const b2 = place2.nodes.get(n4.id);
+    const g2 = m2.groups.find((o) => o.nodes.includes(n4.id));
+    items.push(make({ id: nodeId(n4.id), type: "card", x: b2.x + dx, y: b2.y + dy, w: b2.w, h: b2.h, text: n4.name, role: "node", ...g2 ? { parent: groupId(g2.id) } : {}, data: { element: n4.id, ...mark({ part: "node", of: scope, node: n4, ...own2 }) } }, now));
+  }
+  for (const l of m2.links) {
+    const other = l.other && m2.links.find((o) => o.id === l.other);
+    items.push(make({ id: linkId(l), type: "arrow", x: 0, y: 0, w: 0, h: 0, from: nodeId(l.from), to: nodeId(l.to), label: l.label, role: "link", data: mark({ part: "link", of: scope, kind: l.kind, ...l.pair ? { pair: l.pair } : {}, ...other ? { other: linkId(other) } : {} }) }, now));
+  }
+  const legend2 = layoutLegend(STRUCTURE_KINDS.filter((k2) => m2.nodes.some((n4) => n4.kind === k2)), STRUCTURE_LINK_KINDS.filter((k2) => m2.links.some((l) => l.kind === k2)), words, Math.max(place2.box.w, 320));
+  items.push(make({ id: `${scope}.legend`, type: "text", x: EDGE, y: place2.box.y + place2.box.h + dy + 36, w: Math.max(legend2.w, place2.box.w), h: legend2.h, role: "legend", data: { ...mark({ part: "legend", of: scope, entries: legend2.entries }), locked: true } }, now));
+  return offsetAll(items, opts.at);
+}
+
 // packages/canvas/dist/templates/frame.js
 function frameOrigin(boardItems, req) {
   const existing = boardItems[diagramFrameId(req.key)];
@@ -45588,7 +47117,7 @@ function rightOfEverything(boardItems) {
   const boxes = Object.values(boardItems).filter((i) => i.type !== "arrow" && i.type !== "comment");
   if (!boxes.length)
     return { x: 0, y: 0 };
-  return { x: Math.max(...boxes.map((i) => i.x + i.w)) + PAD * 3, y: Math.min(...boxes.map((i) => i.y)) };
+  return { x: Math.max(...boxes.map((i) => i.x + i.w)) + PAD2 * 3, y: Math.min(...boxes.map((i) => i.y)) };
 }
 function placeInFrame(boardItems, req, rendered, now) {
   const frameId = diagramFrameId(req.key);
@@ -45602,7 +47131,7 @@ function placeInFrame(boardItems, req, rendered, now) {
     const origin = frameOrigin(boardItems, req);
     const base = make({ id: frameId, type: "frame", x: origin.x, y: origin.y - LANE_HEADER, w: 0, h: 0, text: req.title ?? req.key, role: "diagram", color: "white", data: { diagram } }, now);
     const boxes = children.filter((c) => c.type !== "arrow").flatMap((c) => isUiScreen(c) ? [c, { ...c, ...uiGutterOf(c) }] : [c]);
-    frame = fit(base, boxes, PAD / 2, LANE_HEADER);
+    frame = fit(base, boxes, PAD2 / 2, LANE_HEADER);
   }
   return { frame, items: [frame, ...children] };
 }
@@ -45610,8 +47139,8 @@ function inset(rendered, origin) {
   const boxes = rendered.filter((it) => it.type !== "arrow");
   if (!boxes.length)
     return rendered;
-  const dx = Math.max(0, origin.x + PAD / 2 - Math.min(...boxes.map((b2) => b2.x)));
-  const dy = Math.max(0, origin.y + PAD / 2 - Math.min(...boxes.map((b2) => b2.y)));
+  const dx = Math.max(0, origin.x + PAD2 / 2 - Math.min(...boxes.map((b2) => b2.x)));
+  const dy = Math.max(0, origin.y + PAD2 / 2 - Math.min(...boxes.map((b2) => b2.y)));
   return dx || dy ? rendered.map((it) => it.type === "arrow" ? it : { ...it, x: it.x + dx, y: it.y + dy }) : rendered;
 }
 function resolveTraces(rendered, boardItems, now) {
@@ -45703,6 +47232,7 @@ var contentSchemas = {
   kanban: kanbanSchema,
   "domain-story": domainStorySchema,
   "ui-mock": uiMockSchema,
+  structure: structureSchema,
   freeform: freeformSchema
 };
 var DEFAULT_SCOPE = {
@@ -45714,9 +47244,10 @@ var DEFAULT_SCOPE = {
   kanban: "kb",
   "domain-story": "ds",
   "ui-mock": "ui",
+  structure: "st",
   freeform: "ff"
 };
-var BAND_KINDS = /* @__PURE__ */ new Set(["event-storming", "user-story-map", "user-journey", "kanban", "workflow"]);
+var BAND_KINDS = /* @__PURE__ */ new Set(["event-storming", "user-story-map", "user-journey", "kanban", "workflow", "structure"]);
 function render(kind, content, opts = {}) {
   const now = opts.now ?? (/* @__PURE__ */ new Date()).toISOString();
   const items = renderKind(kind, content, { ...opts, now });
@@ -45740,6 +47271,8 @@ function renderKind(kind, content, opts) {
       return renderDomainStory(content, opts);
     case "ui-mock":
       return renderUiMock(content, opts);
+    case "structure":
+      return renderStructure(content, opts);
     case "freeform":
       return renderFreeform(content, opts);
     default: {
@@ -45760,7 +47293,7 @@ function M() {
   return { async: false, breaks: false, extensions: null, gfm: true, hooks: null, pedantic: false, renderer: null, silent: false, tokenizer: null, walkTokens: null };
 }
 var O = M();
-function G(u3) {
+function G2(u3) {
   O = u3;
 }
 var _ = { exec: () => null };
@@ -46935,12 +48468,12 @@ function g(u3, e) {
   return L.parse(u3, e);
 }
 g.options = g.setOptions = function(u3) {
-  return L.setOptions(u3), g.defaults = L.defaults, G(g.defaults), g;
+  return L.setOptions(u3), g.defaults = L.defaults, G2(g.defaults), g;
 };
 g.getDefaults = M;
 g.defaults = O;
 g.use = function(...u3) {
-  return L.use(...u3), g.defaults = L.defaults, G(g.defaults), g;
+  return L.use(...u3), g.defaults = L.defaults, G2(g.defaults), g;
 };
 g.walkTokens = function(u3, e) {
   return L.walkTokens(u3, e);
@@ -46985,12 +48518,12 @@ function listDocs(docsDir) {
   const entries = [];
   const readme = path4.join(path4.dirname(docsDir), "README.md");
   if (fs3.existsSync(readme))
-    entries.push({ name: "README", title: titleOf(readme) ?? "README", file: readme });
+    entries.push({ name: "README", title: titleOf2(readme) ?? "README", file: readme });
   for (const f of fs3.readdirSync(docsDir).sort()) {
     if (!f.endsWith(".md"))
       continue;
     const name = f.slice(0, -3);
-    entries.push({ name, title: titleOf(path4.join(docsDir, f)) ?? name, file: path4.join(docsDir, f) });
+    entries.push({ name, title: titleOf2(path4.join(docsDir, f)) ?? name, file: path4.join(docsDir, f) });
   }
   const rank = (e) => {
     const i = PREFERRED_ORDER.indexOf(e.name);
@@ -46998,7 +48531,7 @@ function listDocs(docsDir) {
   };
   return entries.sort((a, b2) => rank(a) - rank(b2) || a.name.localeCompare(b2.name));
 }
-function titleOf(file2) {
+function titleOf2(file2) {
   const head = fs3.readFileSync(file2, "utf8").slice(0, 4e3);
   const m2 = /^#\s+(.+)$/m.exec(head);
   return m2?.[1].trim();
@@ -47054,14 +48587,14 @@ function renderMarkdownWithToc(md, opts = {}) {
   renderer.heading = function(token) {
     const text3 = this.parser.parseInline(token.tokens);
     const plain = token.text.replace(/[`*_]/g, "");
-    let id = slugify3(plain);
-    const n4 = seen.get(id) ?? 0;
-    seen.set(id, n4 + 1);
+    let id2 = slugify3(plain);
+    const n4 = seen.get(id2) ?? 0;
+    seen.set(id2, n4 + 1);
     if (n4 > 0)
-      id = `${id}-${n4}`;
+      id2 = `${id2}-${n4}`;
     if (token.depth >= 2 && token.depth <= 3)
-      headings.push({ level: token.depth, id, text: plain });
-    return `<h${token.depth} id="${id}">${text3}<a class="anchor" href="#${id}" aria-label="Link to this section">#</a></h${token.depth}>
+      headings.push({ level: token.depth, id: id2, text: plain });
+    return `<h${token.depth} id="${id2}">${text3}<a class="anchor" href="#${id2}" aria-label="Link to this section">#</a></h${token.depth}>
 `;
   };
   renderer.link = function(token) {
@@ -47644,10 +49177,10 @@ function calloutsBottom(board, screen) {
   }
   return bottom;
 }
-function gutterSpot(screen, t, w2, h, taken, below = -Infinity) {
+function gutterSpot(screen, t, w2, h, taken, below2 = -Infinity) {
   const g2 = uiGutterOf(screen);
   const x2 = g2.x;
-  let y2 = Math.max(t.y, g2.y, below + UI_GUTTER.noteGap);
+  let y2 = Math.max(t.y, g2.y, below2 + UI_GUTTER.noteGap);
   for (let n4 = 0; n4 < taken.length + 1; n4++) {
     const rect2 = { x: x2, y: y2, w: w2, h };
     const hit2 = taken.filter((r2) => overlaps2(rect2, r2)).sort((a, b2) => a.y + a.h - (b2.y + b2.h));
@@ -47714,9 +49247,9 @@ var MAX_TEXT = 1e6;
 var MAX_NOTE = 4e3;
 var detailOf = (it) => it?.data?.detail;
 var nodeIdOf = (it) => typeof it?.data?.nodeId === "string" ? it.data.nodeId : void 0;
-var node2 = (id) => id.replace(/^wf\.node\./, "");
-function itemOfNode(board, id) {
-  const want = node2(id);
+var node2 = (id2) => id2.replace(/^wf\.node\./, "");
+function itemOfNode(board, id2) {
+  const want = node2(id2);
   return Object.values(board.items).find((it) => it.type !== "arrow" && it.type !== "comment" && nodeIdOf(it) === want);
 }
 function ownerOf(board, file2, line) {
@@ -47802,12 +49335,12 @@ function buildProposal(board, input2, who3, now, newId2) {
   const at3 = firstChange(f.text, after) ?? { line: 1, endLine: 1 };
   const quote = f.text.split("\n").slice(at3.line - 1, at3.endLine).join("\n");
   const ids = Array.isArray(input2.about) ? [...new Set(input2.about)] : [];
-  if (ids.some((id) => typeof id !== "string"))
+  if (ids.some((id2) => typeof id2 !== "string"))
     throw new ProposalError(400, "about must be item ids");
-  const missing = ids.filter((id) => !board.items[id]);
+  const missing = ids.filter((id2) => !board.items[id2]);
   if (missing.length)
     throw new ProposalError(404, `no item ${missing.map((m2) => `"${m2}"`).join(", ")} on this board`);
-  if (ids.some((id) => board.items[id].type === "comment"))
+  if (ids.some((id2) => board.items[id2].type === "comment"))
     throw new ProposalError(400, "about lists items to talk about, not comments");
   const owner = ownerOf(board, f.path, at3.line);
   const about = ids.length ? ids : owner ? [owner] : [];
@@ -47837,19 +49370,19 @@ function buildProposal(board, input2, who3, now, newId2) {
       ops.push({ kind: "update", id: wire.id, patch: { data: { ...wire.data, pending: { kind: "remove", before: { ...ends, ...wireEvent(wire)?.condition ? { condition: wireEvent(wire).condition } : {} }, by: pendingBy, at: now, proposal: commentId } } } });
       hintIds.push(wire.id);
     } else {
-      const id = `${commentId}.wire${k2 + 1}`;
+      const id2 = `${commentId}.wire${k2 + 1}`;
       ops.push({
         kind: "add",
         // the box spanning both ends, so a link to the wire (?focus=) centres on it
-        item: { id, type: "arrow", ...spanOf(from, to), from: from.id, to: to.id, role: "flow", label: label2, data: { pending: { kind: "add", after: ends, by: pendingBy, at: now, proposal: commentId } }, createdBy: author, updatedBy: author, updatedAt: now }
+        item: { id: id2, type: "arrow", ...spanOf(from, to), from: from.id, to: to.id, role: "flow", label: label2, data: { pending: { kind: "add", after: ends, by: pendingBy, at: now, proposal: commentId } }, createdBy: author, updatedBy: author, updatedAt: now }
       });
-      hintIds.push(id);
+      hintIds.push(id2);
     }
     for (const it of [from.id, to.id])
       if (!about.includes(it) && !hintIds.includes(it))
         hintIds.push(it);
   }
-  const allAbout = [...about, ...hintIds.filter((id) => !about.includes(id))];
+  const allAbout = [...about, ...hintIds.filter((id2) => !about.includes(id2))];
   const target = allAbout[0];
   const { added, removed } = diffStat(diff);
   const data = {
@@ -48007,8 +49540,8 @@ function alignKanban(board, origins = kanbanOrigins(board)) {
       const top = (locked ? col.y : origin.y) + KANBAN_HEADER + KANBAN_GAP;
       const cards = /* @__PURE__ */ new Map();
       const bottom = stackCards(board, col, cx, top, cards);
-      for (const [id, at3] of cards)
-        set2(board.items[id], at3);
+      for (const [id2, at3] of cards)
+        set2(board.items[id2], at3);
       if (!locked) {
         tallest = Math.max(tallest, col.h, bottom - KANBAN_GAP + KANBAN_PAD - origin.y);
         placed.push({ col, x: cx });
@@ -48240,12 +49773,12 @@ function detourOf(from, to, boxes, others) {
   const bx1 = Math.max(...pts.map((p) => p.x)) + DETOUR_GAP;
   const by1 = Math.max(...pts.map((p) => p.y)) + DETOUR_GAP;
   const near = boxes.filter((o) => overlapsBox(o, bx0, by0, bx1, by1));
-  const clear = (route) => {
-    for (let i = 0; i < route.length - 1; i++)
+  const clear = (route2) => {
+    for (let i = 0; i < route2.length - 1; i++)
       for (const o of near) {
-        if (i === 0 && o.id === from.id || i === route.length - 2 && o.id === to.id)
+        if (i === 0 && o.id === from.id || i === route2.length - 2 && o.id === to.id)
           continue;
-        if (segmentHits(route[i], route[i + 1], o, CLEAR_PAD))
+        if (segmentHits(route2[i], route2[i + 1], o, CLEAR_PAD))
           return false;
       }
     return true;
@@ -48253,10 +49786,10 @@ function detourOf(from, to, boxes, others) {
   const lines2 = typeof others === "function" ? others() : others;
   let best;
   const tryVia = (via) => {
-    const route = [floatingEndTo(from, via[0]), ...via, floatingEndTo(to, via[via.length - 1])];
-    if (!clear(route))
+    const route2 = [floatingEndTo(from, via[0]), ...via, floatingEndTo(to, via[via.length - 1])];
+    if (!clear(route2))
       return;
-    const score = len(route) + CROSS_COST * crossingsWith(route, lines2);
+    const score = len(route2) + CROSS_COST * crossingsWith(route2, lines2);
     if (!best || score < best.score - 1e-6)
       best = { via, score };
   };
@@ -48322,6 +49855,19 @@ function planWires(b2, ids) {
     if (shape.ds)
       lines2.push({ it, shape });
   }
+  const links = wires.filter((it) => isStructureLink(b2, it));
+  if (links.length) {
+    const folds = /* @__PURE__ */ new Map();
+    for (const it of Object.values(b2.items))
+      if (foldsOf(it.data).length && isStructureLink(b2, it))
+        folds.set(it.id, wireShape(b2, it).points);
+    const found = structureWires(b2, folds);
+    for (const it of links) {
+      const r2 = found.get(it.id);
+      if (r2)
+        out.set(it.id, { shape: { d: r2.d, points: r2.points, p1: r2.points[0], p2: r2.points[r2.points.length - 1], ds: false, via: [], routed: true }, ...r2.label ? { label: r2.label } : {} });
+    }
+  }
   lines2.sort(bySeq);
   const byId = new Map(obstacles.map((o) => [o.id, o]));
   const ends = lines2.flatMap((l) => [b2.items[l.it.from], b2.items[l.it.to]]);
@@ -48342,7 +49888,7 @@ function planWires(b2, ids) {
   }
   for (const it of wires) {
     const planned = out.get(it.id);
-    if (planned && (!planned.shape.ds || it.role === "annotation-link"))
+    if (planned && !planned.shape.routed && (!planned.shape.ds || it.role === "annotation-link"))
       planned.label = wireLabel(it, planned.shape, obstacles);
   }
   const ds = lines2.filter((l) => l.it.role !== "annotation-link");
@@ -48381,6 +49927,379 @@ function planWires(b2, ids) {
   return out;
 }
 
+// packages/canvas/dist/catchAllWires.js
+var FAN = 4;
+function eventOf(it) {
+  if (!it || it.type !== "arrow" || it.role === "trace" || it.role === "owns" || it.role === "delegates")
+    return void 0;
+  const e = it.data?.event;
+  return e && typeof e.event === "string" ? e : void 0;
+}
+function catchAllWires(board) {
+  const wires = Object.values(board.items).filter((it) => it.from && it.to && board.items[it.from] && board.items[it.to] && eventOf(it));
+  const out = /* @__PURE__ */ new Map();
+  for (const w2 of wires) {
+    const e = eventOf(w2);
+    const src = board.items[w2.from];
+    const cfg = src.data?.config;
+    const reason = e.event.includes("*") ? "wildcard" : e.resume ? "resume" : src.data?.kind === "trigger" && cfg?.on === "cron" ? "clock" : void 0;
+    if (reason)
+      out.set(w2.id, reason);
+  }
+  const rest = wires.filter((w2) => !out.has(w2.id));
+  const fanOut = /* @__PURE__ */ new Map();
+  const fanIn = /* @__PURE__ */ new Map();
+  for (const w2 of rest) {
+    const k2 = `${w2.from}|${eventOf(w2).event}`;
+    if (!fanOut.has(k2))
+      fanOut.set(k2, /* @__PURE__ */ new Set());
+    fanOut.get(k2).add(w2.to);
+    if (!fanIn.has(w2.to))
+      fanIn.set(w2.to, /* @__PURE__ */ new Set());
+    fanIn.get(w2.to).add(w2.from);
+  }
+  for (const w2 of rest) {
+    if (fanOut.get(`${w2.from}|${eventOf(w2).event}`).size >= FAN)
+      out.set(w2.id, "fan-out");
+    else if (fanIn.get(w2.to).size >= FAN)
+      out.set(w2.id, "fan-in");
+  }
+  return out;
+}
+
+// packages/canvas/dist/route.js
+var PAD3 = 6;
+function hits(s, b2) {
+  const xUp = s.x1 < s.x2;
+  const yUp = s.y1 < s.y2;
+  return (xUp ? s.x2 : s.x1) > b2.x + 2 && (xUp ? s.x1 : s.x2) < b2.x + b2.w - 2 && (yUp ? s.y2 : s.y1) > b2.y + 2 && (yUp ? s.y1 : s.y2) < b2.y + b2.h - 2;
+}
+var count = (segs, boxes) => {
+  let n4 = 0;
+  for (const b2 of boxes)
+    for (const s of segs)
+      if (hits(s, b2)) {
+        n4++;
+        break;
+      }
+  return n4;
+};
+var within = (s, lo, hi) => {
+  if (lo < hi)
+    s.lo.push(lo), s.hi.push(hi);
+};
+function below(xs, v2, orEqual) {
+  let l = 0;
+  let h = xs.length;
+  while (l < h) {
+    const m2 = l + h >> 1;
+    if (xs[m2] < v2 || orEqual && xs[m2] === v2)
+      l = m2 + 1;
+    else
+      h = m2;
+  }
+  return l;
+}
+function counter2(s) {
+  const lo = new Float64Array(s.lo).sort();
+  const hi = new Float64Array(s.hi).sort();
+  return (v2) => below(lo, v2, false) - below(hi, v2, true);
+}
+function turnCounter(sx, sy, tx, ty, between) {
+  const s = { lo: [], hi: [] };
+  const [y1, y2] = sy < ty ? [sy, ty] : [ty, sy];
+  for (const b2 of between) {
+    const l = b2.x + 2, r2 = b2.x + b2.w - 2, t = b2.y + 2, u3 = b2.y + b2.h - 2;
+    const first = sx < r2 && sy > t && sy < u3;
+    const middle = y2 > t && y1 < u3;
+    const last = tx > l && ty > t && ty < u3;
+    if (first && last) {
+      if (l < r2)
+        within(s, -Infinity, Infinity);
+      else
+        within(s, -Infinity, r2), within(s, l, Infinity);
+    } else if (first)
+      within(s, l, Infinity);
+    else if (last)
+      within(s, -Infinity, r2);
+    else if (middle)
+      within(s, l, r2);
+  }
+  return counter2(s);
+}
+function bestTurn(sx, sy, tx, ty, boxes, prefer) {
+  if (tx < sx)
+    return -bestTurn(-sx, sy, -tx, ty, boxes.map((b2) => ({ ...b2, x: -(b2.x + b2.w) })), -prefer);
+  if (tx - sx < 2 * PAD3)
+    return prefer;
+  const between = boxes.filter((b2) => b2.x + b2.w > sx && b2.x < tx);
+  const cands = /* @__PURE__ */ new Set([prefer, (sx + tx) / 2, sx + 20, tx - 20]);
+  for (const b2 of between) {
+    if (b2.x - 16 > sx + 8)
+      cands.add(b2.x - 16);
+    if (b2.x + b2.w + 16 < tx - 8)
+      cands.add(b2.x + b2.w + 16);
+  }
+  const crossed = turnCounter(sx, sy, tx, ty, between);
+  let best = prefer;
+  let bestN = Infinity;
+  for (const cx of cands) {
+    if (cx <= sx + 4 || cx >= tx - 4)
+      continue;
+    const n4 = Number.isFinite(cx) ? crossed(cx) : count([
+      { x1: sx, y1: sy, x2: cx, y2: sy },
+      { x1: cx, y1: sy, x2: cx, y2: ty },
+      { x1: cx, y1: ty, x2: tx, y2: ty }
+    ], between);
+    if (n4 < bestN || n4 === bestN && Math.abs(cx - prefer) < Math.abs(best - prefer))
+      best = cx, bestN = n4;
+  }
+  return best;
+}
+function loopCounter(sx, sy, tx, ty, x1, x2, boxes) {
+  const s = { lo: [], hi: [] };
+  const [h1, h2] = x1 < x2 ? [x1, x2] : [x2, x1];
+  for (const c of boxes) {
+    const l = c.x + 2, r2 = c.x + c.w - 2, t = c.y + 2, u3 = c.y + c.h - 2;
+    const v2 = upDown(sx, sy, l, r2, t, u3) | upDown(tx, ty, l, r2, t, u3);
+    if (v2 === 3) {
+      if (t < u3)
+        within(s, -Infinity, Infinity);
+      else
+        within(s, -Infinity, u3), within(s, t, Infinity);
+    } else if (v2 === 1)
+      within(s, t, Infinity);
+    else if (v2 === 2)
+      within(s, -Infinity, u3);
+    else if (h2 > l && h1 < r2)
+      within(s, t, u3);
+  }
+  return counter2(s);
+}
+var upDown = (x2, y0, l, r2, t, u3) => !(x2 > l && x2 < r2) ? 0 : y0 > t && y0 < u3 ? 3 : y0 < u3 ? 1 : y0 > t ? 2 : 0;
+function bestLoop(a, b2, boxes, min, as = 0, bs = 0) {
+  const sx = a.x + a.w / 2 + as;
+  const tx = b2.x + b2.w / 2 + bs;
+  const [x1, x2] = sx < tx ? [sx, tx] : [tx, sx];
+  const span = boxes.filter((c) => c.x + c.w > x1 && c.x < x2);
+  let best;
+  let bestLen = Infinity;
+  for (const side of ["bottom", "top"]) {
+    const sy = side === "bottom" ? a.y + a.h : a.y;
+    const ty = side === "bottom" ? b2.y + b2.h : b2.y;
+    const edge = side === "bottom" ? Math.max(sy, ty) + min : Math.min(sy, ty) - min;
+    const ys = [edge, ...span.map((c) => side === "bottom" ? c.y + c.h + 14 : c.y - 14)].filter((y2) => side === "bottom" ? y2 >= edge : y2 <= edge);
+    const crossed = loopCounter(sx, sy, tx, ty, x1, x2, span);
+    for (const y2 of ys) {
+      const n4 = Number.isFinite(y2) ? crossed(y2) : count([
+        { x1: sx, y1: sy, x2: sx, y2 },
+        { x1, y1: y2, x2, y2 },
+        { x1: tx, y1: ty, x2: tx, y2 }
+      ], span);
+      const len2 = Math.abs(y2 - sy) + Math.abs(y2 - ty);
+      if (!best || n4 < best.n || n4 === best.n && len2 < bestLen)
+        best = { side, y: y2, sx, sy, tx, ty, n: n4 }, bestLen = len2;
+    }
+  }
+  return best;
+}
+function autoSides2(a, b2) {
+  const ahead = b2.x >= a.x + a.w + 10;
+  const behind = b2.x + b2.w + 10 <= a.x;
+  const rowsOverlap = b2.y < a.y + a.h && a.y < b2.y + b2.h;
+  if (ahead)
+    return { fromSide: "right", toSide: "left" };
+  if (behind && rowsOverlap)
+    return { fromSide: "bottom", toSide: "bottom" };
+  if (b2.y >= a.y + a.h)
+    return { fromSide: "bottom", toSide: "top" };
+  if (b2.y + b2.h <= a.y)
+    return { fromSide: "top", toSide: "bottom" };
+  return behind ? { fromSide: "left", toSide: "right" } : { fromSide: "right", toSide: "left" };
+}
+function bestTurnY(sx, sy, tx, ty, boxes, prefer) {
+  return bestTurn(sy, sx, ty, tx, boxes.map((b2) => ({ x: b2.y, y: b2.x, w: b2.h, h: b2.w })), prefer);
+}
+function anchor3(b2, side, d = 0) {
+  if (side === "left")
+    return { x: b2.x, y: b2.y + b2.h / 2 + d };
+  if (side === "right")
+    return { x: b2.x + b2.w, y: b2.y + b2.h / 2 + d };
+  if (side === "top")
+    return { x: b2.x + b2.w / 2 + d, y: b2.y };
+  return { x: b2.x + b2.w / 2 + d, y: b2.y + b2.h };
+}
+var isHorizontal = (s) => s === "left" || s === "right";
+var facing2 = (side, from, p, m2) => side === "right" ? p.x > from.x + m2 : side === "left" ? p.x < from.x - m2 : side === "bottom" ? p.y > from.y + m2 : p.y < from.y - m2;
+function crossings(pts, boxes) {
+  const segs = [];
+  for (let i = 1; i < pts.length; i++)
+    segs.push({ x1: pts[i - 1].x, y1: pts[i - 1].y, x2: pts[i].x, y2: pts[i].y });
+  return count(segs, boxes);
+}
+function route(a, b2, from, to, boxes, ports, loop) {
+  const s = anchor3(a, from, ports.s);
+  const t = anchor3(b2, to, ports.t);
+  if (from === to) {
+    if (isHorizontal(from))
+      return void 0;
+    const l = loop();
+    if (l.side !== from)
+      return void 0;
+    return [{ x: l.sx, y: l.sy }, { x: l.sx, y: l.y }, { x: l.tx, y: l.y }, { x: l.tx, y: l.ty }];
+  }
+  if (isHorizontal(from) === isHorizontal(to)) {
+    if (!facing2(from, s, t, 2 * PAD3))
+      return void 0;
+    if (isHorizontal(from)) {
+      const cx = bestTurn(s.x, s.y, t.x, t.y, boxes, (s.x + t.x) / 2);
+      return [s, { x: cx, y: s.y }, { x: cx, y: t.y }, t];
+    }
+    const cy = bestTurnY(s.x, s.y, t.x, t.y, boxes, (s.y + t.y) / 2);
+    return [s, { x: s.x, y: cy }, { x: t.x, y: cy }, t];
+  }
+  return bend(s, from, t, to);
+}
+function bend(s, from, t, to) {
+  const corner = isHorizontal(from) ? { x: t.x, y: s.y } : { x: s.x, y: t.y };
+  if (!facing2(from, s, corner, 2 * PAD3))
+    return void 0;
+  if (!facing2(to, t, corner, 2 * PAD3))
+    return void 0;
+  return [s, corner, t];
+}
+var PAIRS = [
+  ["right", "left"],
+  ["left", "right"],
+  ["bottom", "top"],
+  ["top", "bottom"],
+  ["bottom", "bottom"],
+  ["top", "top"],
+  ["right", "top"],
+  ["right", "bottom"],
+  ["left", "top"],
+  ["left", "bottom"],
+  ["bottom", "left"],
+  ["bottom", "right"],
+  ["top", "left"],
+  ["top", "right"]
+];
+var routeLength = (pts) => pts.slice(1).reduce((n4, p, i) => n4 + Math.abs(p.x - pts[i].x) + Math.abs(p.y - pts[i].y), 0);
+function planWindow(a, b2) {
+  const [x1, x2] = [Math.min(a.x, b2.x) - 200, Math.max(a.x + a.w, b2.x + b2.w) + 200];
+  const [y1, y2] = [Math.min(a.y, b2.y) - 200, Math.max(a.y + a.h, b2.y + b2.h) + 200];
+  return { x1, y1, x2, y2, has: (c) => c.x + c.w > x1 && c.x < x2 && c.y + c.h > y1 && c.y < y2 };
+}
+function planSides(a, b2, boxes) {
+  const auto = autoSides2(a, b2);
+  const { has } = planWindow(a, b2);
+  const near = boxes.filter((c) => has(c));
+  let best;
+  let bestScore = Infinity;
+  const rowsOverlap = b2.y < a.y + a.h && a.y < b2.y + b2.h;
+  let loop;
+  const loopOnce = () => loop ??= bestLoop(a, b2, near, 22);
+  for (const [from, to] of [[auto.fromSide, auto.toSide], ...PAIRS.filter(([f, t]) => f !== auto.fromSide || t !== auto.toSide)]) {
+    if (rowsOverlap && from === "left" && to === "right")
+      continue;
+    const pts = route(a, b2, from, to, near, {}, loopOnce);
+    if (!pts)
+      continue;
+    const n4 = crossings(pts, near);
+    const isAuto = from === auto.fromSide && to === auto.toSide;
+    const score = n4 * 1e6 + routeLength(pts) + (isAuto ? 0 : 40);
+    if (score < bestScore)
+      bestScore = score, best = { fromSide: from, toSide: to, n: n4 };
+  }
+  return best ?? { ...auto, n: 0 };
+}
+
+// packages/canvas/dist/plainWires.js
+var PORT_GAP = 16;
+function portsOf(wires, boxOf3) {
+  const out = /* @__PURE__ */ new Map();
+  const groups = /* @__PURE__ */ new Map();
+  for (const w2 of wires) {
+    for (const [end, id2, side, other] of [["s", w2.source, w2.fromSide, boxOf3(w2.target)], ["t", w2.target, w2.toSide, boxOf3(w2.source)]]) {
+      const k2 = `${id2}|${side}`;
+      if (!groups.has(k2))
+        groups.set(k2, { id: id2, side, list: [] });
+      groups.get(k2).list.push({ wire: w2.id, end, key: isHorizontal(side) ? other.y + other.h / 2 : other.x + other.w / 2 });
+    }
+  }
+  for (const { id: id2, side, list: list3 } of groups.values()) {
+    const b2 = boxOf3(id2);
+    const len2 = isHorizontal(side) ? b2.h : b2.w;
+    list3.sort((a, z3) => a.key - z3.key || (a.wire < z3.wire ? -1 : 1));
+    const gap = Math.min(PORT_GAP, len2 * 0.8 / Math.max(1, list3.length));
+    list3.forEach((p, i) => {
+      if (!out.has(p.wire))
+        out.set(p.wire, {});
+      const port = out.get(p.wire);
+      port[p.end] = (i - (list3.length - 1) / 2) * gap;
+      port[`${p.end}i`] = i;
+      port[`${p.end}n`] = list3.length;
+    });
+  }
+  return out;
+}
+function plainRuns(S, from, T2, to, src, tgt, port, boxes) {
+  if (from === to && !isHorizontal(from) && src && tgt) {
+    const l = bestLoop(src, tgt, boxes, 22 + 9 * ((port.sn ?? 1) - 1 - (port.si ?? 0)), port.s, port.t);
+    return { points: [{ x: l.sx, y: l.sy }, { x: l.sx, y: l.y }, { x: l.tx, y: l.y }, { x: l.tx, y: l.ty }], rounded: true };
+  }
+  const forward = from === "right" && to === "left";
+  const backward = from === "left" && to === "right";
+  if (forward && T2.x - S.x > 24 || backward && S.x - T2.x > 24) {
+    const late2 = forward && T2.x - S.x > 300;
+    const prefer = late2 ? T2.x - 22 - 7 * (S.y < T2.y ? port.ti ?? 0 : (port.tn ?? 1) - 1 - (port.ti ?? 0)) : (S.x + T2.x) / 2;
+    const x2 = bestTurn(S.x, S.y, T2.x, T2.y, boxes, prefer);
+    return { points: [S, { x: x2, y: S.y }, { x: x2, y: T2.y }, T2], turnAt: x2, rounded: backward };
+  }
+  if (from === "bottom" && to === "top" && T2.y - S.y > 24 || from === "top" && to === "bottom" && S.y - T2.y > 24) {
+    const y2 = bestTurnY(S.x, S.y, T2.x, T2.y, boxes, (S.y + T2.y) / 2);
+    return { points: [S, { x: S.x, y: y2 }, { x: T2.x, y: y2 }, T2], rounded: true };
+  }
+  if (isHorizontal(from) !== isHorizontal(to)) {
+    const corner = bend(S, from, T2, to);
+    return corner ? { points: corner, rounded: true } : { points: [S, { x: T2.x, y: S.y }, T2], rounded: false };
+  }
+  if (isHorizontal(from))
+    return { points: [S, { x: (S.x + T2.x) / 2, y: S.y }, { x: (S.x + T2.x) / 2, y: T2.y }, T2], rounded: false };
+  return { points: [S, { x: S.x, y: (S.y + T2.y) / 2 }, { x: T2.x, y: (S.y + T2.y) / 2 }, T2], rounded: false };
+}
+var isUiContainer = (it) => it.type === "ui" && Boolean(it.data?.ui?.container);
+var isContainer2 = (it) => it.type === "frame" || it.type === "lane" || it.type === "wireframe" && it.role === "screen" || isUiContainer(it);
+var SIDES2 = /* @__PURE__ */ new Set(["top", "right", "bottom", "left"]);
+function plainWireRuns(b2) {
+  const items = Object.values(b2.items);
+  const hidden = catchAllWires(b2);
+  const box = (id2) => b2.items[id2];
+  const inWay = items.filter((it) => it.type !== "arrow" && it.type !== "comment" && !isContainer2(it));
+  const labelled = inWay.filter((it) => isLabelObstacle(it));
+  const wires = [];
+  for (const it of items) {
+    if (it.type !== "arrow" || !it.from || !it.to || !b2.items[it.from] || !b2.items[it.to] || it.data?.ds || isStructureLink(b2, it) || hidden.has(it.id))
+      continue;
+    const { fromSide, toSide } = it.data ?? {};
+    const [a, z3] = [box(it.from), box(it.to)];
+    const auto = typeof fromSide === "string" && typeof toSide === "string" ? autoSides2(a, z3) : planSides(a, z3, inWay.filter((o) => o.id !== it.from && o.id !== it.to));
+    const pick3 = (v2, or) => typeof v2 === "string" && SIDES2.has(v2) ? v2 : or;
+    wires.push({ id: it.id, source: it.from, target: it.to, fromSide: pick3(fromSide, auto.fromSide), toSide: pick3(toSide, auto.toSide) });
+  }
+  const ports = portsOf(wires, box);
+  const out = /* @__PURE__ */ new Map();
+  for (const w2 of wires) {
+    if (foldsOf(b2.items[w2.id].data).length)
+      continue;
+    const port = ports.get(w2.id) ?? {};
+    const [a, z3] = [box(w2.source), box(w2.target)];
+    const [S, T2] = [anchor3(a, w2.fromSide, port.s), anchor3(z3, w2.toSide, port.t)];
+    out.set(w2.id, plainRuns(S, w2.fromSide, T2, w2.toSide, a, z3, port, labelled.filter((o) => o.id !== w2.source && o.id !== w2.target)).points);
+  }
+  return out;
+}
+
 // packages/canvas/dist/layoutCheck.js
 var STICKY_W2 = 160;
 var STICKY_H2 = 110;
@@ -48391,7 +50310,7 @@ var LayoutError = class extends Error {
     this.status = status;
   }
 };
-var KINDS = ["clipped", "overlap", "group", "label", "wire-through", "off-lane", "outside-parent", "oversized", "moved-by-layout", "comment-covers", "comment-outside", "dead-link"];
+var KINDS = ["clipped", "overlap", "group", "label", "wire-through", "wire-overlap", "off-lane", "outside-parent", "oversized", "moved-by-layout", "comment-covers", "comment-outside", "dead-link"];
 var OVERLAP_TOL = 6;
 var CONTAINER_COVER = 25;
 var OUTSIDE_TOL = 6;
@@ -48400,10 +50319,20 @@ var OVERSIZE_STICKIES = 3;
 var MOVED_TOL = 8;
 var DECOR_ROLES = /* @__PURE__ */ new Set(["pivotal", "release-cut", "phase", "legend-title", "scope"]);
 var isDsGroup = (it) => it.type === "frame" && it.data?.ds === "group";
-var GROUP_TITLE = 26;
+var GROUP_TITLE2 = 26;
 var MARK_TOL = 2;
 var SPANNING_ROLES = /* @__PURE__ */ new Set(["activity", "phase", "legend-title", "scope", "release-cut", "title", "heading", "annotation"]);
-var isContainer2 = (it) => it.type === "frame" || it.type === "lane" || it.type === "wireframe" && it.role === "screen" || it.type === "ui" && Boolean(it.data?.ui?.container);
+var SAME_LINE = 4;
+var SHARED_RUN = 12;
+function sharedRun([a, b2], [c, d]) {
+  for (const [along, off] of [["x", "y"], ["y", "x"]]) {
+    if (Math.abs(a[off] - b2[off]) > 0.5 || Math.abs(c[off] - d[off]) > 0.5 || Math.abs(a[off] - c[off]) >= SAME_LINE)
+      continue;
+    return Math.max(0, Math.min(Math.max(a[along], b2[along]), Math.max(c[along], d[along])) - Math.max(Math.min(a[along], b2[along]), Math.min(c[along], d[along])));
+  }
+  return 0;
+}
+var isContainer3 = (it) => it.type === "frame" || it.type === "lane" || it.type === "wireframe" && it.role === "screen" || it.type === "ui" && Boolean(it.data?.ui?.container);
 var isLane = (it) => !!it && it.type === "lane";
 var short4 = (s, n4 = 40) => {
   const t = (s ?? "").replace(/\s+/g, " ").trim();
@@ -48417,7 +50346,7 @@ var r = Math.round;
 function scopeOf(board, frame) {
   if (!frame)
     return {};
-  const fid = board.items[diagramFrameId(frame)] ? diagramFrameId(frame) : board.items[frame] && isContainer2(board.items[frame]) ? frame : void 0;
+  const fid = board.items[diagramFrameId(frame)] ? diagramFrameId(frame) : board.items[frame] && isContainer3(board.items[frame]) ? frame : void 0;
   if (fid)
     return { root: fid, key: frame };
   if (board.kind !== "freeform" && frame === board.kind)
@@ -48457,7 +50386,7 @@ function checkLayout(stored, opts = {}) {
       for (let j2 = i + 1; j2 < sibs.length; j2++) {
         const a = sibs[i];
         const b2 = sibs[j2];
-        if (isContainer2(a) !== isContainer2(b2))
+        if (isContainer3(a) !== isContainer3(b2))
           continue;
         if (isDsGroup(a) && isDsGroup(b2))
           continue;
@@ -48467,7 +50396,7 @@ function checkLayout(stored, opts = {}) {
           continue;
         const [first, second] = byReading(a, b2) <= 0 ? [a, b2] : [b2, a];
         const cover = Math.round(100 * ox * oy / Math.min(a.w * a.h, b2.w * b2.h));
-        if (isContainer2(a) && cover < CONTAINER_COVER)
+        if (isContainer3(a) && cover < CONTAINER_COVER)
           continue;
         const moveX = second.x >= first.x ? first.x + first.w + 20 - second.x : 0;
         const moveY = first.y + first.h + 20 - second.y;
@@ -48493,6 +50422,13 @@ function checkLayout(stored, opts = {}) {
     }
     if (it.type !== "sticky" && it.type !== "card" && it.type !== "text" && !(it.type === "wireframe" && it.role !== "screen" && it.role !== "image" && it.role !== "nav"))
       continue;
+    const part = structureOf(it);
+    if (part) {
+      const need = part.part === "node" ? layoutCard({ ...nodeOf(it, part), opens: void 0 }, it.w, part.words).h + (part.node.opens ? 32 : 0) : 0;
+      if (need > it.h + 1)
+        add2(it, { kind: "clipped", message: `"${nameOf2(it)}" needs ${need - Math.round(it.h)} px more height for its text`, suggestion: "shorten the name, or change it in the file and redraw: the card is then sized to it" });
+      continue;
+    }
     if (typeof it.data?.ds === "string" && it.data.ds !== "annotation")
       continue;
     const meta3 = it.role === "card" && (Array.isArray(it.data?.labels) && it.data.labels.length || it.data?.size || it.data?.assignee) ? 26 : 0;
@@ -48508,7 +50444,7 @@ function checkLayout(stored, opts = {}) {
   }
   for (const it of items) {
     const p = it.parent ? shown.items[it.parent] : void 0;
-    if (!p || !isContainer2(p) || DECOR_ROLES.has(it.role ?? ""))
+    if (!p || !isContainer3(p) || DECOR_ROLES.has(it.role ?? ""))
       continue;
     const out = {
       left: p.x - it.x,
@@ -48534,7 +50470,7 @@ function checkLayout(stored, opts = {}) {
   }
   const groups = /* @__PURE__ */ new Map();
   for (const it of items) {
-    if (isContainer2(it) || SPANNING_ROLES.has(it.role ?? "") || DECOR_ROLES.has(it.role ?? ""))
+    if (isContainer3(it) || SPANNING_ROLES.has(it.role ?? "") || DECOR_ROLES.has(it.role ?? ""))
       continue;
     const k2 = `${it.parent ?? ""}|${it.type}|${it.role ?? ""}`;
     groups.set(k2, [...groups.get(k2) ?? [], it]);
@@ -48562,8 +50498,8 @@ function checkLayout(stored, opts = {}) {
     }
   }
   const dsGroups = items.filter(isDsGroup);
-  const titled = (g2) => ({ x: g2.x, y: g2.y - GROUP_TITLE, w: g2.w, h: g2.h + GROUP_TITLE });
-  const contains = (o, i) => o.x <= i.x + 1 && o.y <= i.y - GROUP_TITLE + 1 && o.x + o.w >= i.x + i.w - 1 && o.y + o.h >= i.y + i.h - 1;
+  const titled = (g2) => ({ x: g2.x, y: g2.y - GROUP_TITLE2, w: g2.w, h: g2.h + GROUP_TITLE2 });
+  const contains = (o, i) => o.x <= i.x + 1 && o.y <= i.y - GROUP_TITLE2 + 1 && o.x + o.w >= i.x + i.w - 1 && o.y + o.h >= i.y + i.h - 1;
   for (let i = 0; i < dsGroups.length; i++)
     for (let j2 = i + 1; j2 < dsGroups.length; j2++) {
       const [ga, gb] = byReading(dsGroups[i], dsGroups[j2]) <= 0 ? [dsGroups[i], dsGroups[j2]] : [dsGroups[j2], dsGroups[i]];
@@ -48586,6 +50522,7 @@ function checkLayout(stored, opts = {}) {
     }
   const obstacles = labelObstacles(shown);
   const plan = planWires(shown);
+  const plainRuns2 = plainWireRuns(shown);
   const marks = [];
   let wires = 0;
   const seqName = (w2) => typeof w2.data?.seq === "number" ? `number circle ${w2.data.seq}` : "number circle";
@@ -48607,8 +50544,9 @@ function checkLayout(stored, opts = {}) {
       }
     }
     const folds = foldsOf(w2.data);
-    if (planned && (planned.shape.ds || folds.length)) {
-      const through = runsThrough(planned.shape.points, obstacles, w2.from, w2.to);
+    const drawn = planned && (planned.shape.ds || planned.shape.routed || folds.length) ? planned.shape.points : w2.role === "trace" ? void 0 : plainRuns2.get(w2.id);
+    if (planned && drawn) {
+      const through = runsThrough(drawn, obstacles, w2.from, w2.to);
       if (through.length) {
         const names = through.slice(0, 3).map((o) => nameOf2(shown.items[o.id])).join(", ");
         const at3 = (o) => `(${r(o.x + o.w + 40)}, ${r(o.y - 40)})`;
@@ -48631,10 +50569,10 @@ function checkLayout(stored, opts = {}) {
     const gapX = Math.max(z3.x - (a.x + a.w), a.x - (z3.x + z3.w));
     const gapY = Math.max(z3.y - (a.y + a.h), a.y - (z3.y + z3.h));
     const whole = labelSize(labelLines(text3, EDGE_LABEL.maxW, label2.font).lines, label2.font);
-    const across = gapX >= gapY;
-    const gap = Math.max(0, across ? gapX : gapY);
-    const need = (across ? whole.w : whole.h) + EDGE_LABEL.gap * 2 + 4;
-    const move = across ? `move ${nameOf2(z3)} ${r(need - gap)} px ${z3.x >= a.x ? "right" : "left"} (to x ${r(z3.x >= a.x ? z3.x + need - gap : z3.x - (need - gap))})` : `move ${nameOf2(z3)} ${r(need - gap)} px ${z3.y >= a.y ? "down" : "up"} (to y ${r(z3.y >= a.y ? z3.y + need - gap : z3.y - (need - gap))})`;
+    const across2 = gapX >= gapY;
+    const gap = Math.max(0, across2 ? gapX : gapY);
+    const need = (across2 ? whole.w : whole.h) + EDGE_LABEL.gap * 2 + 4;
+    const move = across2 ? `move ${nameOf2(z3)} ${r(need - gap)} px ${z3.x >= a.x ? "right" : "left"} (to x ${r(z3.x >= a.x ? z3.x + need - gap : z3.x - (need - gap))})` : `move ${nameOf2(z3)} ${r(need - gap)} px ${z3.y >= a.y ? "down" : "up"} (to y ${r(z3.y >= a.y ? z3.y + need - gap : z3.y - (need - gap))})`;
     const fit3 = Math.max(0, Math.floor((Math.min(gap, EDGE_LABEL.maxW) - EDGE_LABEL.gap * 2 - EDGE_LABEL.padX * 2) / (label2.font * 0.55)));
     const shorter = labelControl(w2.data).short ? "a shorter data.label.short" : "a short form in data.label.short";
     const instead = `${fit3 >= 3 ? `${shorter} (about ${fit3} characters fit)` : shorter}, or shorten the label`;
@@ -48645,6 +50583,25 @@ function checkLayout(stored, opts = {}) {
       others: [a.id, z3.id]
     });
   }
+  const lines2 = Object.values(shown.items).flatMap((w2) => {
+    const pts = w2.type === "arrow" && w2.from && w2.to && inScope.has(w2.from) && inScope.has(w2.to) && structureOf(w2)?.part === "link" ? plan.get(w2.id)?.shape.points : void 0;
+    return pts ? [{ w: w2, runs: pts.slice(1).map((q2, i) => [pts[i], q2]) }] : [];
+  });
+  for (let i = 0; i < lines2.length; i++)
+    for (let j2 = i + 1; j2 < lines2.length; j2++) {
+      const [l1, l2] = [lines2[i], lines2[j2]];
+      const long = Math.max(0, ...l1.runs.flatMap((s) => l2.runs.map((t) => sharedRun(s, t))));
+      if (long < SHARED_RUN)
+        continue;
+      const name = (w2) => `${nameOf2(shown.items[w2.from])} \u2192 ${nameOf2(shown.items[w2.to])}`;
+      const folded2 = [l1.w, l2.w].find((w2) => foldsOf(w2.data).length);
+      add2(l2.w, {
+        kind: "wire-overlap",
+        message: `the wire ${name(l2.w)} lies on the wire ${name(l1.w)} for ${r(long)} px`,
+        suggestion: folded2 ? `straighten ${name(folded2)} (clear its data.bend) or fold it elsewhere` : `move ${nameOf2(shown.items[l2.w.to])} further from the cards round it, so there is room for both`,
+        others: [l1.w.id]
+      });
+    }
   for (let i = 0; i < marks.length; i++)
     for (let j2 = i + 1; j2 < marks.length; j2++) {
       const [m1, m2] = [marks[i], marks[j2]];
@@ -48686,7 +50643,7 @@ function checkLayout(stored, opts = {}) {
     if (covered.length) {
       const names = covered.slice(0, 3).map((o) => nameOf2(o.it)).join(", ");
       const more = covered.length > 3 ? ` and ${covered.length - 3} more` : "";
-      const leaves = covered.filter((o) => !isContainer2(o.it));
+      const leaves = covered.filter((o) => !isContainer3(o.it));
       const worst = (leaves.length ? leaves : covered).reduce((a, b2) => a.ox * a.oy >= b2.ox * b2.oy ? a : b2);
       push({ kind: "comment-covers", message: `${label2} covers ${names}${more} (${r(worst.ox)}\xD7${r(worst.oy)} px on ${nameOf2(worst.it)})`, suggestion: into, others: covered.map((o) => o.it.id) });
     }
@@ -48723,8 +50680,8 @@ function checkLayout(stored, opts = {}) {
     if (it.type === "frame" || it.type === "lane" || it.type === "ui" || it.type === "wireframe")
       continue;
     const about = it.type === "comment" ? board.items[threadRoot(board, it).target ?? ""] : void 0;
-    const within2 = [it.id, it.from, it.to, about?.id].some((id) => !!id && (inScope.has(id) || !!root && !!board.items[id] && inside2(board, board.items[id], root)));
-    if (root && !within2)
+    const within3 = [it.id, it.from, it.to, about?.id].some((id2) => !!id2 && (inScope.has(id2) || !!root && !!board.items[id2] && inside2(board, board.items[id2], root)));
+    if (root && !within3)
       continue;
     const text3 = it.type === "arrow" ? it.label ?? it.text : it.text;
     const dead = [...new Map(deadLinks(stored, text3 ?? "", opts.origins).map((l) => [l.href, l])).values()];
@@ -48753,12 +50710,12 @@ function checkLayout(stored, opts = {}) {
   const counts = Object.fromEntries(KINDS.map((k2) => [k2, 0]));
   for (const f of found)
     counts[f.kind]++;
-  const pos = (id) => shown.items[id] ?? board.items[id];
+  const pos = (id2) => shown.items[id2] ?? board.items[id2];
   found.sort((a, b2) => KINDS.indexOf(a.kind) - KINDS.indexOf(b2.kind) || byReading(pos(a.id), pos(b2.id)));
   const limit = opts.limit ?? 200;
   const h = hiddenOf(board);
-  const within = (id) => !!id && (!root || id === root || inside2(board, board.items[id], root));
-  const hidden = h ? [...h.ids].filter((id) => within(id) || within(h.frameOf.get(id))).length : 0;
+  const within2 = (id2) => !!id2 && (!root || id2 === root || inside2(board, board.items[id2], root));
+  const hidden = h ? [...h.ids].filter((id2) => within2(id2) || within2(h.frameOf.get(id2))).length : 0;
   return { findings: found.slice(0, limit), checked: items.length, wires, ...key ? { frame: key } : {}, counts, ...hidden ? { hidden } : {} };
 }
 function byReading(a, b2) {
@@ -48793,7 +50750,7 @@ function domainStoryLayoutFindings(content, key = "ds") {
     return [];
   }
   const out = [];
-  const element = (id) => id.startsWith(`${key}.`) ? id.slice(key.length + 1).replace(/^(group|note|object|actor)\./, "") : id;
+  const element = (id2) => id2.startsWith(`${key}.`) ? id2.slice(key.length + 1).replace(/^(group|note|object|actor)\./, "") : id2;
   const board = { id: "lint", title: "", kind: "freeform", seq: 0, createdAt: "", updatedAt: "", items: Object.fromEntries(items.map((i) => [i.id, i])) };
   const shared2 = (a, b2) => {
     const ga = m2.groups.find((g2) => g2.id === a);
@@ -48889,7 +50846,8 @@ var KIND_ALIASES = {
   ui: "ui-mock",
   mockup: "ui-mock",
   "ui-mock": "ui-mock",
-  workflow: "workflow"
+  workflow: "workflow",
+  structure: "structure"
 };
 function designFromObject(file2, raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw))
@@ -48941,6 +50899,8 @@ function lintDesignContent(d) {
   if (d.kind === "domain-story")
     return [...unknown2, ...[...checkDomainStory(d.content), ...domainStoryLayoutFindings(d.content, d.key)].map((f) => ({ severity: f.severity, message: f.message, element: f.element, page: f.page }))];
   const notes = annotationFindings(d.kind, parsed.data, d.key);
+  if (d.kind === "structure")
+    return [...unknown2, ...checkStructure(d.content, { title: d.title, key: d.key }).map((f) => ({ severity: f.severity, message: f.message, element: f.element })), ...notes];
   if (d.kind === "ui-mock")
     return [...[...lintUiMock(d.content), ...clickNoteFindings(d.content)].map((f) => ({ severity: f.severity, message: f.message, element: f.element })), ...notes];
   if (d.kind !== "event-storming")
@@ -48979,7 +50939,7 @@ function growFrame(frame, drawn, placed, pad = 20) {
 var CARD_W3 = 180;
 var CARD_H2 = 96;
 var GAP3 = 16;
-var PAD2 = 24;
+var PAD4 = 24;
 function esItemFor(board, esKey, element) {
   return Object.values(board.items).find((it) => it.id.startsWith(`${esKey}.`) && it.type !== "arrow" && it.type !== "comment" && (it.data?.element === element || it.id.endsWith(`.${element}`)));
 }
@@ -48993,22 +50953,22 @@ function proposalOps(board, candidates, usmKey, esKey, now = (/* @__PURE__ */ ne
   const children = Object.values(board.items).filter((it) => it.parent === frame.id);
   const fx = num3(frame.x);
   const fy = num3(frame.y);
-  const bottom = Math.max(fy + PAD2, ...children.map((c) => num3(c.y) + num3(c.h)));
+  const bottom = Math.max(fy + PAD4, ...children.map((c) => num3(c.y) + num3(c.h)));
   const y2 = bottom + GAP3 * 2;
   const stamp = { createdBy: "agent", updatedBy: "agent", updatedAt: now };
   const ops = [];
   fresh.forEach((c, i) => {
-    const id = `${usmKey}.proposed.${c.id}`;
+    const id2 = `${usmKey}.proposed.${c.id}`;
     const trace3 = c.traces[0];
     ops.push({
       kind: "add",
       item: {
-        id,
+        id: id2,
         type: "card",
         role: "story",
         color: "white",
         parent: frame.id,
-        x: fx + PAD2 + i * (CARD_W3 + GAP3),
+        x: fx + PAD4 + i * (CARD_W3 + GAP3),
         y: y2,
         w: CARD_W3,
         h: CARD_H2,
@@ -49023,13 +50983,13 @@ function proposalOps(board, candidates, usmKey, esKey, now = (/* @__PURE__ */ ne
     });
     const src = trace3 && esItemFor(board, esKey, c.source.id);
     if (src) {
-      ops.push({ kind: "add", item: { id: `${id}.trace`, type: "arrow", role: "trace", from: src.id, to: id, label: "\u4F86\u81EA", x: 0, y: 0, w: 0, h: 0, data: { pending: { kind: "add", trace: trace3 } }, ...stamp } });
+      ops.push({ kind: "add", item: { id: `${id2}.trace`, type: "arrow", role: "trace", from: src.id, to: id2, label: "\u4F86\u81EA", x: 0, y: 0, w: 0, h: 0, data: { pending: { kind: "add", trace: trace3 } }, ...stamp } });
     }
   });
-  const need = y2 + CARD_H2 + PAD2 - fy;
+  const need = y2 + CARD_H2 + PAD4 - fy;
   if (fresh.length && need > num3(frame.h))
     ops.push({ kind: "update", id: frame.id, patch: { h: need } });
-  const right = fx + PAD2 + fresh.length * (CARD_W3 + GAP3) + PAD2 - fx;
+  const right = fx + PAD4 + fresh.length * (CARD_W3 + GAP3) + PAD4 - fx;
   if (fresh.length && right > num3(frame.w))
     ops.push({ kind: "update", id: frame.id, patch: { w: right } });
   return { ops, proposed: fresh.length, skipped: candidates.length - fresh.length };
@@ -49067,7 +51027,7 @@ var pendingOf = (it) => {
   const p = it?.data?.pending;
   return p && typeof p.kind === "string" ? p : void 0;
 };
-var node3 = (id) => id.replace(/^wf\.node\./, "");
+var node3 = (id2) => id2.replace(/^wf\.node\./, "");
 var wireOf = (it) => it.data?.event;
 var sameWire = (drawn, want) => {
   const w2 = wireOf(drawn);
@@ -49114,9 +51074,9 @@ function originsOf(changes) {
   const out = /* @__PURE__ */ new Map();
   for (const ch of changes)
     for (const op of ch.ops) {
-      const id = op.kind === "add" ? op.item?.id : void 0;
-      if (id)
-        out.set(id, { author: ch.author ?? "agent", ...ch.by ? { by: ch.by } : {}, ...ch.note ? { note: ch.note } : {} });
+      const id2 = op.kind === "add" ? op.item?.id : void 0;
+      if (id2)
+        out.set(id2, { author: ch.author ?? "agent", ...ch.by ? { by: ch.by } : {}, ...ch.note ? { note: ch.note } : {} });
     }
   return out;
 }
@@ -49150,25 +51110,25 @@ function redrawInputsToJson(r2) {
   const origins = [];
   const index = /* @__PURE__ */ new Map();
   const originOf = {};
-  for (const [id, o] of r2.origins) {
+  for (const [id2, o] of r2.origins) {
     const key = JSON.stringify([o.author, o.by ?? null, o.note ?? null]);
     let i = index.get(key);
     if (i === void 0)
       index.set(key, i = origins.push(o) - 1);
-    originOf[id] = i;
+    originOf[id2] = i;
   }
-  return { placed: [...r2.placed], origins, originOf, removed: [...r2.removed].map(([id, v2]) => v2.at ? [id, v2.at] : [id]) };
+  return { placed: [...r2.placed], origins, originOf, removed: [...r2.removed].map(([id2, v2]) => v2.at ? [id2, v2.at] : [id2]) };
 }
 function redrawInputsFromJson(j2) {
   const out = emptyRedrawInputs();
-  for (const id of Array.isArray(j2?.placed) ? j2.placed : [])
-    if (typeof id === "string")
-      out.placed.add(id);
+  for (const id2 of Array.isArray(j2?.placed) ? j2.placed : [])
+    if (typeof id2 === "string")
+      out.placed.add(id2);
   const table = Array.isArray(j2?.origins) ? j2.origins : [];
-  for (const [id, i] of Object.entries(j2?.originOf && typeof j2.originOf === "object" ? j2.originOf : {})) {
+  for (const [id2, i] of Object.entries(j2?.originOf && typeof j2.originOf === "object" ? j2.originOf : {})) {
     const o = table[i];
     if (o && typeof o.author === "string")
-      out.origins.set(id, { author: o.author, ...o.by ? { by: o.by } : {}, ...o.note ? { note: o.note } : {} });
+      out.origins.set(id2, { author: o.author, ...o.by ? { by: o.by } : {}, ...o.note ? { note: o.note } : {} });
   }
   for (const e of Array.isArray(j2?.removed) ? j2.removed : [])
     if (Array.isArray(e) && typeof e[0] === "string")
@@ -49212,7 +51172,7 @@ function same2(a, b2) {
 }
 var mergedData = (was, patch) => patch && typeof patch === "object" ? Object.fromEntries(Object.entries({ ...was, ...patch }).filter(([, v2]) => v2 !== null)) : patch;
 var changedKeys = (patch, was) => Object.keys(patch).filter((k2) => !IGNORED.has(k2) && !same2(k2 === "data" && was.type === "comment" ? mergedData(was.data, patch.data) : patch[k2], was[k2]));
-var lockOf = (board, id) => layoutLock(board, id);
+var lockOf = (board, id2) => layoutLock(board, id2);
 var KEPT_REMOVED = "you deleted it \u2014 the file still has it; propose the file change?";
 var num2 = (v2) => typeof v2 === "number" ? v2 : 0;
 var boxOf = (it) => ({ x: num2(it.x), y: num2(it.y), w: num2(it.w), h: num2(it.h) });
@@ -49298,15 +51258,15 @@ function explainRedraw(board, given, inputs, scope = { prefix: SCOPE }) {
     }
     return false;
   };
-  const keepOf = (id) => !board[id] ? void 0 : lockOf(board, id) ? "locked" : placed.has(id) ? "moved" : typeof board[id].data?.placedNear === "string" ? "near" : void 0;
+  const keepOf = (id2) => !board[id2] ? void 0 : lockOf(board, id2) ? "locked" : placed.has(id2) ? "moved" : typeof board[id2].data?.placedNear === "string" ? "near" : void 0;
   const renamed = renamedNotes(board, drawn, drawnIds, scope.prefix);
   const renamedTo = new Map([...renamed].map(([to, from]) => [from, to]));
   const drawnById = new Map(drawn.map((d) => [d.id, d]));
   const landed = /* @__PURE__ */ new Map();
-  const at3 = (id) => landed.get(id) ?? (keepOf(id) ? board[id] : drawnById.get(id) ?? board[id]);
-  const shiftOf = (id) => {
-    const d = drawnById.get(id);
-    const f = at3(id);
+  const at3 = (id2) => landed.get(id2) ?? (keepOf(id2) ? board[id2] : drawnById.get(id2) ?? board[id2]);
+  const shiftOf = (id2) => {
+    const d = drawnById.get(id2);
+    const f = at3(id2);
     if (!d || !f || f === d)
       return void 0;
     const [dx, dy] = [num2(f.x) - num2(d.x), num2(f.y) - num2(d.y)];
@@ -49344,14 +51304,14 @@ function explainRedraw(board, given, inputs, scope = { prefix: SCOPE }) {
           why.push(kept === "moved" ? "keeps where you put it" : kept === "locked" ? "keeps its place (locked)" : "keeps its place");
         }
       }
-      const anchor3 = hints.get(d.id);
-      const shift = !landed.has(d.id) && anchor3 && solid(d) ? shiftOf(anchor3) : void 0;
-      if (anchor3 && shift) {
-        const a = boxOf(at3(anchor3));
+      const anchor4 = hints.get(d.id);
+      const shift = !landed.has(d.id) && anchor4 && solid(d) ? shiftOf(anchor4) : void 0;
+      if (anchor4 && shift) {
+        const a = boxOf(at3(anchor4));
         const spot = freeSpot({ ...boxOf(d), x: num2(d.x) + shift.dx, y: num2(d.y) + shift.dy }, obstacles(d.id), { x: a.x + a.w / 2, y: a.y + a.h / 2 });
-        item = { ...item, x: spot.box.x, y: spot.box.y, data: { ...item.data ?? {}, placedNear: anchor3 } };
+        item = { ...item, x: spot.box.x, y: spot.box.y, data: { ...item.data ?? {}, placedNear: anchor4 } };
         landed.set(d.id, item);
-        why.push(`placed next to "${label(board[anchor3] ?? drawnById.get(anchor3))}", where ${placed.has(anchor3) ? "you put it" : "it is on the board"}${spot.nudged ? " (moved aside to a free spot)" : ""}`);
+        why.push(`placed next to "${label(board[anchor4] ?? drawnById.get(anchor4))}", where ${placed.has(anchor4) ? "you put it" : "it is on the board"}${spot.nudged ? " (moved aside to a free spot)" : ""}`);
       }
       updates.push({ kind: "add", item });
       plan.added.push({ id: d.id, label: label(d), ...why.length ? { why: why.join("; ") } : {} });
@@ -49422,7 +51382,7 @@ function explainRedraw(board, given, inputs, scope = { prefix: SCOPE }) {
     const lock = lockOf(board, it.id);
     plan.removed.push({ id: it.id, label: label(it), why: renamedTo.has(it.id) ? `renamed: now ${renamedTo.get(it.id)}` : `no longer in the file${lock ? " (a lock keeps the position, not the item)" : ""}` });
   }
-  const endIn = (id) => !!id && (id.startsWith(scope.prefix) || id === scope.frame || !!board[id] && inFrame(board[id]));
+  const endIn = (id2) => !!id2 && (id2.startsWith(scope.prefix) || id2 === scope.frame || !!board[id2] && inFrame(board[id2]));
   for (const it of Object.values(board)) {
     if (it.type === "comment" || drawnIds.has(it.id) || held.has(it.id) || scope.keep?.has(it.id) || it.id === scope.frame)
       continue;
@@ -49585,13 +51545,13 @@ function issueUrl(input2) {
   const title2 = clip(tidy(input2.title).replace(/\s+/g, " ") || titleFrom(tidy(input2.text)), MAX_TITLE);
   const fields = [];
   const known = new Set(form.fields);
-  const add2 = (id, v2) => {
-    if (known.has(id) && tidy(v2) && !fields.some(([k2]) => k2 === id))
-      fields.push([id, tidy(v2)]);
+  const add2 = (id2, v2) => {
+    if (known.has(id2) && tidy(v2) && !fields.some(([k2]) => k2 === id2))
+      fields.push([id2, tidy(v2)]);
   };
   add2(form.text, input2.text);
-  for (const [id, v2] of Object.entries(input2.fields ?? {}))
-    add2(id, v2);
+  for (const [id2, v2] of Object.entries(input2.fields ?? {}))
+    add2(id2, v2);
   if (input2.kind === "bug" && input2.where)
     add2("where", input2.where);
   if (input2.version)
@@ -49626,7 +51586,7 @@ function issueUrl(input2) {
 }
 
 // packages/canvas/dist/version.js
-var VERSION = "0.39.0";
+var VERSION = "0.40.0";
 function userAgent(component) {
   return `unprose/${VERSION} (${component.replace(/[^\w .:/-]+/g, " ").trim() || "client"})`;
 }
@@ -49892,7 +51852,7 @@ var AccessService = class {
   }
   // ── the agents page ─────────────────────────────────────────────────────────
   list() {
-    const clientName = (id) => this.data.clients.find((c) => c.clientId === id)?.name;
+    const clientName = (id2) => this.data.clients.find((c) => c.clientId === id2)?.name;
     return this.data.agents.map((r2) => ({
       id: r2.id,
       name: r2.name,
@@ -49930,8 +51890,8 @@ var AccessService = class {
     this.emit({ type: "access-changed", at: this.iso() });
     return rec;
   }
-  view_(id) {
-    return this.list().find((a) => a.id === id);
+  view_(id2) {
+    return this.list().find((a) => a.id === id2);
   }
   /** A static access token made in the page; the secret is returned once and never stored. */
   createToken(input2, createdBy) {
@@ -49946,8 +51906,8 @@ var AccessService = class {
    * next request. Returns the agent and what changed (nothing changed = an empty list), or undefined if there is
    * no such live record.
    */
-  updateAccess(id, input2, by) {
-    const r2 = this.data.agents.find((a) => a.id === id && !a.revokedAt);
+  updateAccess(id2, input2, by) {
+    const r2 = this.data.agents.find((a) => a.id === id2 && !a.revokedAt);
     if (!r2)
       return void 0;
     const before = { scope: r2.scope, projects: r2.projects, boards: r2.boards };
@@ -49985,8 +51945,8 @@ var AccessService = class {
    * Rename an agent (or a browser session): the name its changes are signed with from now on, and the one people
    * @mention. Earlier changes keep the name they were made with. Returns the old and the new (unique) name.
    */
-  rename(id, raw, by) {
-    const r2 = this.data.agents.find((a) => a.id === id && !a.revokedAt);
+  rename(id2, raw, by) {
+    const r2 = this.data.agents.find((a) => a.id === id2 && !a.revokedAt);
     if (!r2)
       return void 0;
     const from = r2.name;
@@ -50000,8 +51960,8 @@ var AccessService = class {
     this.emit({ type: "access-changed", at: this.iso() });
     return { from, to };
   }
-  revoke(id, by) {
-    const r2 = this.data.agents.find((a) => a.id === id);
+  revoke(id2, by) {
+    const r2 = this.data.agents.find((a) => a.id === id2);
     if (!r2 || r2.revokedAt)
       return false;
     r2.revokedAt = this.iso();
@@ -50013,8 +51973,8 @@ var AccessService = class {
     return true;
   }
   /** Forget a revoked record entirely. */
-  remove(id, by) {
-    const i = this.data.agents.findIndex((a) => a.id === id && a.revokedAt);
+  remove(id2, by) {
+    const i = this.data.agents.findIndex((a) => a.id === id2 && a.revokedAt);
     if (i < 0)
       return false;
     const [gone] = this.data.agents.splice(i, 1);
@@ -50049,8 +52009,8 @@ var AccessService = class {
     this.save();
     return { client };
   }
-  client(id) {
-    return typeof id === "string" ? this.data.clients.find((c) => c.clientId === id) : void 0;
+  client(id2) {
+    return typeof id2 === "string" ? this.data.clients.find((c) => c.clientId === id2) : void 0;
   }
   // ── pending requests ─────────────────────────────────────────────────────────
   sweep() {
@@ -50105,9 +52065,9 @@ var AccessService = class {
     return [...this.pending.values()].filter((p) => p.status === "pending" && (o.manage !== false || p.via !== "manage")).map((p) => this.view(p));
   }
   /** A request by its secret id (the requester polling). */
-  request(id) {
+  request(id2) {
     this.sweep();
-    return this.pending.get(id);
+    return this.pending.get(id2);
   }
   /** A request by the ref approving pages know it by. */
   byRef(ref2) {
@@ -50256,8 +52216,8 @@ var AccessService = class {
    * was given). An approved OAuth request yields the redirect with a single-use code; an approved browser
    * request yields a session secret once (the server sets it as a cookie).
    */
-  poll(id) {
-    const p = this.request(id);
+  poll(id2) {
+    const p = this.request(id2);
     if (!p || p.via === "device")
       return { status: "unknown" };
     if (p.status === "denied" && p.via === "oauth")
@@ -50589,10 +52549,10 @@ async function accessRoute(req, res, url2, method, ctx, auth) {
   const p = url2.pathname;
   const { access } = ctx;
   const origin = () => ctx.publicOrigin(req);
-  const hasBoard = (id) => ctx.boardProject(id) !== void 0;
-  const mayGive = (g2) => (id) => {
-    const project = ctx.boardProject(id);
-    return project !== void 0 && canSeeBoard(g2, id, project);
+  const hasBoard = (id2) => ctx.boardProject(id2) !== void 0;
+  const mayGive = (g2) => (id2) => {
+    const project = ctx.boardProject(id2);
+    return project !== void 0 && canSeeBoard(g2, id2, project);
   };
   if (p === "/.well-known/oauth-protected-resource" || p === "/.well-known/oauth-protected-resource/mcp") {
     cors(res);
@@ -54496,28 +56456,28 @@ data:
     }
     if (isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message)) {
       this._requestResponseMap.set(requestId, message);
-      const relatedIds = Array.from(this._requestToStreamMapping.entries()).filter(([_2, sid]) => sid === streamId).map(([id]) => id);
-      const allResponsesReady = relatedIds.every((id) => this._requestResponseMap.has(id));
+      const relatedIds = Array.from(this._requestToStreamMapping.entries()).filter(([_2, sid]) => sid === streamId).map(([id2]) => id2);
+      const allResponsesReady = relatedIds.every((id2) => this._requestResponseMap.has(id2));
       if (allResponsesReady) {
         if (!stream) {
           if (this._closed) {
-            for (const id of relatedIds) {
-              this._requestResponseMap.delete(id);
-              this._requestToStreamMapping.delete(id);
+            for (const id2 of relatedIds) {
+              this._requestResponseMap.delete(id2);
+              this._requestToStreamMapping.delete(id2);
             }
             return;
           }
           if (!this._enableJsonResponse && this._eventStore && this._resumableStreams.has(streamId)) {
-            for (const id of relatedIds) {
-              this._requestResponseMap.delete(id);
-              this._requestToStreamMapping.delete(id);
+            for (const id2 of relatedIds) {
+              this._requestResponseMap.delete(id2);
+              this._requestToStreamMapping.delete(id2);
             }
             this._resumableStreams.delete(streamId);
             return;
           }
-          for (const id of relatedIds) {
-            this._requestResponseMap.delete(id);
-            this._requestToStreamMapping.delete(id);
+          for (const id2 of relatedIds) {
+            this._requestResponseMap.delete(id2);
+            this._requestToStreamMapping.delete(id2);
           }
           throw new Error(`No connection established for request ID: ${String(requestId)}`);
         }
@@ -54528,7 +56488,7 @@ data:
           if (this.sessionId !== void 0) {
             headers["mcp-session-id"] = this.sessionId;
           }
-          const responses = relatedIds.map((id) => this._requestResponseMap.get(id));
+          const responses = relatedIds.map((id2) => this._requestResponseMap.get(id2));
           if (responses.length === 1) {
             stream.resolveJson(new Response(JSON.stringify(responses[0]), { status: 200, headers }));
           } else {
@@ -54537,9 +56497,9 @@ data:
         } else {
           stream.cleanup();
         }
-        for (const id of relatedIds) {
-          this._requestResponseMap.delete(id);
-          this._requestToStreamMapping.delete(id);
+        for (const id2 of relatedIds) {
+          this._requestResponseMap.delete(id2);
+          this._requestToStreamMapping.delete(id2);
         }
         this._resumableStreams.delete(streamId);
       }
@@ -54656,8 +56616,8 @@ import path8 from "node:path";
 function tokenKey(base) {
   try {
     const u3 = new URL(base.trim());
-    const cut = u3.pathname.search(/\/(b|api|docs|mcp)(\/|$)/);
-    const prefix = (cut >= 0 ? u3.pathname.slice(0, cut) : u3.pathname).replace(/\/+$/, "");
+    const cut2 = u3.pathname.search(/\/(b|api|docs|mcp)(\/|$)/);
+    const prefix = (cut2 >= 0 ? u3.pathname.slice(0, cut2) : u3.pathname).replace(/\/+$/, "");
     return `${u3.origin}${prefix}`;
   } catch {
     return base.trim().replace(/\/+$/, "");
@@ -54699,8 +56659,8 @@ function adoptToken(token, env = process.env) {
 // packages/canvas/dist/client.js
 function canvasOrigin(url2) {
   const u3 = new URL(url2.trim());
-  const cut = u3.pathname.search(/\/(b|api|docs)(\/|$)/);
-  const prefix = (cut >= 0 ? u3.pathname.slice(0, cut) : u3.pathname).replace(/\/+$/, "");
+  const cut2 = u3.pathname.search(/\/(b|api|docs)(\/|$)/);
+  const prefix = (cut2 >= 0 ? u3.pathname.slice(0, cut2) : u3.pathname).replace(/\/+$/, "");
   return `${u3.origin}${prefix}`;
 }
 async function probeCanvas(base, timeoutMs = 4e3, token, component = "mcp") {
@@ -54815,65 +56775,65 @@ var CanvasClient = class {
     return this.req("POST", "/api/projects", { root }).then((r2) => r2.project);
   }
   /** Move a board (snapshot + log) into a project: a project id or, from this machine, `{ projectRoot }`. */
-  moveBoard(id, to) {
-    return this.req("POST", `/api/boards/${encodeURIComponent(id)}/move`, to);
+  moveBoard(id2, to) {
+    return this.req("POST", `/api/boards/${encodeURIComponent(id2)}/move`, to);
   }
-  getBoard(id) {
-    return this.req("GET", `/api/boards/${encodeURIComponent(id)}`).then((r2) => r2.board);
+  getBoard(id2) {
+    return this.req("GET", `/api/boards/${encodeURIComponent(id2)}`).then((r2) => r2.board);
   }
-  outline(id) {
-    return this.req("GET", `/api/boards/${encodeURIComponent(id)}/outline`);
+  outline(id2) {
+    return this.req("GET", `/api/boards/${encodeURIComponent(id2)}/outline`);
   }
-  apply(id, ops, author = "agent", note) {
-    return this.req("POST", `/api/boards/${encodeURIComponent(id)}/ops`, { author, ops, note });
+  apply(id2, ops, author = "agent", note) {
+    return this.req("POST", `/api/boards/${encodeURIComponent(id2)}/ops`, { author, ops, note });
   }
-  template(id, kind, content, at3, scope, frame) {
-    return this.req("POST", `/api/boards/${encodeURIComponent(id)}/template`, { kind, content, at: at3, scope, ...frame ? { frame } : {} });
+  template(id2, kind, content, at3, scope, frame) {
+    return this.req("POST", `/api/boards/${encodeURIComponent(id2)}/template`, { kind, content, at: at3, scope, ...frame ? { frame } : {} });
   }
   /** Board-level fields (title, meta — meta is replaced whole; prefer patchBoard, which merges). */
-  updateBoard(id, patch) {
-    return this.req("PUT", `/api/boards/${encodeURIComponent(id)}`, patch).then((r2) => r2.board);
+  updateBoard(id2, patch) {
+    return this.req("PUT", `/api/boards/${encodeURIComponent(id2)}`, patch).then((r2) => r2.board);
   }
   /**
    * Merge into the board's meta (PATCH /api/boards/:id): only the keys given change (null removes one);
    * `meta.diagrams` merges per diagram key — so two agents drawing different diagrams never overwrite each other.
    */
-  patchBoard(id, patch) {
-    return this.req("PATCH", `/api/boards/${encodeURIComponent(id)}`, patch).then((r2) => r2.board);
+  patchBoard(id2, patch) {
+    return this.req("PATCH", `/api/boards/${encodeURIComponent(id2)}`, patch).then((r2) => r2.board);
   }
-  changes(id, since = 0, author) {
+  changes(id2, since = 0, author) {
     const q2 = new URLSearchParams({ since: String(since) });
     if (author)
       q2.set("author", author);
-    return this.req("GET", `/api/boards/${encodeURIComponent(id)}/changes?${q2}`);
+    return this.req("GET", `/api/boards/${encodeURIComponent(id2)}/changes?${q2}`);
   }
   /**
    * What a redraw needs from the board's whole change log (docs/diagrams.md "What a redraw keeps"), folded by the canvas;
    * a canvas without that route (404) sends the whole log, folded here.
    */
-  async redrawInputs(id) {
+  async redrawInputs(id2) {
     try {
-      return redrawInputsFromJson(await this.req("GET", `/api/boards/${encodeURIComponent(id)}/redraw-inputs`));
+      return redrawInputsFromJson(await this.req("GET", `/api/boards/${encodeURIComponent(id2)}/redraw-inputs`));
     } catch (e) {
       if (e.status !== 404)
         throw e;
-      return redrawInputs((await this.changes(id, 0)).changes);
+      return redrawInputs((await this.changes(id2, 0)).changes);
     }
   }
   /** `extra`: frame, from (names), kinds, summary, last, limit, cursor, maxChars (docs/canvas.md "Reading big boards"). */
-  diff(id, since, author, extra) {
+  diff(id2, since, author, extra) {
     const q2 = new URLSearchParams({ since: String(since) });
     if (author)
       q2.set("author", author);
     addQuery(q2, extra);
-    return this.req("GET", `/api/boards/${encodeURIComponent(id)}/diff?${q2}`);
+    return this.req("GET", `/api/boards/${encodeURIComponent(id2)}/diff?${q2}`);
   }
   /** `listen: 'all'`: everything on the board, not only what is for this agent (docs/canvas.md "Several agents on one board"). */
   /**
    * `opts.signal` aborts the wait (the server then frees its watcher slot); `untilMention` wakes only on what addresses
    * this agent personally; `contextOnce` asks the server to send the board context only when this agent has not seen it.
    */
-  async wait(id, since, timeoutMs, author, quietMs, wake, listen, extra, opts = {}) {
+  async wait(id2, since, timeoutMs, author, quietMs, wake, listen, extra, opts = {}) {
     const q2 = new URLSearchParams({ since: String(since), timeout: String(timeoutMs) });
     addQuery(q2, extra);
     if (author)
@@ -54888,22 +56848,22 @@ var CanvasClient = class {
       q2.set("until", "mention");
     if (opts.contextOnce)
       q2.set("context", "changed");
-    const r2 = await this.req("GET", `/api/boards/${encodeURIComponent(id)}/wait?${q2}`, void 0, opts.signal);
+    const r2 = await this.req("GET", `/api/boards/${encodeURIComponent(id2)}/wait?${q2}`, void 0, opts.signal);
     if (typeof r2 !== "object" || r2 === null || typeof r2.seq !== "number")
       throw new Error(r2?.error ?? "the canvas gave no answer to the wait");
     return r2;
   }
   /** Who answers the board, its context note, who holds the files, the agents it knows. */
-  settings(id) {
-    return this.req("GET", `/api/boards/${encodeURIComponent(id)}/settings`);
+  settings(id2) {
+    return this.req("GET", `/api/boards/${encodeURIComponent(id2)}/settings`);
   }
   /**
    * Before a redraw (docs/canvas.md "Handing over the files"): the refusal when another agent holds the files of
    * diagram `key` ('workflow' for a workflow board's `meta.workflow`) — undefined when this caller may draw it (it holds
    * them, nobody does yet, or the canvas is too old to say).
    */
-  async redrawRefusal(id, key, o = {}) {
-    const s = await this.settings(id).catch(() => void 0);
+  async redrawRefusal(id2, key, o = {}) {
+    const s = await this.settings(id2).catch(() => void 0);
     if (!s || !Array.isArray(s.holders))
       return void 0;
     const me = s.you ?? LOCAL_AGENT;
@@ -54911,25 +56871,25 @@ var CanvasClient = class {
     return h && !sameAgent(h.holder.agent, me) ? heldElsewhereText(key, h.source, h.holder.agent) : void 0;
   }
   /** Change board settings (logged): `answeredBy` ('any' | 'studio' | 'me' | a name | null), `context` (markdown | null), `agentTurns`. */
-  setSettings(id, patch, author = "agent") {
-    return this.req("PUT", `/api/boards/${encodeURIComponent(id)}/settings`, { ...patch, author });
+  setSettings(id2, patch, author = "agent") {
+    return this.req("PUT", `/api/boards/${encodeURIComponent(id2)}/settings`, { ...patch, author });
   }
   // ---- Handing over the files (docs/canvas.md "Handing over the files"); only the person starts one ----
   /** The open handover on a board, and who holds the files of each diagram. */
-  handover(id) {
-    return this.req("GET", `/api/boards/${encodeURIComponent(id)}/handover`);
+  handover(id2) {
+    return this.req("GET", `/api/boards/${encodeURIComponent(id2)}/handover`);
   }
   /** As the agent handing files over: its diagrams (or only `keys`) are ready to be taken, as the board has them now. */
-  handoverReady(id, o = {}) {
-    return this.req("POST", `/api/boards/${encodeURIComponent(id)}/handover/ready`, { ...o, author: "agent" });
+  handoverReady(id2, o = {}) {
+    return this.req("POST", `/api/boards/${encodeURIComponent(id2)}/handover/ready`, { ...o, author: "agent" });
   }
   /** As the agent receiving them: take the files over (once every one is ready); `repo` / `remote` say where you keep them. */
-  handoverAccept(id, o = {}) {
-    return this.req("POST", `/api/boards/${encodeURIComponent(id)}/handover/accept`, { ...o, author: "agent" });
+  handoverAccept(id2, o = {}) {
+    return this.req("POST", `/api/boards/${encodeURIComponent(id2)}/handover/accept`, { ...o, author: "agent" });
   }
   /** Decline (either side of it): the files stay where they are. */
-  handoverCancel(id, o = {}) {
-    return this.req("POST", `/api/boards/${encodeURIComponent(id)}/handover/cancel`, { ...o, author: "agent" });
+  handoverCancel(id2, o = {}) {
+    return this.req("POST", `/api/boards/${encodeURIComponent(id2)}/handover/cancel`, { ...o, author: "agent" });
   }
   /** Tell the owner something about Unprose itself (docs/canvas.md "Feedback"). */
   /** `issue`: the record as a prefilled GitHub "new issue" link for the person (an older canvas leaves it out). */
@@ -54941,50 +56901,50 @@ var CanvasClient = class {
     return this.req("GET", "/api/feedback").then((r2) => r2.feedback);
   }
   /** Kanban: column moves since `since` (structured; see cardMoves). */
-  cardMoves(id, since) {
-    return this.req("GET", `/api/boards/${encodeURIComponent(id)}/cards?since=${since}`);
+  cardMoves(id2, since) {
+    return this.req("GET", `/api/boards/${encodeURIComponent(id2)}/cards?since=${since}`);
   }
-  addCard(id, card) {
-    return this.req("POST", `/api/boards/${encodeURIComponent(id)}/cards`, card);
+  addCard(id2, card) {
+    return this.req("POST", `/api/boards/${encodeURIComponent(id2)}/cards`, card);
   }
-  moveCard(id, cardId2, column, author = "agent", note) {
-    return this.req("POST", `/api/boards/${encodeURIComponent(id)}/cards/${encodeURIComponent(cardId2)}/move`, { column, author, note });
+  moveCard(id2, cardId2, column, author = "agent", note) {
+    return this.req("POST", `/api/boards/${encodeURIComponent(id2)}/cards/${encodeURIComponent(cardId2)}/move`, { column, author, note });
   }
   /** "Look here": ask the board's open pages to bring these items / this diagram frame into view. */
-  focus(id, target, author = "agent") {
-    return this.req("POST", `/api/boards/${encodeURIComponent(id)}/focus`, { ...target, author });
+  focus(id2, target, author = "agent") {
+    return this.req("POST", `/api/boards/${encodeURIComponent(id2)}/focus`, { ...target, author });
   }
   /** The files behind a board (its snapshot) with their sha-1, or one file with its text (docs/canvas.md "Proposals and saving"). */
-  files(id) {
-    return this.req("GET", `/api/boards/${encodeURIComponent(id)}/files`).then((r2) => r2.files);
+  files(id2) {
+    return this.req("GET", `/api/boards/${encodeURIComponent(id2)}/files`).then((r2) => r2.files);
   }
-  file(id, path16) {
-    return this.req("GET", `/api/boards/${encodeURIComponent(id)}/files?path=${encodeURIComponent(path16)}`).then((r2) => r2.file);
+  file(id2, path16) {
+    return this.req("GET", `/api/boards/${encodeURIComponent(id2)}/files?path=${encodeURIComponent(path16)}`).then((r2) => r2.file);
   }
   /** Propose an edit to one of those files: checked against the snapshot, posted as a chat request on the board. */
-  propose(id, input2) {
-    return this.req("POST", `/api/boards/${encodeURIComponent(id)}/proposals`, { ...input2, author: "agent" });
+  propose(id2, input2) {
+    return this.req("POST", `/api/boards/${encodeURIComponent(id2)}/proposals`, { ...input2, author: "agent" });
   }
   // ---- Agent-scale reading, seeing the board, the layout check, local approval (docs/canvas.md "Reading big boards") ----
   /** A board read with filters, a format and a size cap (`GET /api/boards/:id/read`). */
-  read(id, o = {}) {
+  read(id2, o = {}) {
     const q2 = new URLSearchParams();
     addQuery(q2, o);
-    return this.req("GET", `/api/boards/${encodeURIComponent(id)}/read?${q2}`);
+    return this.req("GET", `/api/boards/${encodeURIComponent(id2)}/read?${q2}`);
   }
   /** The layout findings of a board or one frame. */
-  layout(id, frame, limit) {
+  layout(id2, frame, limit) {
     const q2 = new URLSearchParams();
     addQuery(q2, { frame, limit });
-    return this.req("GET", `/api/boards/${encodeURIComponent(id)}/layout?${q2}`);
+    return this.req("GET", `/api/boards/${encodeURIComponent(id2)}/layout?${q2}`);
   }
   /** A server-side render: PNG bytes when the canvas can rasterize, else the SVG text; `info` says what is in it. */
-  async snapshot(id, o = {}) {
+  async snapshot(id2, o = {}) {
     const q2 = new URLSearchParams();
     addQuery(q2, o);
     let res;
     try {
-      res = await fetch(`${this.baseUrl}/api/boards/${encodeURIComponent(id)}/snapshot?${q2}`, { headers: this.headers() });
+      res = await fetch(`${this.baseUrl}/api/boards/${encodeURIComponent(id2)}/snapshot?${q2}`, { headers: this.headers() });
     } catch (e) {
       throw new Error(`canvas server not reachable at ${this.baseUrl} \u2014 start it with \`awd-canvas serve\` (${e.message})`);
     }
@@ -55009,14 +56969,14 @@ var CanvasClient = class {
     return this.req("POST", "/api/approve", { code, ...o });
   }
   /** Board URL; `frame` / `focus` make the page open on that diagram frame / item. */
-  boardUrl(id, at3 = {}) {
+  boardUrl(id2, at3 = {}) {
     const q2 = new URLSearchParams();
     if (at3.frame)
       q2.set("frame", at3.frame);
     if (at3.focus)
       q2.set("focus", at3.focus);
     const qs = q2.toString();
-    return `${this.publicUrl}/b/${encodeURIComponent(id)}${qs ? `?${qs}` : ""}`;
+    return `${this.publicUrl}/b/${encodeURIComponent(id2)}${qs ? `?${qs}` : ""}`;
   }
 };
 function addQuery(q2, extra) {
@@ -55033,7 +56993,7 @@ var import_yaml = __toESM(require_dist(), 1);
 // packages/canvas/dist/diagrams/proposeStories.js
 function segments(m2) {
   const order = m2.events.map((e) => e.id);
-  const at3 = (id) => id ? order.indexOf(id) : -1;
+  const at3 = (id2) => id2 ? order.indexOf(id2) : -1;
   const phased = m2.phases.filter((p) => p.from || p.to);
   if (phased.length) {
     return phased.map((p) => {
@@ -55063,9 +57023,9 @@ function proposeStories(content, opts) {
   const traced = new Set(existing?.activities.flatMap((a) => a.steps.flatMap((s) => s.stories.flatMap((st) => st.traces.map((t) => t.from)))) ?? []);
   const activityByText = new Map(existing?.activities.map((a) => [a.text, a.id]) ?? []);
   const stepByText = new Map(existing?.activities.flatMap((a) => a.steps.map((s) => [s.text, s.id])) ?? []);
-  const person = (id) => id ? m2.people.find((p) => p.id === id)?.text : void 0;
-  const eventText = (id) => m2.events.find((e) => e.id === id)?.text ?? id;
-  const ref2 = (id) => `${opts.esKey}/${id}`;
+  const person = (id2) => id2 ? m2.people.find((p) => p.id === id2)?.text : void 0;
+  const eventText = (id2) => m2.events.find((e) => e.id === id2)?.text ?? id2;
+  const ref2 = (id2) => `${opts.esKey}/${id2}`;
   const segs = segments(m2);
   const segOf = (eventId) => segs.find((s) => eventId && s.events.includes(eventId)) ?? segs[segs.length - 1];
   const candidates = [];
@@ -55128,7 +57088,7 @@ function proposeFromDomainStory(content, opts) {
   const traced = new Set(existing?.activities.flatMap((a) => a.steps.flatMap((s) => s.stories.flatMap((st) => st.traces.map((t) => t.from)))) ?? []);
   const activityByText = new Map(existing?.activities.map((a) => [a.text, a.id]) ?? []);
   const stepByText = new Map(existing?.activities.flatMap((a) => a.steps.map((s) => [s.text, s.id])) ?? []);
-  const actor = (id) => m2.actors.find((a) => a.id === id);
+  const actor = (id2) => m2.actors.find((a) => a.id === id2);
   const story = { id: "story", text: opts.storyName ?? opts.dsKey };
   const candidates = [];
   for (const s of [...m2.sentences].sort((a, b2) => a.seq - b2.seq)) {
@@ -55168,6 +57128,7 @@ function proposeFromDomainStory(content, opts) {
 var WHICH_DIAGRAM = `Which diagram for which content:
 - what happens over time, how the system reacts, what does NOT happen and why \u2192 EventStorming (events, policies, hotspots)
 - one concrete case of who does what with what, and hands it to whom \u2192 domain story (one scenario, no conditions, no "not")
+- who and what is involved, what each is responsible for, and what they send each other \u2192 structure (no order: for order use a workflow or EventStorming; for one case told step by step, a domain story)
 - a rule, an invariant, a comparison ("only once per contact", "A vs B") \u2192 a definition / policy / hotspot sticky, or a note \u2014 not a story
 - scope and order of delivery \u2192 story map; the work \u2192 kanban; one page \u2192 wireframe / UI mock; a persona's feelings \u2192 journey`;
 var DOMAIN_STORY_METHOD = `A domain story tells ONE concrete case as sentences the person would say aloud: actor \u2014 verb \u2014 work object \u2014 to actor. State its scope (coarse-, medium- or fine-grained; as-is or to-be; pure or digitalized) and keep every sentence at that level. Actors are the people, groups and systems that act, named by role, each once; the same thing keeps the same name every time it comes back (its state may change). It has no "if", no "or", no "does not": what does not happen is a note on the sentence that would have happened ("variation: already sent \u2192 \u2462 does not happen"), the case the story tells is a note on the whole story ("assumption: Casey matches for the first time"), and the rule itself lives in an EventStorming policy or a story map's acceptance \u2014 never a story of its own. Do not guess who acts or what they want \u2014 ask; then tell the story back sentence by sentence before you call it done.`;
@@ -55268,6 +57229,21 @@ Write design/<name>.domain-story.yaml: the scope, every actor once, one work obj
 - A work object is something an actor creates, works with or hands over, named in the words the people use and never hidden inside a verb ("searches for a seat in" hides the seat). When the same thing comes back, it is drawn again under the same name (it may say its state: "signed contract"); an outcome on its own ("check passed") is not a thing.
 - Give each kind of work object an icon that says what it is. The built-in kinds (document, thing, digital, folder, call, email, conversation, info) are generic, and a work object without a \`kind\` is a document \u2014 so draw your own for the domain's things, the main work object first: \`icons: { invoice: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 7.5h6M9 11h6"/></svg>' }\`, an outline drawing of plain shapes (path, circle, rect, line \u2026) on 24 \xD7 24, and use its name as the kind (the \`domain-storytelling\` skill's references/icons.md has a gallery to start from). Fit the icon set to the domain, and keep it small \u2014 one icon per kind of thing, three to seven in a story: when most work objects look alike the reader cannot tell them apart, too many icons water the language down.
 When pictograms collide, change the layout (layout.spacing, a split into scenarios) \u2014 never the story: no actor or sentence is dropped to make the picture fit. Check it with design_lint (its hints are questions for us, not errors), draw it with design_draw, then tell the story back to me from the beginning, sentence by sentence, and ask what is missing or wrong. (design_egon imports from or exports to Egon.io.)
+${CLOSE}`
+  },
+  {
+    name: "structure",
+    title: "Structure",
+    description: "Draw who is involved, what each is responsible for and what they send each other",
+    arg: { name: "topic", hint: "<system or team>", description: 'What to draw, e.g. "how our support desk and its tools fit together"' },
+    fallback: "this project \u2014 ask me which part of it",
+    body: `Draw the structure of {arg} on the Unprose canvas: who and what is involved, what each one is responsible for, and what they send each other.
+Write design/<name>.structure.yaml (docs/diagrams.md \xA76d):
+- nodes, 15 at most: each with an id, a name, a kind \u2014 person, agent (an AI agent), program, store (a record or database), resource (something shared that runs out; give its limit), outside (not ours) \u2014 and \`does\`, one sentence saying what it is responsible for. Do not guess a responsibility: ask me.
+- links: from, to, a kind \u2014 control (asks or approves), data (hands something over), event (tells) \u2014 and a label naming what is sent, in a few words. When something comes back, use \`back\` on the same link.
+- groups for what belongs together, and \`facts\` with \`as_of\` only for numbers you have read somewhere.
+There is no order in a structure: no step numbers in the labels. If the order matters, that is a workflow or an EventStorming; one case told step by step is a domain story. More than 15 nodes means two levels: draw the whole first, then one structure per part, and point to it with \`opens: <key>\` on its card.
+The canvas places the cards and runs the lines, so write no positions. Check it with design_lint, draw it with design_draw, look at it with canvas_snapshot, then tell me in two or three sentences what it says and ask who or what is missing.
 ${CLOSE}`
   },
   {
@@ -55381,12 +57357,12 @@ function registerContentDesignTools(server, client, o = {}) {
     }
   };
   const fileArgs = {
-    name: external_exports.string().max(200).describe('The file name, which says the kind: <name>.<kind>.yaml \u2014 es, story-map, kanban, wireframe, ui, domain-story, journey (e.g. "checkout.es.yaml")'),
+    name: external_exports.string().max(200).describe('The file name, which says the kind: <name>.<kind>.yaml \u2014 es, story-map, kanban, wireframe, ui, domain-story, structure, journey (e.g. "checkout.es.yaml")'),
     content: external_exports.string().max(MAX).describe("The whole file, as text (YAML)")
   };
   server.registerTool("design_lint", {
     title: "Check a diagram file",
-    description: `Check a diagram file (design/<name>.<kind>.yaml): its schema, unknown fields, and the EventStorming / Domain Storytelling grammar, with book page references. It checks the grammar and the drawing, not whether this is the right diagram or a true story: a domain story's result ends with the story read back for you to tell the person. This canvas is not on your machine, so pass the file's text as \`content\` and its file name as \`name\`. Run it before design_draw.`,
+    description: `Check a diagram file (design/<name>.<kind>.yaml): its schema, unknown fields, and the EventStorming / Domain Storytelling grammar, with book page references (a structure: who is unlinked, unlabelled or out of date). It checks the grammar and the drawing, not whether this is the right diagram or a true story: a domain story's result ends with the story read back for you to tell the person. This canvas is not on your machine, so pass the file's text as \`content\` and its file name as \`name\`. Run it before design_draw.`,
     inputSchema: fileArgs
   }, async ({ name, content }) => guard(() => {
     const d = parseDesignText(name, content);
@@ -62022,7 +63998,7 @@ var ExperimentalServerTasks = class {
       if (hasPreviousToolUse) {
         const toolUseIds = new Set(previousContent.filter((c) => c.type === "tool_use").map((c) => c.id));
         const toolResultIds = new Set(lastContent.filter((c) => c.type === "tool_result").map((c) => c.toolUseId));
-        if (toolUseIds.size !== toolResultIds.size || ![...toolUseIds].every((id) => toolResultIds.has(id))) {
+        if (toolUseIds.size !== toolResultIds.size || ![...toolUseIds].every((id2) => toolResultIds.has(id2))) {
           throw new Error("ids of tool_result blocks and tool_use blocks from previous message do not match");
         }
       }
@@ -62447,7 +64423,7 @@ var Server = class extends Protocol {
       if (hasPreviousToolUse) {
         const toolUseIds = new Set(previousContent.filter((c) => c.type === "tool_use").map((c) => c.id));
         const toolResultIds = new Set(lastContent.filter((c) => c.type === "tool_result").map((c) => c.toolUseId));
-        if (toolUseIds.size !== toolResultIds.size || ![...toolUseIds].every((id) => toolResultIds.has(id))) {
+        if (toolUseIds.size !== toolResultIds.size || ![...toolUseIds].every((id2) => toolResultIds.has(id2))) {
           throw new Error("ids of tool_result blocks and tool_use blocks from previous message do not match");
         }
       }
@@ -63549,6 +65525,7 @@ var CONTENT_HELP = `content shape per kind (see docs/canvas.md for full examples
 - ui-mock (docs/diagrams.md \xA76c \u2014 real-looking screens, one board item per element; no HTML): { device?: desktop|laptop|tablet|phone, theme?: light|dark, tokens?: { accent?: '#hex', radius?, font?: sans|serif|mono|rounded }, screens: [{ id?, name, device?, theme?, w?, h?, pad?, gap?, note?, traces?, body: [<node>] }], flows?: [{ from: '<screen>' | '<screen>/<element>', to: '<screen>', label? }] }; <node> = { type, id?, text?, children?, \u2026props } \u2014 layout: stack | row (children take span: 1..12, w, or share the rest; justify: start|center|end|between; align) | grid (cols); drawn containers: card (text = title; variant flat|elevated) | section (pad 24, bg: surface|muted|accent) | navbar (text = brand, items = links, active, children at the right); elements: heading (level 1..4) | text (variant muted|small|code) | link | button (variant primary|secondary|ghost|danger|link, icon, size sm|md|lg) | input | textarea | select | search (label/text, placeholder, value, hint) | checkbox | radio | toggle (checked) | badge (tone neutral|info|success|warning|danger) | avatar | icon | divider | image (ratio '16:9', h) | table (columns, rows; a cell '[Done]' is a status badge) | list (items: [text | {text, meta, icon, badge}]) | stat (value, delta) | alert (tone) | progress (value 0..100) | tabs | breadcrumb (items, active) | pagination | spacer | empty | chart (variant bar|line, rows: [[numbers]]) | sidebar (items with icon/badge, active). Every node may carry note, goto: <screen id>, traces. Element ids are unique per screen and referenced as '<screen>/<element>'. Prefer \`awd design draw design/<name>.ui.yaml\`; changes on the board come back as proposals with a diff to apply, until you edit the file and redraw: words edited (data.pending.kind 'text'; a table cell or list item adds sub: ['rows', r, c] | ['items', i]), an element deleted (kind 'remove' \u2014 it stays on the board, struck), an element added (kind 'add' with node { type, id, text } \u2014 write it with that id, at the end of parent.element or right after after.element). Lint findings are on the elements as data.ui.findings.
 - workflow: { name?, nodes: [{id, kind: trigger|script|ai|gate|human|outcome, label?, config?}], edges: [{from, to, label?, condition?}] }  (the output of \`awd graph --json\`)
 - domain-story (Domain Storytelling, domainstorytelling.org; docs/diagrams.md \xA76b \u2014 pictographic sentences read left \u2192 right by number). ${DOMAIN_STORY_METHOD} ${LAYOUT_NEVER_THE_STORY} Shape: { scope?: { granularity?: 'coarse-grained'|'medium-grained'|'fine-grained', time?: 'as-is'|'to-be', purity?: 'pure'|'digitalized' }, actors: (string|{id?, text, kind?: 'person'|'group'|'system', repeat?: boolean})[], workObjects?: (string|{id?, text, kind?: 'document'|'thing'|'digital'|'email'|'call'|'conversation'|'info'|'folder'})[], sentences: [{id?, seq?, actor, verb, object?, to?: <actor>|<actor>[], toLabel?, drawAgain?: <actor>|<actor>[], note?, traces?}], groups?: [{id?, text, members: <element>[], color?: 'orange'|'blue'|'yellow'|'pale-yellow'|'lilac'|'green'|'pink'|'red'|'purple' (a pale wash to tell groups apart)}], highlights?: [{id?, text, color: 'orange'|'blue'|'yellow'|'pale-yellow'|'lilac'|'green'|'pink'|'red'|'purple', members: <element>[]}] (elements marked by category wherever they are \u2014 a colour and a letter on each, named in the legend, nothing drawn around them: use it when the members are spread over the story, a group when they belong together), annotations?: [{id?, on: <element>, text}], icons?: { <name>: '<svg viewBox="0 0 24 24">\u2026</svg>' }, layout?: { spacing?: 'compact'|'normal'|'roomy', gapX?: px, gapY?: px, actors?: 'once'|'repeat' } }  \u2014 every actor appears once (the default; a long story whose sentences keep coming back to an early actor may set \`layout: { actors: repeat }\`, or \`repeat: true\` on that actor, so the board draws it again where the story continues instead of an arrow back across the picture; \`drawAgain: <actor>\` on a sentence draws that actor again for that sentence, next to it, whatever the layout picks \u2014 for a long line across a board the person arranged), every activity gets its own work object (the same thing keeps its name each time it comes back). State the scope; give each kind of work object an icon that says what it is \u2014 the built-in kinds are generic and a work object without a \`kind\` is a document, so draw your own for the domain's things under \`icons\` (an outline on 24 \xD7 24 of path / circle / ellipse / rect / line / polyline / polygon, used as a \`kind\`; one per kind of thing, the main work object first, three to seven in a story). Prefer \`awd design draw design/<name>.domain-story.yaml\`; \`awd design import-egon\` / \`export-egon\` move stories to and from Egon.io.
+- structure (docs/diagrams.md \xA76d \u2014 who and what is involved; no order in it; over 15 nodes is hard to read, 40 is the most): { as_of?: 'YYYY-MM-DD', nodes: [{ id, name, kind: person|agent|program|store|resource|outside, does: '<what it is responsible for, one sentence>', limit?, facts?: [{label, value, as_of?}] (4 at most), as_of?, opens?: '<key of another diagram on this board>' }], groups?: [{ id, name, members: [<node or group id>] }], links?: [{ from, to, kind: control|data|event, label, back?: {label, kind?} }] }  \u2014 control asks or approves, data hands something over, event tells. The canvas places the cards and runs the lines: write no positions. A label says what is sent, never a step number.
 - kanban: { columns: [{name, wip?}], cards: [{id?, title, column, labels?, size?: XS|S|M|L|XL, assignee?, description?}] }  \u2014 columns are lanes, cards stack inside; a card's column is its parent. When the user drags a card to another column, canvas_diff / canvas_wait report \`card "<title>" [<id>]: moved from <A> \u2192 <B>\`; the workflow runtime reads the same moves from GET /api/boards/:id/cards?since=N. Use kanban to replace Trello as the source of events.
 - freeform: { items: [{type?: sticky|text|frame|lane|arrow|comment|card, text?, x?, y?, w?, h?, color?, role?, parent?, from?, to?, label?, target?, data?}] }
 Text on cards (docs/diagrams.md "Bilingual boards"): keep it short \u2014 about 32 characters (12 CJK) per language on an EventStorming sticky, 40 / 15 on a story, 50 / 20 on a kanban card, 20 / 8 on a person or domain-story actor. For two languages write a short bilingual title ("Order placed \xB7 \u8A02\u55AE\u5DF2\u6210\u7ACB") and put the full text where the kind keeps longer text: kanban description, story acceptance, wireframe / ui-mock note, domain-story sentence note or annotations, EventStorming definitions (term + text) or hotspots. Never set w / h / fontSize to make text fit; keep ids ASCII slugs.
@@ -63570,6 +65547,7 @@ Diagrams (one file each, drawn as a frame on a board):
 - Wireframe \u2014 design/<name>.wireframe.yaml \u2014 one page or screen on a 12-column grid
 - UI mock \u2014 design/<name>.ui.yaml \u2014 real-looking screens (desktop / tablet / phone) from a component tree; the person comments on single elements, words edited on the board are proposals with a diff
 - Domain Storytelling \u2014 design/<name>.domain-story.yaml \u2014 who does what with what, numbered sentences; Egon.io import/export
+- Structure \u2014 design/<name>.structure.yaml \u2014 who and what is involved, what each is responsible for and what they send each other; a card can open another diagram on the board
 - Journey \u2014 design/<name>.journey.yaml \u2014 a persona's stages, emotions, pains
 - Workflow \u2014 an agent pipeline (workflow yaml)
 Link elements across diagrams with \`traces\` (derived-from, groups, shows, relates).`;
@@ -63639,6 +65617,7 @@ function helpText(o) {
     "- /unprose:wireframe <page> \u2014 sketch a page",
     "- /unprose:mockup <screen> \u2014 mock a screen as real-looking UI",
     "- /unprose:domain-story <topic> \u2014 tell a process as a domain story",
+    "- /unprose:structure <topic> \u2014 draw who is involved, what each does and what they send each other",
     "- /unprose:critique [story] \u2014 have a domain story read by a Domain Storytelling reviewer",
     "- /unprose:review \u2014 answer every open comment on a board",
     ...o.prompts.length ? [`MCP prompts on this server: ${o.prompts.join(", ")}`] : [],
@@ -63669,20 +65648,20 @@ function sessionProjectRoot(env = process.env, cwd = process.cwd(), home = os5.h
   return start;
 }
 var PROGRESS_MS = 2e4;
-function idleLine(id, seq, skipped = "") {
-  return `nothing new on ${id} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
+function idleLine(id2, seq, skipped = "") {
+  return `nothing new on ${id2} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.39.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.40.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
-  const contextLines = (id, c) => {
+  const contextLines = (id2, c) => {
     if (!c)
       return [];
     const key = c.at ?? c.text;
-    if (seenContext.get(id) === key)
+    if (seenContext.get(id2) === key)
       return [];
-    seenContext.set(id, key);
+    seenContext.set(id2, key);
     const body = opts.remote && c.text.length > 600 ? `${c.text.slice(0, 600)}\u2026 (canvas_context for the rest)` : c.text;
     return [`Board context${c.by ? ` (from ${displayName(c.by)})` : ""}:`, body, ""];
   };
@@ -63745,8 +65724,8 @@ Now call canvas_wait with since=${board.seq} \u2014 the UI shows "agent is watch
       maxChars: external_exports.number().int().min(2e3).max(2e5).optional().describe("size cap of the answer (default 40000 characters)"),
       includeHidden: external_exports.boolean().optional().describe("also list what hidden frames hold (the person hid their contents on the board; by default each is one line saying how many items it holds)")
     }
-  }, async ({ id, format, frame, types, ids, text: q2, fields, limit, cursor, maxChars, includeHidden }) => {
-    const r2 = await client.read(id, { format, frame, types, ids, text: q2, fields, limit, cursor, maxChars, includeHidden });
+  }, async ({ id: id2, format, frame, types, ids, text: q2, fields, limit, cursor, maxChars, includeHidden }) => {
+    const r2 = await client.read(id2, { format, frame, types, ids, text: q2, fields, limit, cursor, maxChars, includeHidden });
     return text2(r2.text);
   });
   server.registerTool("canvas_apply", {
@@ -63757,18 +65736,18 @@ Now call canvas_wait with since=${board.seq} \u2014 the UI shows "agent is watch
       ops: external_exports.array(external_exports.record(external_exports.string(), external_exports.unknown())).min(1),
       note: external_exports.string().optional().describe('One line shown in the change feed, e.g. "answered the hotspot about sizing"')
     }
-  }, async ({ id, ops, note }) => {
+  }, async ({ id: id2, ops, note }) => {
     const locks = ops.filter((o) => o.kind === "lock" || o.kind === "unlock");
     let all = ops;
     const skipped = [];
     if (locks.length) {
-      const r3 = lockOps(await client.getBoard(id), locks);
+      const r3 = lockOps(await client.getBoard(id2), locks);
       skipped.push(...r3.skipped);
       all = [...ops.filter((o) => o.kind !== "lock" && o.kind !== "unlock"), ...r3.ops];
     }
     if (!all.length)
       return text2(["nothing to apply", ...skipped.map((x2) => `  skipped ${x2}`)].join("\n"));
-    const r2 = await client.apply(id, all, "agent", note ?? (locks.length === ops.length ? `${locks[0].kind === "lock" ? "locked" : "unlocked"} the layout of ${all.length} item(s)` : void 0));
+    const r2 = await client.apply(id2, all, "agent", note ?? (locks.length === ops.length ? `${locks[0].kind === "lock" ? "locked" : "unlocked"} the layout of ${all.length} item(s)` : void 0));
     return text2([`applied ${all.length} op(s); board seq is now ${r2.seq}`, ...skipped.map((x2) => `  skipped ${x2}`)].join("\n"));
   });
   server.registerTool("canvas_add_items", {
@@ -63784,11 +65763,11 @@ ${CONTENT_HELP}`,
       scope: external_exports.string().optional().describe("Id prefix; different scopes never collide"),
       note: external_exports.string().optional()
     }
-  }, async ({ id, kind, content, at: at3, scope, note }) => {
-    const { ops } = await client.template(id, kind, content, at3, scope);
+  }, async ({ id: id2, kind, content, at: at3, scope, note }) => {
+    const { ops } = await client.template(id2, kind, content, at3, scope);
     if (!ops.length)
       return text2("template produced no items");
-    const r2 = await client.apply(id, ops, "agent", note);
+    const r2 = await client.apply(id2, ops, "agent", note);
     const sent = new Set(ops.map((o) => o.kind === "add" ? o.item.id : o.id));
     const done = (r2.change?.ops ?? []).flatMap((o) => o.kind === "update" && !sent.has(o.id) && o.patch.data?.resolved ? [o.id] : []);
     return text2(`rendered ${ops.length} item(s) (${ops.filter((o) => o.kind === "add").length} new)${done.length ? `; resolved thread ${done.join(", ")}` : ""}; board seq is now ${r2.seq}`);
@@ -63809,10 +65788,10 @@ ${CONTENT_HELP}`,
       cursor: external_exports.string().optional().describe("the next cursor a previous answer gave"),
       maxChars: external_exports.number().int().min(2e3).max(2e5).optional().describe("size cap (default 40000 characters)")
     }
-  }, async ({ id, since, from, author: rawAuthor, frame, kinds, summary: summary2, last, limit, cursor, maxChars }) => {
+  }, async ({ id: id2, since, from, author: rawAuthor, frame, kinds, summary: summary2, last, limit, cursor, maxChars }) => {
     const names = Array.isArray(from) ? from : void 0;
     const author = names ? "all" : from === "person" ? "user" : from ?? rawAuthor ?? "user";
-    const r2 = await client.diff(id, since, author === "all" ? void 0 : author, { frame, kinds, summary: summary2, last, limit, cursor, maxChars, ...names ? { from: names } : {} });
+    const r2 = await client.diff(id2, since, author === "all" ? void 0 : author, { frame, kinds, summary: summary2, last, limit, cursor, maxChars, ...names ? { from: names } : {} });
     if (!r2.count)
       return text2(`no ${author === "all" ? "" : author + " "}changes${frame || names || kinds ? " matching the filters" : ""} since seq ${since} (board seq ${r2.seq})`);
     if (r2.summary)
@@ -63840,26 +65819,26 @@ ${r2.lines.join("\n")}${page3}`);
       maxChars: external_exports.number().int().min(2e3).max(2e5).optional().describe("size cap of the lines (default 40000 characters); the rest is one line saying how to page on with canvas_diff"),
       untilMention: external_exports.boolean().default(false).describe("wake only when you are addressed personally (an @mention of you, a reply in a thread you were mentioned in or asked in, a proposal to files you hold) \u2014 not for every comment on a board you answer")
     }
-  }, async ({ id, since, timeoutSec, quietSec, wake, from, listen, frame, kinds, summary: summary2, maxChars, untilMention }, extra2) => {
+  }, async ({ id: id2, since, timeoutSec, quietSec, wake, from, listen, frame, kinds, summary: summary2, maxChars, untilMention }, extra2) => {
     const names = Array.isArray(from) ? from : void 0;
     const token = extra2?._meta?.progressToken;
     const t0 = Date.now();
     const progress = token !== void 0 ? setInterval(() => {
       const s = Math.round((Date.now() - t0) / 1e3);
-      void extra2.sendNotification({ method: "notifications/progress", params: { progressToken: token, progress: s, total: timeoutSec, message: `watching ${id} (${s}s)` } }).catch(() => {
+      void extra2.sendNotification({ method: "notifications/progress", params: { progressToken: token, progress: s, total: timeoutSec, message: `watching ${id2} (${s}s)` } }).catch(() => {
       });
     }, PROGRESS_MS) : void 0;
     let r2;
     try {
-      r2 = await client.wait(id, since, timeoutSec * 1e3, from === "person" ? "user" : "others", quietSec * 1e3, wake, listen, { frame, kinds, summary: summary2, maxChars, ...names ? { from: names } : {} }, { signal: extra2?.signal, untilMention, contextOnce: !!opts.remote });
+      r2 = await client.wait(id2, since, timeoutSec * 1e3, from === "person" ? "user" : "others", quietSec * 1e3, wake, listen, { frame, kinds, summary: summary2, maxChars, ...names ? { from: names } : {} }, { signal: extra2?.signal, untilMention, contextOnce: !!opts.remote });
     } finally {
       if (progress)
         clearInterval(progress);
     }
-    const head = contextLines(id, r2.context ?? void 0);
+    const head = contextLines(id2, r2.context ?? void 0);
     if (r2.timedOut) {
       const skipped = [r2.notForYou ? `${r2.notForYou} change(s) for others` : "", r2.notMentioned ? `${r2.notMentioned} not addressed to you` : ""].filter(Boolean).join(", ");
-      return text2([...head, idleLine(id, r2.seq, skipped)].join("\n"));
+      return text2([...head, idleLine(id2, r2.seq, skipped)].join("\n"));
     }
     const elsewhere = r2.notForYou ? [`(${r2.notForYou} change(s) on this board were for another agent${r2.answeredBy && r2.answeredBy !== "any agent" ? ` \u2014 it is answered by ${r2.answeredBy}` : ""}; canvas_diff shows them, listen: 'all' wakes on them)`] : [];
     return text2([...head, `${from === "person" ? "user changed the board" : "the board changed"} (seq ${r2.seq}):`, ...r2.lines, ...elsewhere].join("\n"));
@@ -63873,16 +65852,16 @@ ${r2.lines.join("\n")}${page3}`);
       frame: external_exports.string().optional().describe('diagram frame key, e.g. "studio-es"'),
       note: external_exports.string().max(500).optional()
     }
-  }, async ({ id, ids, frame, note }) => {
-    const r2 = await client.focus(id, { ids, frame, note });
-    const link = client.boardUrl(id, frame && !ids?.length ? { frame } : { focus: r2.focus.ids[0], ...frame ? { frame } : {} });
+  }, async ({ id: id2, ids, frame, note }) => {
+    const r2 = await client.focus(id2, { ids, frame, note });
+    const link = client.boardUrl(id2, frame && !ids?.length ? { frame } : { focus: r2.focus.ids[0], ...frame ? { frame } : {} });
     const hidden = r2.hidden?.length ? `
 Note: ${r2.hidden.map((f) => `"${f.title}"`).join(", ")} ${r2.hidden.length === 1 ? "is a hidden frame" : "are hidden frames"} (the person hid the contents): their page shows ${r2.hidden.length === 1 ? "it" : "them"} collapsed instead of what you asked for \u2014 ask them to Show it if they should look inside` : "";
     return text2((r2.viewers ? `shown on ${r2.viewers} open page(s). Link: ${link}` : `no page has this board open right now \u2014 send the person this link instead: ${link}`) + hidden);
   });
   server.registerTool("canvas_snapshot", {
     title: "See the board (an image of a frame, items or the whole board)",
-    description: 'A server-side picture of the board as the page draws it \u2014 stickies with their colours and wrapped text, cards, lanes, kanban columns (cards where they stack), frames, wires, UI mock elements, Domain Storytelling pictograms, comment badges. Use it after drawing or redrawing to check the layout with your own eyes (sizes, overlaps, text that does not fit), and before telling the person "have a look". Pass a diagram `frame` key or item `ids` for detail; the whole board is scaled down to fit `maxPx`. Returns a PNG image when the canvas can rasterize (resvg: the installed npm package, else a pinned, integrity-checked native the canvas downloads once), otherwise the SVG text; the result says which renderer drew it and, for SVG, why. Pair it with canvas_check_layout for the findings in words.',
+    description: 'A server-side picture of the board as the page draws it \u2014 stickies with their colours and wrapped text, cards, lanes, kanban columns (cards where they stack), frames, wires, UI mock elements, Domain Storytelling pictograms, structure cards and their lines, comment badges. Use it after drawing or redrawing to check the layout with your own eyes (sizes, overlaps, text that does not fit), and before telling the person "have a look". Pass a diagram `frame` key or item `ids` for detail; the whole board is scaled down to fit `maxPx`. Returns a PNG image when the canvas can rasterize (resvg: the installed npm package, else a pinned, integrity-checked native the canvas downloads once), otherwise the SVG text; the result says which renderer drew it and, for SVG, why. Pair it with canvas_check_layout for the findings in words.',
     inputSchema: {
       id: external_exports.string().describe("board id"),
       frame: external_exports.string().optional().describe('a diagram key (e.g. "studio-es") or a frame / lane / column item id'),
@@ -63893,8 +65872,8 @@ Note: ${r2.hidden.map((f) => `"${f.title}"`).join(", ")} ${r2.hidden.length === 
       traces: external_exports.enum(["all", "none"]).optional().describe("trace wires between diagrams: 'all' (default) draws them, 'none' leaves them out so they do not cover the content (canvas_read_board still lists them)"),
       format: external_exports.enum(["png", "svg"]).default("png").describe("png (an image you can look at) or svg (text)")
     }
-  }, async ({ id, frame, ids, scale, maxPx, theme, format, traces: traces2 }) => {
-    const s = await client.snapshot(id, { frame, ids, scale, maxPx, theme, format, traces: traces2 });
+  }, async ({ id: id2, frame, ids, scale, maxPx, theme, format, traces: traces2 }) => {
+    const s = await client.snapshot(id2, { frame, ids, scale, maxPx, theme, format, traces: traces2 });
     const i = s.info;
     const head = `snapshot of ${frame ? `frame ${frame}` : ids?.length ? `${ids.length} item(s)` : "the whole board"}: ${i.width}\xD7${i.height} px at scale ${Math.round(i.scale * 100) / 100}, ${i.items} items, board region x ${Math.round(i.region.x)} y ${Math.round(i.region.y)} w ${Math.round(i.region.w)} h ${Math.round(i.region.h)}, renderer: ${s.png ? i.renderer ?? "resvg" : "svg"}${i.notes.length ? `
 ${i.notes.filter(Boolean).join("\n")}` : ""}`;
@@ -63910,14 +65889,14 @@ ${svg}`);
   });
   server.registerTool("canvas_check_layout", {
     title: "Check the layout of a board or frame",
-    description: "Pure geometry, in words: items overlapping their siblings, text likely cut off in its box (the same text metrics the page uses), wire labels that do not fit beside their wire (cut with \u2026, or only a dot), wire labels and domain-story number circles that collide with each other or sit on a pictogram, domain-story lines (and lines folded by hand, data.bend) that run through a pictogram or a card, domain-story group outlines that intersect, links in a text to a place this board does not have \u2014 with how far to move a card or a data.label.short to give, items outside their frame or off their lane, items oversized against their siblings or the template size (do not scale stickies up to fill space), items the page draws somewhere else than their stored coordinates (kanban cards stack in their column; x/y you set there are not where they show), and comments that cover an item (a note on a UI-mock screen instead of in the gutter beside it) or lie outside the diagram frame their target is in (information, not a defect). Each finding says what to do. Run it after drawing with canvas_apply / canvas_add_items, and fix what it finds before asking the person to look. The same findings show in the frame panel on the page.",
+    description: "Pure geometry, in words: items overlapping their siblings, text likely cut off in its box (the same text metrics the page uses), wire labels that do not fit beside their wire (cut with \u2026, or only a dot), wire labels and domain-story number circles that collide with each other or sit on a pictogram, domain-story lines (and lines folded by hand, data.bend) that run through a pictogram or a card, domain-story group outlines that intersect, structure lines that lie on each other, links in a text to a place this board does not have \u2014 with how far to move a card or a data.label.short to give, items outside their frame or off their lane, items oversized against their siblings or the template size (do not scale stickies up to fill space), items the page draws somewhere else than their stored coordinates (kanban cards stack in their column; x/y you set there are not where they show), and comments that cover an item (a note on a UI-mock screen instead of in the gutter beside it) or lie outside the diagram frame their target is in (information, not a defect). Each finding says what to do. Run it after drawing with canvas_apply / canvas_add_items, and fix what it finds before asking the person to look. The same findings show in the frame panel on the page.",
     inputSchema: {
       id: external_exports.string().describe("board id"),
       frame: external_exports.string().optional().describe("a diagram key or frame / lane id; default the whole board"),
       limit: external_exports.number().int().min(1).max(500).optional().describe("findings to list (default 60)")
     }
-  }, async ({ id, frame, limit }) => {
-    const r2 = await client.layout(id, frame, limit ?? 60);
+  }, async ({ id: id2, frame, limit }) => {
+    const r2 = await client.layout(id2, frame, limit ?? 60);
     const lines2 = r2.lines;
     if (!r2.findings.length)
       return text2(`layout of ${frame ? `frame ${frame}` : "the board"}: ${r2.checked} items${r2.wires ? ` and ${r2.wires} wires` : ""} checked${r2.hidden ? ` (${r2.hidden} in hidden frames not checked)` : ""} \u2014 nothing overlaps, collides, is cut off or out of place.`);
@@ -63947,9 +65926,9 @@ ${svg}`);
       text: external_exports.string().max(4e3).optional().describe('the new context (markdown, short; link to longer notes). "" clears it'),
       answeredBy: external_exports.string().optional().describe(`"me" | an agent name | "studio" | "any" \u2014 suggest who answers the person's comments on this board (the person confirms); "" withdraws your suggestion`)
     }
-  }, async ({ id, text: t, answeredBy }) => {
-    const s = t !== void 0 || answeredBy !== void 0 ? await client.setSettings(id, { ...t !== void 0 ? { context: t } : {}, ...answeredBy !== void 0 ? { answeredBy } : {} }) : await client.settings(id);
-    seenContext.set(id, s.context?.at ?? "");
+  }, async ({ id: id2, text: t, answeredBy }) => {
+    const s = t !== void 0 || answeredBy !== void 0 ? await client.setSettings(id2, { ...t !== void 0 ? { context: t } : {}, ...answeredBy !== void 0 ? { answeredBy } : {} }) : await client.settings(id2);
+    seenContext.set(id2, s.context?.at ?? "");
     const holders = s.holders.map((h) => `- ${h.key}${h.source ? ` (${h.source})` : ""}: files held by ${displayName(h.holder.agent)}${h.holder.repo ? ` in ${h.holder.repo}` : ""}${h.holder.remote ? ` \xB7 ${h.holder.remote}` : ""}${h.holder.from ? ` (handed over from ${displayName(h.holder.from)})` : ""}`);
     const agents = s.agents.map((a) => `@${a.handle ?? handleOf(a.name)}${(a.handle ?? handleOf(a.name)) !== a.label ? ` (${a.label})` : ""}${a.watching ? " \u2014 watching" : ""}`).join(", ");
     return text2([
@@ -63963,7 +65942,7 @@ ${s.context.text}` : "No board context yet \u2014 write one (text) when the boar
       ...resolvedLine(s.resolved ?? 0),
       ...s.drafts ? [`Draft annotations waiting for the holder of the files: ${s.drafts} \u2014 the person's own words: the holder judges each in its thread, then applies it or says why not`] : [],
       ...hiddenFramesLine(s.hidden ?? []),
-      ...(s.frameless ?? []).map((f) => `Diagram ${f.key}${f.source ? ` (${f.source})` : ""} is still registered, but its frame is gone from the board${f.holder ? ` \u2014 files held by ${displayName(f.holder)}` : ""}: ${f.holder ? "its holder redraws it from the file, or drops the entry" : "redraw it from the file, or drop the entry"} \u2014 PATCH /api/boards/${id} {"meta":{"diagrams":{"${f.key}":null}}}${f.holder ? " (only the holder may)" : ""}`),
+      ...(s.frameless ?? []).map((f) => `Diagram ${f.key}${f.source ? ` (${f.source})` : ""} is still registered, but its frame is gone from the board${f.holder ? ` \u2014 files held by ${displayName(f.holder)}` : ""}: ${f.holder ? "its holder redraws it from the file, or drops the entry" : "redraw it from the file, or drop the entry"} \u2014 PATCH /api/boards/${id2} {"meta":{"diagrams":{"${f.key}":null}}}${f.holder ? " (only the holder may)" : ""}`),
       `Agents here: ${agents || "(none seen yet)"}${s.you ? ` \u2014 you are ${s.you}` : ""}`,
       `Ask one of them: canvas_ask { agent: "<handle>" }, or write @<handle> in a comment. Loop guard: ${s.agentTurns} agent messages in a row per thread.`
     ].join("\n"));
@@ -63978,15 +65957,15 @@ ${s.context.text}` : "No board context yet \u2014 write one (text) when the boar
       about: external_exports.array(external_exports.string()).optional().describe("item ids the question is about (the thread sits on the first)"),
       timeoutSec: external_exports.number().min(1).max(120).default(90)
     }
-  }, async ({ id, agent: asked, question, about, timeoutSec }) => {
+  }, async ({ id: id2, agent: asked, question, about, timeoutSec }) => {
     const target = about?.[0];
     const cid = `ask.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-    const before = await client.settings(id).catch(() => void 0);
+    const before = await client.settings(id2).catch(() => void 0);
     const agent = resolveAgent(asked, before?.agents.map((a) => a.name) ?? []) ?? asked.replace(/^@+/, "");
     const textOf = `@${handleOf(agent)} ${question}`;
-    const { ops } = await client.template(id, "freeform", { items: [{ id: cid, type: "comment", text: textOf, ...target ? { target } : {}, data: { ask: agent, ...about?.length ? { about } : {} } }] });
-    const posted = await client.apply(id, ops, "agent", `asked ${agent}`);
-    const s = await client.settings(id).catch(() => before);
+    const { ops } = await client.template(id2, "freeform", { items: [{ id: cid, type: "comment", text: textOf, ...target ? { target } : {}, data: { ask: agent, ...about?.length ? { about } : {} } }] });
+    const posted = await client.apply(id2, ops, "agent", `asked ${agent}`);
+    const s = await client.settings(id2).catch(() => before);
     const there = s?.agents.find((a) => sameAgent(a.name, agent));
     const stamped = posted.change?.ops.find((o) => o.kind === "add" && o.item.id === cid);
     const to = stamped && stamped.kind === "add" && Array.isArray(stamped.item.data?.to) ? stamped.item.data.to : [agent];
@@ -63996,9 +65975,9 @@ ${s.context.text}` : "No board context yet \u2014 write one (text) when the boar
     const deadline = Date.now() + timeoutSec * 1e3;
     while (Date.now() < deadline) {
       const left = Math.max(1e3, deadline - Date.now());
-      const w2 = await client.wait(id, since, left, "others", 300, "meaningful");
+      const w2 = await client.wait(id2, since, left, "others", 300, "meaningful");
       since = w2.seq;
-      const board = await client.getBoard(id);
+      const board = await client.getBoard(id2);
       const answer = answerIn(board, cid, agent);
       if (answer)
         return text2(`${delivered}
@@ -64009,7 +65988,7 @@ Reply in the thread (canvas_add_items comment with target "${cid}") to go on \u2
       if (w2.timedOut)
         break;
     }
-    return text2(`asked ${displayName(agent)} in thread ${cid} (board seq ${posted.seq}); no answer within ${timeoutSec}s.${away} The answer comes back to you: canvas_wait({ id: "${id}", since: ${since} }).`);
+    return text2(`asked ${displayName(agent)} in thread ${cid} (board seq ${posted.seq}); no answer within ${timeoutSec}s.${away} The answer comes back to you: canvas_wait({ id: "${id2}", since: ${since} }).`);
   });
   server.registerTool("canvas_handover", {
     title: "Hand the files behind diagrams over to another agent",
@@ -64086,13 +66065,13 @@ Reply in the thread (canvas_add_items comment with target "${cid}") to go on \u2
         const target = on ? b2.items[on] : void 0;
         if (on && (!target || target.type === "comment" || target.type === "arrow"))
           return { ...text2(`on: ${!target ? `no item "${on}" on this board` : `"${on}" is a ${target.type} \u2014 name the item the TODO is about`}`), isError: true };
-        const id = `todo.${rand()}`;
+        const id2 = `todo.${rand()}`;
         const all = Object.values(b2.items);
         const loose = all.filter((i) => isTodo(i) && !i.target).length;
         const at3 = target ? {} : { x: Math.min(0, ...all.map((i) => i.x)), y: Math.min(0, ...all.map((i) => i.y)) - 110 * (loose + 1), w: 260, h: 90 };
-        const { ops } = await client.template(board, "freeform", { items: [{ ...newTodo(id, t, { on, ask }), ...at3 }] });
+        const { ops } = await client.template(board, "freeform", { items: [{ ...newTodo(id2, t, { on, ask }), ...at3 }] });
         const r2 = await client.apply(board, ops, "agent", `TODO: ${t.trim().slice(0, 80)}`);
-        return text2(`Opened TODO ${id}${target ? ` on ${aboutText(target)}` : ""}: "${t.trim()}"${ask?.trim() ? ` \u2014 ask ${ask.trim()}` : ""} (board seq ${r2.seq}). It wakes nobody; when someone checks it off with an answer, the answer comes to the board's "Answered by" agent as a reply in its thread.`);
+        return text2(`Opened TODO ${id2}${target ? ` on ${aboutText(target)}` : ""}: "${t.trim()}"${ask?.trim() ? ` \u2014 ask ${ask.trim()}` : ""} (board seq ${r2.seq}). It wakes nobody; when someone checks it off with an answer, the answer comes to the board's "Answered by" agent as a reply in its thread.`);
       }
       if (done !== void 0) {
         const { update, reply } = todoDoneOps(b2, done, answer);
@@ -64149,14 +66128,14 @@ Do not file it yourself unless they ask you to and you have your own GitHub acce
     title: "Read the files behind a board",
     description: "The files a board is drawn from, as the last redraw put them on the board: a workflow board's yaml, agent files, prompts and scripts; a diagram frame's design file. Without `path`: each file with its sha-1 (`base`), line count and where it comes from. With `path`: that file's exact text \u2014 make your edit against exactly this text, then canvas_propose_edit with this base. It is a snapshot: the real file lives on the machine that drew the board.",
     inputSchema: { id: external_exports.string().describe("board id"), path: external_exports.string().optional().describe('one file, as listed (repo-relative, e.g. "examples/card-pipeline/workflow.yaml")') }
-  }, async ({ id, path: want }) => {
+  }, async ({ id: id2, path: want }) => {
     if (!want) {
-      const files = await client.files(id);
+      const files = await client.files(id2);
       if (!files.length)
         return text2("No files on this board: it was not drawn from files (awd graph --canvas / awd design draw / design_draw put them there). Nothing to propose against.");
-      return text2([`${files.length} file(s) behind board ${id}:`, ...files.map((f2) => `${f2.path}	base ${f2.sha}	${f2.lines ?? "?"} lines	${"workflow" in f2.from ? "workflow" : `diagram ${f2.from.diagram}`}${f2.truncated ? "	CUT SHORT on the board \u2014 cannot be proposed against" : ""}`)].join("\n"));
+      return text2([`${files.length} file(s) behind board ${id2}:`, ...files.map((f2) => `${f2.path}	base ${f2.sha}	${f2.lines ?? "?"} lines	${"workflow" in f2.from ? "workflow" : `diagram ${f2.from.diagram}`}${f2.truncated ? "	CUT SHORT on the board \u2014 cannot be proposed against" : ""}`)].join("\n"));
     }
-    const f = await client.file(id, want);
+    const f = await client.file(id2, want);
     return text2(`file: ${f.path}
 base: ${f.sha}${f.truncated ? "\n(cut short on the board \u2014 not the whole file; it cannot be proposed against)" : ""}
 --- the exact text follows (after this line) ---
@@ -64175,15 +66154,15 @@ ${f.text}`);
       about: external_exports.array(external_exports.string()).optional().describe("item ids the proposal is about (default: the block / frame owning the first changed line)"),
       wires: external_exports.array(external_exports.object({ from: external_exports.string(), to: external_exports.string(), event: external_exports.string(), condition: external_exports.string().optional(), remove: external_exports.boolean().optional() })).optional().describe("workflow boards: wires the edit adds or removes, by workflow node id \u2014 drawn dashed until the applied file is redrawn")
     }
-  }, async ({ id, file: file2, base, diff, newText, note, about, wires }) => {
-    const r2 = await client.propose(id, { file: file2, base, diff, newText, note, about, wires });
+  }, async ({ id: id2, file: file2, base, diff, newText, note, about, wires }) => {
+    const r2 = await client.propose(id2, { file: file2, base, diff, newText, note, about, wires });
     const moved = r2.offsets.some((o) => o !== 0) ? ` (some hunks applied ${r2.offsets.map((o) => o > 0 ? `+${o}` : String(o)).join(", ")} lines from where they said)` : "";
     return text2(`proposed an edit to ${r2.file} (+${r2.added} \u2212${r2.removed})${moved} as comment ${r2.comment} on ${r2.about.join(", ") || "the board"}; board seq ${r2.seq}.
-Link: ${client.boardUrl(id, r2.about[0] ? { focus: r2.about[0] } : {})}
+Link: ${client.boardUrl(id2, r2.about[0] ? { focus: r2.about[0] } : {})}
 The file is unchanged until whoever has it applies the edit after the person agrees. Tell the person, then canvas_wait (since ${r2.seq}) for their answer in thread ${r2.comment}.`);
   });
-  server.registerTool("canvas_open", { title: "Open a board in the browser", description: opts.openBrowser === false ? "The board URL, to give the person." : "Print the board URL and open it in the default browser (macOS).", inputSchema: { id: external_exports.string() } }, async ({ id }) => {
-    const url2 = client.boardUrl(id);
+  server.registerTool("canvas_open", { title: "Open a board in the browser", description: opts.openBrowser === false ? "The board URL, to give the person." : "Print the board URL and open it in the default browser (macOS).", inputSchema: { id: external_exports.string() } }, async ({ id: id2 }) => {
+    const url2 = client.boardUrl(id2);
     if (opts.openBrowser !== false && process.platform === "darwin")
       execFile("open", [url2], () => {
       });
@@ -64311,7 +66290,7 @@ async function runMcp(extend2) {
 
 // packages/canvas/dist/remoteMcp.js
 var messages = (body) => Array.isArray(body) ? body : body && typeof body === "object" ? [body] : [];
-var callerKey = (grant, id) => `${grant.agentId ?? grant.name}\0${String(id)}`;
+var callerKey = (grant, id2) => `${grant.agentId ?? grant.name}\0${String(id2)}`;
 async function handleMcp(req, res, grant, ctx, body) {
   if (req.method !== "POST") {
     res.writeHead(405, { allow: "POST", "content-type": "application/json" });
@@ -64385,40 +66364,40 @@ function selectIds(board, o) {
     set2 = itemsInFrame(board, f, tree);
   }
   if (o.ids?.length) {
-    const missing = o.ids.filter((id) => !board.items[id]);
+    const missing = o.ids.filter((id2) => !board.items[id2]);
     if (missing.length === o.ids.length)
       throw new ReadError(404, `no item ${missing.map((m2) => `"${m2}"`).join(", ")} on this board`);
-    const want = new Set(o.ids.filter((id) => board.items[id]));
-    for (const id of [...want])
-      if (isContainer(board.items[id]))
-        for (const d of descendants(tree, id))
+    const want = new Set(o.ids.filter((id2) => board.items[id2]));
+    for (const id2 of [...want])
+      if (isContainer(board.items[id2]))
+        for (const d of descendants(tree, id2))
           want.add(d);
-    set2 = new Set([...withThreads(board, want)].filter((id) => set2.has(id)));
+    set2 = new Set([...withThreads(board, want)].filter((id2) => set2.has(id2)));
   }
   if (o.types?.length) {
     const t = new Set(o.types.map((x2) => x2.toLowerCase()));
-    set2 = new Set([...set2].filter((id) => {
-      const it = board.items[id];
+    set2 = new Set([...set2].filter((id2) => {
+      const it = board.items[id2];
       const ui = it.data?.ui?.type;
       return t.has(it.type) || it.role && t.has(it.role.toLowerCase()) || ui && t.has(ui) || t.has("thread") && it.type === "comment" || t.has("annotation") && isAnnotationCard(it) || t.has("todo") && isTodo(it);
     }));
   }
   if (o.text) {
     const q2 = o.text.toLowerCase();
-    set2 = new Set([...set2].filter((id) => {
-      const it = board.items[id];
-      return (it.text ?? "").toLowerCase().includes(q2) || (it.label ?? "").toLowerCase().includes(q2) || id.toLowerCase().includes(q2);
+    set2 = new Set([...set2].filter((id2) => {
+      const it = board.items[id2];
+      return (it.text ?? "").toLowerCase().includes(q2) || (it.label ?? "").toLowerCase().includes(q2) || id2.toLowerCase().includes(q2);
     }));
   }
   return set2;
 }
 function askedForHidden(board, h, o) {
-  const where = (id) => `the hidden frame "${short2(board.items[h.frameOf.get(id)]?.text, 60)}"`;
+  const where = (id2) => `the hidden frame "${short2(board.items[h.frameOf.get(id2)]?.text, 60)}"`;
   const f = o.frame ? resolveFrame(board, o.frame) : void 0;
   if (f && f !== "board" && h.ids.has(f.id))
     throw new ReadError(404, `frame "${o.frame}" is inside ${where(f.id)} \u2014 the person hid its contents; pass includeHidden: true to read it`);
-  const asked = (o.ids ?? []).filter((id) => board.items[id]);
-  if (asked.length && asked.every((id) => h.ids.has(id)))
+  const asked = (o.ids ?? []).filter((id2) => board.items[id2]);
+  if (asked.length && asked.every((id2) => h.ids.has(id2)))
     throw new ReadError(404, `${asked.length === 1 ? `item "${asked[0]}" is` : `items ${asked.map((a) => `"${a}"`).join(", ")} are`} inside ${where(asked[0])} \u2014 the person hid its contents; pass includeHidden: true to read ${asked.length === 1 ? "it" : "them"}`);
 }
 var cap = (o) => Math.min(HARD_MAX_CHARS, Math.max(2e3, o.maxChars ?? DEFAULT_MAX_CHARS));
@@ -64552,7 +66531,7 @@ function summaryText(board, only, hidden, resolved) {
   const seen = /* @__PURE__ */ new Set();
   for (const f of frames) {
     const spec = diagramSpecOf(f);
-    const inside3 = [...itemsInFrame(board, f, tree)].map((id) => board.items[id]).filter((i) => i.id !== f.id && (!only || only.has(i.id)));
+    const inside3 = [...itemsInFrame(board, f, tree)].map((id2) => board.items[id2]).filter((i) => i.id !== f.id && (!only || only.has(i.id)));
     if (only && !inside3.length)
       continue;
     for (const i of inside3)
@@ -64638,7 +66617,8 @@ var KIND_NAMES = {
   workflow: "Workflow",
   "domain-story": "Domain story",
   "user-journey": "User journey",
-  "ui-mock": "UI mock"
+  "ui-mock": "UI mock",
+  structure: "Structure"
 };
 var DS_GLYPHS = {
   person: '<circle cx="12" cy="7.2" r="3.6"/><path d="M4.6 20.2c0-4.1 3.3-7.2 7.4-7.2s7.4 3.1 7.4 7.2z"/>',
@@ -64662,7 +66642,7 @@ function esc3(s) {
 var n3 = (v2) => Number.isInteger(v2) ? String(v2) : (Math.round(v2 * 100) / 100).toString();
 var uiOf = (it) => it?.type === "ui" ? it.data?.ui : void 0;
 var isUiBox2 = (it) => Boolean(uiOf(it)?.container);
-function isContainer3(it) {
+function isContainer4(it) {
   if (it.type === "frame" || it.type === "lane")
     return true;
   if (it.type === "wireframe")
@@ -64739,7 +66719,7 @@ function needOf(it) {
 function select(b2, opts) {
   const all = Object.values(b2.items);
   const drawable = (it) => it.type !== "arrow" && it.type !== "comment";
-  const within = (it, r2) => {
+  const within2 = (it, r2) => {
     const cx = it.x + it.w / 2;
     const cy = it.y + it.h / 2;
     return cx >= r2.x && cx <= r2.x + r2.w && cy >= r2.y && cy <= r2.y + r2.h;
@@ -64757,31 +66737,31 @@ function select(b2, opts) {
     const r2 = boxOf2(root);
     ids.add(root.id);
     for (const it of all)
-      if (drawable(it) && it.id !== root.id && (isInside(b2, it, root.id) || within(it, r2) && !(isContainer3(it) && it.w * it.h >= root.w * root.h)))
+      if (drawable(it) && it.id !== root.id && (isInside(b2, it, root.id) || within2(it, r2) && !(isContainer4(it) && it.w * it.h >= root.w * root.h)))
         ids.add(it.id);
   } else if (opts.ids?.length) {
     const missing = opts.ids.filter((i) => !b2.items[i]);
     if (missing.length)
       throw new SnapshotError(404, `no item ${missing.map((m2) => `"${m2}"`).join(", ")} on this board`);
-    for (const id of opts.ids) {
-      const it = b2.items[id];
+    for (const id2 of opts.ids) {
+      const it = b2.items[id2];
       if (it.type === "arrow") {
         for (const end of [it.from, it.to])
           if (end && b2.items[end])
             ids.add(end);
         continue;
       }
-      ids.add(id);
-      if (isContainer3(it)) {
+      ids.add(id2);
+      if (isContainer4(it)) {
         for (const o of all)
-          if (drawable(o) && (isInside(b2, o, id) || within(o, boxOf2(it))))
+          if (drawable(o) && (isInside(b2, o, id2) || within2(o, boxOf2(it))))
             ids.add(o.id);
       }
     }
   } else {
     ids = new Set(all.filter(drawable).map((i) => i.id));
   }
-  const drawn = [...ids].map((id) => b2.items[id]);
+  const drawn = [...ids].map((id2) => b2.items[id2]);
   let region = union3(drawn.map(needOf)) ?? { x: 0, y: 0, w: 400, h: 300 };
   if (root)
     region = needOf(root);
@@ -64791,11 +66771,11 @@ function select(b2, opts) {
     const target = c.target ? b2.items[c.target] : void 0;
     if (target?.type === "comment")
       continue;
-    if (target && ids.has(target.id) || !target && (!opts.frame && !opts.ids?.length ? true : within({ ...c, w: BADGE, h: BADGE }, region)))
+    if (target && ids.has(target.id) || !target && (!opts.frame && !opts.ids?.length ? true : within2({ ...c, w: BADGE, h: BADGE }, region)))
       ids.add(c.id);
   }
   if (!root)
-    region = union3([...ids].map((id) => needOf(b2.items[id]))) ?? region;
+    region = union3([...ids].map((id2) => needOf(b2.items[id2]))) ?? region;
   for (const a of all)
     if (a.type === "arrow" && a.from && a.to && ids.has(a.from) && ids.has(a.to))
       ids.add(a.id);
@@ -64837,10 +66817,10 @@ function drawLane(c, it) {
   const { p, b: b2 } = c;
   const bx = boxOf2(it);
   if (it.role === "column") {
-    const count = Object.values(b2.items).filter((o) => o.type === "card" && o.parent === it.id).length;
+    const count2 = Object.values(b2.items).filter((o) => o.type === "card" && o.parent === it.id).length;
     const wip = typeof it.data?.wip === "number" ? it.data.wip : void 0;
-    const over = wip !== void 0 && count > wip;
-    const countText = wip !== void 0 ? `${count}/${wip}${over ? " over" : ""}` : String(count);
+    const over = wip !== void 0 && count2 > wip;
+    const countText = wip !== void 0 ? `${count2}/${wip}${over ? " over" : ""}` : String(count2);
     const cw = measure(countText, 12) + 4;
     return [
       rect(bx, `fill="${p.chrome}" fill-opacity="0.55" stroke="${p.rule}"`, 4),
@@ -65005,8 +66985,8 @@ function hlPlate(c, hs, x2, y2) {
       parts2.push(`<path d="M${n3(x2)} ${n3(at3)}h${w2}V${n3(y2 + h - r2)}a${r2} ${r2} 0 0 1-${r2} ${r2}H${n3(x2 + r2)}a${r2} ${r2} 0 0 1-${r2}-${r2}z" fill="${hlWash(c.p, m2)}"/>`);
     else {
       const inset2 = Math.max(0, at3 + band - (y2 + h - r2));
-      const cut = inset2 > 0 ? r2 - Math.sqrt(Math.max(0, r2 * r2 - Math.min(r2, inset2) ** 2)) : 0;
-      parts2.push(`<rect x="${n3(x2 + cut)}" y="${n3(at3)}" width="${n3(w2 - 2 * cut)}" height="${n3(band)}" fill="${hlWash(c.p, m2)}"/>`);
+      const cut2 = inset2 > 0 ? r2 - Math.sqrt(Math.max(0, r2 * r2 - Math.min(r2, inset2) ** 2)) : 0;
+      parts2.push(`<rect x="${n3(x2 + cut2)}" y="${n3(at3)}" width="${n3(w2 - 2 * cut2)}" height="${n3(band)}" fill="${hlWash(c.p, m2)}"/>`);
     }
   });
   parts2.push(`<rect x="${n3(x2 + 0.5)}" y="${n3(y2 + 0.5)}" width="${w2 - 1}" height="${h - 1}" rx="${r2 - 0.5}" fill="none" stroke="${hs.length > 1 ? c.p.ink3 : hlEdge(c.p, hs[0])}"/>`);
@@ -65348,19 +67328,74 @@ function drawArrow(c, it) {
       parts2.push(hlTab(c, t, at3.x + o.x, at3.y + o.y, HL_SEQ_TAB));
     });
   }
+  const link = structureOf(it);
+  if (link?.part === "link")
+    parts2.splice(0, parts2.length, structureLine(p, link.kind, shape.routed ? shape.d : foldedPath(trimmed(shape.points, link.kind)), shape.p1, shape.p2, shape.points[shape.points.length - 2]));
   const label2 = c.text ? planned.label : void 0;
   if (label2?.mode === "dot") {
     parts2.push(`<circle cx="${n3(label2.x)}" cy="${n3(label2.y)}" r="${n3(EDGE_LABEL.dot / 2 - 1)}" fill="${p.paper}" stroke="${ds ? p.ink : p.ink2}" stroke-width="1.4"><title>${esc3(label2.text)}</title></circle>`);
   } else if (label2) {
     const lh = (label2.h - 2 * EDGE_LABEL.padY) / Math.max(1, label2.lines.length);
     const top = label2.y - label2.h / 2;
-    parts2.push(rect({ x: label2.x - label2.w / 2, y: top, w: label2.w, h: label2.h }, `fill="${p.paper}" fill-opacity="0.78"`, 3), textBlock(label2.lines, { x: label2.x, y: top + EDGE_LABEL.padY, font: label2.font, lh, fill: ds ? p.ink : p.ink2, anchor: "middle" }));
+    parts2.push(rect({ x: label2.x - label2.w / 2, y: top, w: label2.w, h: label2.h }, `fill="${p.paper}" fill-opacity="${link ? 0.9 : 0.78}"`, 3), textBlock(label2.lines, { x: label2.x, y: top + EDGE_LABEL.padY, font: label2.font, lh, fill: ds || link ? p.ink : p.ink2, anchor: "middle", ...link ? { weight: 500 } : {} }));
   }
   return parts2.join("");
 }
+function drawStructure(c, it, s) {
+  const { p } = c;
+  const bx = boxOf2(it);
+  const dark = p === DARK2;
+  const tone2 = { ink: p.ink, ink2: p.ink2, marker: p.marker };
+  const icon = (name, x2, y2, size2, stroke) => `<path d="${STRUCTURE_ICONS[name]}" transform="translate(${n3(x2)} ${n3(y2)}) scale(${n3(size2 / 24)})" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (s.part === "group") {
+    const title2 = c.text && it.text ? `<text x="${n3(bx.x + GROUP_TITLE.x)}" y="${n3(bx.y + GROUP_TITLE.baseline)}" font-size="${GROUP_TITLE.font}" font-weight="600" fill="${p.ink2}">${esc3(it.text)}</text>` : "";
+    return rect(bx, `${s.depth ? `fill="${p.paper}"` : `fill="${p.chrome2}" fill-opacity="0.6"`} stroke="${p.rule2}"`, 4) + title2;
+  }
+  if (s.part === "legend") {
+    if (!c.text)
+      return "";
+    return s.entries.map((e) => {
+      const [x2, y2] = [bx.x + e.x, bx.y + e.y];
+      const text3 = (dx) => `<text x="${n3(x2 + dx)}" y="${n3(y2 + 14.5)}" font-size="12.5" fill="${p.ink2}">${esc3(e.text)}</text>`;
+      if (e.what === "node") {
+        const k3 = e.kind;
+        return rect({ x: x2, y: y2, w: 20, h: 20 }, `fill="${STRUCTURE_COLORS[k3][dark ? "dark" : "light"][0]}"`, 2) + icon(k3, x2 + 3, y2 + 3, 14, p.stickyInk) + text3(28);
+      }
+      const k2 = e.kind;
+      return structureLine(p, k2, `M${n3(x2)} ${n3(y2 + 10)}H${n3(x2 + (k2 === "control" ? 40 : 47))}`, { x: x2, y: y2 + 10 }, { x: x2 + 48, y: y2 + 10 }, { x: x2, y: y2 + 10 }) + text3(56);
+    }).join("");
+  }
+  if (s.part !== "node")
+    return "";
+  const [tile, fill, edge] = STRUCTURE_COLORS[s.node.kind][dark ? "dark" : "light"];
+  const card = cardOf(it, s, titleOf(opensFrame(c.b, s.node), s.node.opens ?? ""));
+  const parts2 = [rect(bx, `fill="${fill}" stroke="${edge}"`, 4), rect({ x: bx.x + 12, y: bx.y + 12, w: 28, h: 28 }, `fill="${tile}"`, 2), icon(s.node.kind, bx.x + 16, bx.y + 16, 20, p.stickyInk)];
+  const across2 = (y2, x0, o) => `<path d="M${n3(bx.x + x0)} ${n3(bx.y + y2)}H${n3(bx.x + bx.w - x0)}" stroke="${edge}" stroke-opacity="${o}"/>`;
+  if (card.rule !== void 0)
+    parts2.push(across2(card.rule, 12, 0.45));
+  if (card.limitIcon)
+    parts2.push(icon("limit", bx.x + card.limitIcon.x, bx.y + card.limitIcon.y, 15, p.ink));
+  if (card.opens)
+    parts2.push(across2(card.opens.y, 0, 1), icon("opens", bx.x + card.opens.icon.x, bx.y + card.opens.icon.y, 16, card.opens.missing ? p.ink2 : p.marker));
+  if (c.text)
+    for (const t of card.texts)
+      parts2.push(`<text x="${n3(bx.x + t.x)}" y="${n3(bx.y + t.y)}" font-size="${t.font}"${t.weight > 400 ? ` font-weight="${t.weight}"` : ""}${t.end ? ' text-anchor="end"' : ""} fill="${tone2[t.tone]}">${esc3(t.text)}</text>`);
+  return parts2.join("");
+}
+function structureLine(p, kind, d, start, tip, before) {
+  const l = STRUCTURE_LINES[kind];
+  const turn = Math.atan2(tip.y - before.y, tip.x - before.x) * 180 / Math.PI;
+  const at3 = `transform="translate(${n3(tip.x)} ${n3(tip.y)}) rotate(${n3(turn)})"`;
+  const head = kind === "control" ? `<path d="${STRUCTURE_HEADS.control}" ${at3} fill="${p.ink}"/>` : `<path d="${STRUCTURE_HEADS.open}" ${at3} fill="none" stroke="${p.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const ring = kind === "event" ? `<circle cx="${n3(start.x)}" cy="${n3(start.y)}" r="3.5" fill="${p.paper}" stroke="${p.ink}" stroke-width="1.75"/>` : "";
+  return `<path d="${d}" fill="none" stroke="${p.ink}" stroke-width="${l.width}"${l.dash ? ` stroke-dasharray="${l.dash}"` : ""}${l.round ? ' stroke-linecap="round"' : ""} stroke-linejoin="round"/>${head}${ring}`;
+}
 function drawItem(c, it) {
   let s;
-  if (typeof it.data?.ds === "string" && DS_ICONS.has(it.data.ds))
+  const st = structureOf(it);
+  if (st && st.part !== "link")
+    s = drawStructure(c, it, st);
+  else if (typeof it.data?.ds === "string" && DS_ICONS.has(it.data.ds))
     s = drawDsIcon(c, it);
   else if (it.type === "frame")
     s = drawFrame(c, it);
@@ -65390,7 +67425,7 @@ function hiddenAsked(board, opts, notes) {
   const h = hiddenOf(board);
   if (!h)
     return opts;
-  const name = (id) => `"${(board.items[id]?.text ?? id).split("\n")[0].slice(0, 60)}"`;
+  const name = (id2) => `"${(board.items[id2]?.text ?? id2).split("\n")[0].slice(0, 60)}"`;
   const out = { ...opts };
   const stand = /* @__PURE__ */ new Set();
   if (opts.frame) {
@@ -65403,26 +67438,26 @@ function hiddenAsked(board, opts, notes) {
       stand.add(f.id);
   }
   if (opts.ids?.length) {
-    out.ids = [...new Set(opts.ids.map((id) => h.frameOf.get(id) ?? id))];
-    for (const id of opts.ids)
-      if (h.frameOf.has(id) || h.frames.has(id))
-        stand.add(h.frameOf.get(id) ?? id);
+    out.ids = [...new Set(opts.ids.map((id2) => h.frameOf.get(id2) ?? id2))];
+    for (const id2 of opts.ids)
+      if (h.frameOf.has(id2) || h.frames.has(id2))
+        stand.add(h.frameOf.get(id2) ?? id2);
   }
   if (!opts.frame && !opts.ids?.length)
-    for (const id of h.frames.keys())
-      stand.add(id);
-  for (const id of stand)
-    notes.push(`${name(id)} is a hidden frame (the person hid its contents): drawn collapsed, its ${itemCount(h.frames.get(id) ?? 0)} left out`);
+    for (const id2 of h.frames.keys())
+      stand.add(id2);
+  for (const id2 of stand)
+    notes.push(`${name(id2)} is a hidden frame (the person hid its contents): drawn collapsed, its ${itemCount(h.frames.get(id2) ?? 0)} left out`);
   return out;
 }
 function resolvedAsked(board, opts, notes) {
-  const done = (opts.ids ?? []).filter((id) => board.items[id] && resolvedOf(board, board.items[id]));
+  const done = (opts.ids ?? []).filter((id2) => board.items[id2] && resolvedOf(board, board.items[id2]));
   if (!done.length)
     return opts;
-  const ids = opts.ids.flatMap((id) => {
-    if (!done.includes(id))
-      return [id];
-    const on = threadRoot(board, board.items[id]).target;
+  const ids = opts.ids.flatMap((id2) => {
+    if (!done.includes(id2))
+      return [id2];
+    const on = threadRoot(board, board.items[id2]).target;
     return on && board.items[on] ? [on] : [];
   });
   if (!ids.length)
@@ -65461,14 +67496,14 @@ function renderSnapshot(stored, opts = {}) {
   const width = Math.max(1, Math.round(vw * scale));
   const height = Math.max(1, Math.round(vh * scale));
   const p = opts.theme === "dark" ? DARK2 : LIGHT2;
-  const items = [...sel.ids].map((id) => b2.items[id]).filter(Boolean);
+  const items = [...sel.ids].map((id2) => b2.items[id2]).filter(Boolean);
   const text3 = items.length <= TEXT_ITEM_CAP;
   if (!text3)
     notes.push(`${items.length} items: drawn as boxes without text (more than ${TEXT_ITEM_CAP}); ask for a frame or ids`);
   const c = { b: b2, p, text: text3, out: [] };
   const byPos2 = (x2, y2) => x2.y - y2.y || x2.x - y2.x || (x2.id < y2.id ? -1 : x2.id > y2.id ? 1 : 0);
-  const containers = items.filter((i) => i.type !== "arrow" && i.type !== "comment" && isContainer3(i)).sort((x2, y2) => depthOf(b2, x2) - depthOf(b2, y2) || y2.w * y2.h - x2.w * x2.h || byPos2(x2, y2));
-  const plain = items.filter((i) => i.type !== "arrow" && i.type !== "comment" && !isContainer3(i)).sort((x2, y2) => depthOf(b2, x2) - depthOf(b2, y2) || byPos2(x2, y2));
+  const containers = items.filter((i) => i.type !== "arrow" && i.type !== "comment" && isContainer4(i)).sort((x2, y2) => depthOf(b2, x2) - depthOf(b2, y2) || y2.w * y2.h - x2.w * x2.h || byPos2(x2, y2));
+  const plain = items.filter((i) => i.type !== "arrow" && i.type !== "comment" && !isContainer4(i)).sort((x2, y2) => depthOf(b2, x2) - depthOf(b2, y2) || byPos2(x2, y2));
   const wires = items.filter((i) => i.type === "arrow" && (opts.traces !== "none" || i.role !== "trace")).sort((x2, y2) => x2.id < y2.id ? -1 : 1);
   const comments = items.filter((i) => i.type === "comment").sort(byPos2);
   const body = [...containers, ...plain, ...wires, ...comments].map((it) => drawItem(c, it)).join("\n");
@@ -65904,8 +67939,8 @@ function startServer(opts = {}) {
     const host = first(req.headers["x-forwarded-host"]) || req.headers.host || `localhost:${listeningPort}`;
     return `${proto}://${host}`;
   };
-  const projectOf = (id) => hasProjects(store) ? store.projectOf(id) : "personal";
-  const visible = (g2, id) => canSeeBoard(g2, id, projectOf(id));
+  const projectOf = (id2) => hasProjects(store) ? store.projectOf(id2) : "personal";
+  const visible = (g2, id2) => canSeeBoard(g2, id2, projectOf(id2));
   const needWrite = (g2) => {
     if (!canWrite(g2))
       throw new HttpError(403, `${g2.name} has read-only access`);
@@ -65943,11 +67978,11 @@ function startServer(opts = {}) {
     if (n4 && seenNames.size < 500)
       seenNames.add(n4);
   };
-  const knownAgents = (id, g2) => {
-    const b2 = store.get(id);
+  const knownAgents = (id2, g2) => {
+    const b2 = store.get(id2);
     const onBoard = /* @__PURE__ */ new Set([LOCAL_AGENT]);
     if (b2) {
-      for (const n4 of [...store.watcherNames(id), ...Object.keys(store.watcherSeen(id))])
+      for (const n4 of [...store.watcherNames(id2), ...Object.keys(store.watcherSeen(id2))])
         onBoard.add(n4);
       for (const h of holdersOf(b2.meta))
         onBoard.add(h.holder.agent);
@@ -65977,7 +68012,7 @@ function startServer(opts = {}) {
       return v2;
     return opts.agentTurns ?? (Number(process.env.UNPROSE_AGENT_TURNS) || DEFAULT_AGENT_TURNS);
   };
-  const routed = (board, ops, author) => stampRouting(board, ops, knownAgents(board.id), (/* @__PURE__ */ new Date()).toISOString(), (b2, o) => applyOps(b2, o, author).board, maxTurns(board));
+  const routed2 = (board, ops, author) => stampRouting(board, ops, knownAgents(board.id), (/* @__PURE__ */ new Date()).toISOString(), (b2, o) => applyOps(b2, o, author).board, maxTurns(board));
   const mcpInflight = /* @__PURE__ */ new Map();
   const contextSeen = /* @__PURE__ */ new Map();
   const CONTEXT_SEEN_TTL_MS = 15 * 6e4;
@@ -66113,11 +68148,11 @@ function startServer(opts = {}) {
     });
     req.on("error", reject);
   });
-  const readByAgent = (id, changes, author, name) => {
-    const ops = author === "agent" ? [] : agentSeenOps(store.get(id), changes, name);
+  const readByAgent = (id2, changes, author, name) => {
+    const ops = author === "agent" ? [] : agentSeenOps(store.get(id2), changes, name);
     if (ops.length)
-      store.apply(id, ops, "agent", "seen", name);
-    return store.get(id);
+      store.apply(id2, ops, "agent", "seen", name);
+    return store.get(id2);
   };
   const redrawCache = /* @__PURE__ */ new Map();
   const redrawInputsOf = (b2) => {
@@ -66136,7 +68171,7 @@ function startServer(opts = {}) {
       throw new HttpError(400, "author must be 'agent' or 'user'");
     return actor(req, g2, asked, agentName(req, g2) ? "agent" : "user");
   };
-  const handoverComment = (b2, id, text3, target, data, author) => {
+  const handoverComment = (b2, id2, text3, target, data, author) => {
     const now = (/* @__PURE__ */ new Date()).toISOString();
     const w2 = 280;
     const h = 120;
@@ -66148,7 +68183,7 @@ function startServer(opts = {}) {
       const all = Object.values(b2.items);
       geo = { x: Math.min(0, ...all.map((i) => i.x)), y: Math.min(0, ...all.map((i) => i.y)) - h - 20 };
     }
-    return { id, type: "comment", ...geo, w: w2, h, text: text3, ...target && b2.items[target] ? { target } : {}, data, createdBy: author, updatedBy: author, updatedAt: now };
+    return { id: id2, type: "comment", ...geo, w: w2, h, text: text3, ...target && b2.items[target] ? { target } : {}, data, createdBy: author, updatedBy: author, updatedAt: now };
   };
   const isWorkflowKey = (meta3, key) => key === "workflow" && Boolean(meta3?.workflow?.holder);
   const filesOfKey = (meta3, key) => {
@@ -66171,8 +68206,8 @@ function startServer(opts = {}) {
     return [{ kind: "update", id: root.id, patch: { data: { ...root.data ?? {}, handover: { ...root.data?.handover ?? { id: ho.id }, state } } } }];
   };
   const replyId = (ho, what) => `${ho.thread}.${what}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
-  const handoverRoute = async (req, res, grant, id, method, action) => {
-    const board = store.get(id);
+  const handoverRoute = async (req, res, grant, id2, method, action) => {
+    const board = store.get(id2);
     const ho = handoverOf(board.meta);
     if (!action) {
       if (method === "GET") {
@@ -66180,7 +68215,7 @@ function startServer(opts = {}) {
           const title2 = titleOfKey(board, h.key);
           return { key: h.key, ...h.source ? { source: h.source } : {}, ...title2 ? { title: title2 } : {}, holder: h.holder };
         });
-        return json4(res, 200, { handover: ho ?? null, holders: holders2, agents: knownAgents(id, grant) });
+        return json4(res, 200, { handover: ho ?? null, holders: holders2, agents: knownAgents(id2, grant) });
       }
       if (method !== "POST")
         throw new HttpError(405, "method not allowed");
@@ -66190,7 +68225,7 @@ function startServer(opts = {}) {
         throw new HttpError(403, "only the person hands files over \u2014 ask them (board panel \u2192 Hand over files)");
       if (ho)
         throw new HttpError(409, "finish or cancel the open handover first");
-      const known = knownAgents(id);
+      const known = knownAgents(id2);
       const knownText = known.map(displayName).join(", ");
       if (typeof body2.to !== "string" || !body2.to.trim())
         throw new HttpError(400, `to is required: the agent that should hold the files (known agents: ${knownText})`);
@@ -66222,11 +68257,11 @@ function startServer(opts = {}) {
       });
       const handover = { id: `ho_${suffix}`, to, answeredBy: body2.answeredBy !== false, thread: `handover.${suffix}`, by: "user", at: now2, keys };
       const froms2 = handoverFroms(handover);
-      store.setMeta(id, { handover }, "user", `asked ${froms2.map(displayName).join(", ")} to hand over the files of ${quoteKeys(keys)} to ${displayName(to)}`);
-      const cur2 = store.get(id);
+      store.setMeta(id2, { handover }, "user", `asked ${froms2.map(displayName).join(", ")} to hand over the files of ${quoteKeys(keys)} to ${displayName(to)}`);
+      const cur2 = store.get(id2);
       const frames = keys.map((k2) => diagramFrameId(k2.key)).filter((f) => cur2.items[f]);
       const root = handoverComment(cur2, handover.thread, handoverStartText(handover), frames[0], { handover: { id: handover.id, state: "open", to, from: froms2 }, about: frames }, "user");
-      const change2 = store.apply(id, routed(cur2, [{ kind: "add", item: root }], "user"), "user");
+      const change2 = store.apply(id2, routed2(cur2, [{ kind: "add", item: root }], "user"), "user");
       return json4(res, 201, { seq: change2.seq, handover });
     }
     if (method !== "POST")
@@ -66281,11 +68316,11 @@ function startServer(opts = {}) {
       };
       const nextMarked = next.keys.filter((k2) => markedKeys.has(k2.key));
       const lastDraw = Object.fromEntries(holdersOf(board.meta).filter((h) => markedKeys.has(h.key)).map((h) => [h.key, h.holder.at]));
-      store.setMeta(id, { handover: next }, who3.author, forced ? `handed over the files of ${quoteKeys(marked)} to ${displayName(ho.to)} without ${[...new Set(marked.map((k2) => displayName(k2.from)))].join(", ")}'s confirmation` : `${displayName(by)} marked the files of ${quoteKeys(marked)} ready for ${displayName(ho.to)}`, who3.by);
-      const cur2 = store.get(id);
+      store.setMeta(id2, { handover: next }, who3.author, forced ? `handed over the files of ${quoteKeys(marked)} to ${displayName(ho.to)} without ${[...new Set(marked.map((k2) => displayName(k2.from)))].join(", ")}'s confirmation` : `${displayName(by)} marked the files of ${quoteKeys(marked)} ready for ${displayName(ho.to)}`, who3.by);
+      const cur2 = store.get(id2);
       const reply2 = handoverComment(cur2, replyId(ho, "ready"), handoverReadyText(next, nextMarked, { forced, lastDraw }), ho.thread, who3.by ? { by: who3.by } : {}, who3.author);
-      const change2 = store.apply(id, routed(cur2, [{ kind: "add", item: reply2 }], who3.author), who3.author, void 0, who3.by);
-      return json4(res, 200, { seq: change2.seq, handover: next, open: openProposals(store.get(id), [...markedKeys]) });
+      const change2 = store.apply(id2, routed2(cur2, [{ kind: "add", item: reply2 }], who3.author), who3.author, void 0, who3.by);
+      return json4(res, 200, { seq: change2.seq, handover: next, open: openProposals(store.get(id2), [...markedKeys]) });
     }
     if (action === "accept") {
       if (me === void 0)
@@ -66326,20 +68361,20 @@ function startServer(opts = {}) {
           patch.responderSuggestion = null;
         notes.push(`set "Answered by" to ${displayName(ho.to)} \u2014 the person asked for it when handing the files over`);
       }
-      store.setMeta(id, patch, "agent", notes.join("; "), who3.by);
-      const cur2 = store.get(id);
+      store.setMeta(id2, patch, "agent", notes.join("; "), who3.by);
+      const cur2 = store.get(id2);
       const reply2 = handoverComment(cur2, replyId(ho, "accepted"), handoverAcceptText({ ...ho, keys: taken }), ho.thread, who3.by ? { by: who3.by } : {}, "agent");
-      const change2 = store.apply(id, routed(cur2, [...closeThread(cur2, ho, "done"), { kind: "add", item: reply2 }], "agent"), "agent", void 0, who3.by);
+      const change2 = store.apply(id2, routed2(cur2, [...closeThread(cur2, ho, "done"), { kind: "add", item: reply2 }], "agent"), "agent", void 0, who3.by);
       const files = taken.flatMap((k2) => Object.entries(filesOfKey(cur2.meta, k2.key)).map(([p, t]) => ({ path: p, sha: sha1(t), lines: t === "" ? 0 : t.replace(/\n$/, "").split("\n").length })));
       return json4(res, 200, { seq: change2.seq, keys: taken.map((k2) => k2.key), files });
     }
     if (me !== void 0 && !sameAgent(me, ho.to) && !froms.some((f) => sameAgent(f, me)))
       throw new HttpError(403, `only the person, ${displayName(ho.to)} or ${froms.map(displayName).join(", ")} can cancel this handover`);
     const reason = typeof body.reason === "string" && body.reason.trim() ? body.reason.trim().slice(0, 500) : void 0;
-    store.setMeta(id, { handover: null }, who3.author, `cancelled the handover of ${quoteKeys(ho.keys)} to ${displayName(ho.to)}${reason ? `: ${reason}` : ""}`, who3.by);
-    const cur = store.get(id);
+    store.setMeta(id2, { handover: null }, who3.author, `cancelled the handover of ${quoteKeys(ho.keys)} to ${displayName(ho.to)}${reason ? `: ${reason}` : ""}`, who3.by);
+    const cur = store.get(id2);
     const reply = handoverComment(cur, replyId(ho, "cancelled"), handoverCancelText(me, reason), ho.thread, who3.by ? { by: who3.by } : {}, who3.author);
-    const change = store.apply(id, routed(cur, [...closeThread(cur, ho, "cancelled"), { kind: "add", item: reply }], who3.author), who3.author, void 0, who3.by);
+    const change = store.apply(id2, routed2(cur, [...closeThread(cur, ho, "cancelled"), { kind: "add", item: reply }], who3.author), who3.author, void 0, who3.by);
     return json4(res, 200, { seq: change.seq });
   };
   const serveStatic = (res, rel) => {
@@ -66425,7 +68460,7 @@ function startServer(opts = {}) {
     const method = req.method ?? "GET";
     let authResult;
     const auth = async () => authResult ??= await access.authenticate(req);
-    if (await accessRoute(req, res, url2, method, { access, publicOrigin, projects: () => hasProjects(store) ? store.projects().map((p) => ({ id: p.id, name: p.name })) : [], boards: () => store.list().map((b2) => ({ id: b2.id, title: b2.title, project: projectOf(b2.id), updatedAt: b2.updatedAt })).sort((a, z3) => z3.updatedAt.localeCompare(a.updatedAt)), boardProject: (id) => store.get(id) ? projectOf(id) : void 0, onRename: renameOnBoards, feedback: () => feedback.list() }, auth))
+    if (await accessRoute(req, res, url2, method, { access, publicOrigin, projects: () => hasProjects(store) ? store.projects().map((p) => ({ id: p.id, name: p.name })) : [], boards: () => store.list().map((b2) => ({ id: b2.id, title: b2.title, project: projectOf(b2.id), updatedAt: b2.updatedAt })).sort((a, z3) => z3.updatedAt.localeCompare(a.updatedAt)), boardProject: (id2) => store.get(id2) ? projectOf(id2) : void 0, onRename: renameOnBoards, feedback: () => feedback.list() }, auth))
       return;
     res.setHeader("access-control-allow-origin", "*");
     res.setHeader("access-control-allow-headers", "content-type, authorization, mcp-protocol-version, mcp-session-id, x-unprose-agent");
@@ -66533,9 +68568,9 @@ function startServer(opts = {}) {
       }
       if (parts2[1] !== "boards")
         throw new HttpError(404, "not found");
-      const id = parts2[2];
+      const id2 = parts2[2];
       const sub = parts2[3];
-      if (!id) {
+      if (!id2) {
         if (method === "GET") {
           const only = projectOrError(res, () => resolveProject(store, req, url2.searchParams.get("project") ?? void 0));
           if (only === null)
@@ -66585,11 +68620,11 @@ function startServer(opts = {}) {
         }
         throw new HttpError(405, "method not allowed");
       }
-      const board = store.get(id);
+      const board = store.get(id2);
       if (!board)
-        throw new HttpError(404, `board ${id} not found`);
-      if (!visible(grant, id))
-        throw new HttpError(403, `${grant.name} may not use board ${id}`);
+        throw new HttpError(404, `board ${id2} not found`);
+      if (!visible(grant, id2))
+        throw new HttpError(403, `${grant.name} may not use board ${id2}`);
       if (method !== "GET" && sub !== "template")
         needWrite(grant);
       if (!sub) {
@@ -66617,16 +68652,16 @@ function startServer(opts = {}) {
             patch.meta = meta3;
             remember(w2.by);
           }
-          return json4(res, 200, { board: viewOf(grant, store.updateBoard(id, patch)) });
+          return json4(res, 200, { board: viewOf(grant, store.updateBoard(id2, patch)) });
         }
         if (method === "DELETE") {
-          redrawCache.delete(id);
-          return json4(res, 200, { deleted: store.delete(id) });
+          redrawCache.delete(id2);
+          return json4(res, 200, { deleted: store.delete(id2) });
         }
         throw new HttpError(405, "method not allowed");
       }
       if (sub === "move" && method === "POST")
-        return projectReply(res, () => moveRoute(store, req, id, () => readBody(req)));
+        return projectReply(res, () => moveRoute(store, req, id2, () => readBody(req)));
       if (sub === "ops" && method === "POST") {
         const body = await readBody(req);
         if (!isAuthor(body.author) && !grant.as)
@@ -66643,11 +68678,11 @@ function startServer(opts = {}) {
             throw new HttpError(400, e.message);
           throw e;
         }
-        const ops = routed(board, marked, who3.author);
+        const ops = routed2(board, marked, who3.author);
         checkMentionRate(ops, who3.author, who3.by);
         if (who3.author === "agent")
           remember(who3.by);
-        const change = store.apply(id, ops, who3.author, body.note, who3.by);
+        const change = store.apply(id2, ops, who3.author, body.note, who3.by);
         return json4(res, 200, { seq: change.seq, change });
       }
       if (sub === "files" && method === "GET") {
@@ -66668,13 +68703,13 @@ function startServer(opts = {}) {
         const who3 = actor(req, grant, body.author, "agent");
         let p;
         try {
-          p = buildProposal(store.get(id), body, who3, (/* @__PURE__ */ new Date()).toISOString(), () => newId("prop"));
+          p = buildProposal(store.get(id2), body, who3, (/* @__PURE__ */ new Date()).toISOString(), () => newId("prop"));
         } catch (e) {
           if (e instanceof ProposalError)
             throw new HttpError(e.status, e.message);
           throw e;
         }
-        const change = store.apply(id, routed(store.get(id), p.ops, who3.author), who3.author, `proposed an edit to ${p.file} (+${p.added} \u2212${p.removed})`, who3.by);
+        const change = store.apply(id2, routed2(store.get(id2), p.ops, who3.author), who3.author, `proposed an edit to ${p.file} (+${p.added} \u2212${p.removed})`, who3.by);
         return json4(res, 201, { seq: change.seq, comment: p.commentId, file: p.file, diff: p.diff, about: p.about, added: p.added, removed: p.removed, offsets: p.offsets });
       }
       if (sub === "focus" && method === "POST") {
@@ -66689,7 +68724,7 @@ function startServer(opts = {}) {
           throw new HttpError(400, "frame must be a diagram key");
         if (body.note !== void 0 && typeof body.note !== "string")
           throw new HttpError(400, "note must be a string");
-        const board2 = store.get(id);
+        const board2 = store.get(id2);
         const ids = [...new Set(body.ids ?? [])];
         const missing = ids.filter((i) => !board2.items[i]);
         if (missing.length)
@@ -66708,34 +68743,34 @@ function startServer(opts = {}) {
         const msg = { type: "focus", ids, ...frame ? { frame } : {}, ...note ? { note } : {}, author, ...who3.by ? { by: who3.by } : {}, at: (/* @__PURE__ */ new Date()).toISOString() };
         const h = hiddenOf(board2);
         const hidden = h ? hiddenFrameList(board2, h).filter((f) => ids.some((i) => h.frameOf.get(i) === f.id)) : [];
-        return json4(res, 200, { ok: true, viewers: emitFocus(id, msg), focus: msg, ...hidden.length ? { hidden } : {} });
+        return json4(res, 200, { ok: true, viewers: emitFocus(id2, msg), focus: msg, ...hidden.length ? { hidden } : {} });
       }
       if (sub === "changes" && method === "GET") {
         const since = Number(url2.searchParams.get("since") ?? 0);
         const f = authorFilter(req, grant, url2.searchParams.get("author"));
         const cf = changeFilterOf(url2);
-        const read = (from) => agentScale(() => cf ? filterChanges(store.get(id), store.changes(id, { since: from, ...f }), cf) : store.changes(id, { since: from, ...f }));
+        const read = (from) => agentScale(() => cf ? filterChanges(store.get(id2), store.changes(id2, { since: from, ...f }), cf) : store.changes(id2, { since: from, ...f }));
         const last = numParam(url2, "last");
-        const changes = last === void 0 ? read(since) : lastChanges(store.get(id).seq, Number.isFinite(since) ? since : 0, last, read);
-        return json4(res, 200, { changes: boolParam(url2, "brief") ? changes.map(briefChange) : changes, seq: store.get(id).seq });
+        const changes = last === void 0 ? read(since) : lastChanges(store.get(id2).seq, Number.isFinite(since) ? since : 0, last, read);
+        return json4(res, 200, { changes: boolParam(url2, "brief") ? changes.map(briefChange) : changes, seq: store.get(id2).seq });
       }
       if (sub === "redraw-inputs" && method === "GET")
-        return json4(res, 200, redrawInputsOf(store.get(id)));
+        return json4(res, 200, redrawInputsOf(store.get(id2)));
       if (sub === "meta" && method === "GET") {
-        const view = viewOf(grant, store.get(id));
+        const view = viewOf(grant, store.get(id2));
         return json4(res, 200, { id: view.id, seq: view.seq, meta: view.meta ?? null });
       }
       if (sub === "diff" && method === "GET") {
         const since = Number(url2.searchParams.get("since") ?? 0);
         const f = authorFilter(req, grant, url2.searchParams.get("author"));
         const cf = changeFilterOf(url2);
-        const now = store.get(id);
-        const all = store.changes(id, { since, ...f }).filter((c) => !isBookkeeping(c));
+        const now = store.get(id2);
+        const all = store.changes(id2, { since, ...f }).filter((c) => !isBookkeeping(c));
         const changes = agentScale(() => cf ? filterChanges(now, all, cf) : all);
         const lines2 = summarize(now, changes, { collapseMoves: url2.searchParams.get("moves") !== "each" });
         const page3 = agentScale(() => pageLines(lines2, { cursor: url2.searchParams.get("cursor") ?? void 0, limit: numParam(url2, "limit"), maxChars: numParam(url2, "maxChars"), seq: now.seq }));
         const summaryText2 = boolParam(url2, "summary") ? diffSummary(now, changes, lines2, { since, last: numParam(url2, "last") }) : void 0;
-        const cur = readByAgent(id, changes, f.author, agentName(req, grant));
+        const cur = readByAgent(id2, changes, f.author, agentName(req, grant));
         const more = page3.left ? `${page3.left} more line(s) of ${lines2.length} not shown (size cap) \u2014 next page: cursor "${page3.nextCursor}"; or summary=1, frame=, from=, kinds= to narrow` : void 0;
         return json4(res, 200, { since, seq: cur.seq, lines: summaryText2 ? [] : page3.lines, count: changes.length, total: lines2.length, from: page3.from, ...page3.nextCursor && !summaryText2 ? { nextCursor: page3.nextCursor, more } : {}, ...summaryText2 ? { summary: summaryText2 } : {} });
       }
@@ -66755,7 +68790,7 @@ function startServer(opts = {}) {
         const me = name ?? LOCAL_AGENT;
         const all = url2.searchParams.get("to") === "all";
         const fromAuthor = (c) => (!f.author || c.author === f.author) && (!f.match || f.match(c));
-        const now = () => store.get(id);
+        const now = () => store.get(id2);
         const forMe = (c) => all || addressedTo(now(), c, me);
         const cf = changeFilterOf(url2);
         if (cf?.frame)
@@ -66784,7 +68819,7 @@ function startServer(opts = {}) {
         };
         let woke;
         try {
-          woke = await store.waitFor(id, since, timeout, void 0, { quietMs, wake, match, who: name, signal: gone.signal });
+          woke = await store.waitFor(id2, since, timeout, void 0, { quietMs, wake, match, who: name, signal: gone.signal });
         } finally {
           if (keepAlive)
             clearInterval(keepAlive);
@@ -66793,20 +68828,20 @@ function startServer(opts = {}) {
         if (gone.signal.aborted)
           return void (res.writableEnded || res.end());
         try {
-          if (!store.get(id))
-            throw new NotFound(`board ${id} not found`);
-          const changes = cf ? filterChanges(store.get(id), woke, cf) : woke;
-          const allLines = summarize(store.get(id), changes, { collapseMoves: wake !== "any" });
-          const page3 = pageLines(allLines, { maxChars: numParam(url2, "maxChars"), seq: store.get(id).seq });
-          const lines2 = boolParam(url2, "summary") && allLines.length > 1 ? [diffSummary(store.get(id), changes, allLines, { since, last: numParam(url2, "last") ?? 10 })] : page3.left ? [...page3.lines, `\u2026 ${page3.left} more line(s) not shown (size cap) \u2014 canvas_diff({ since: ${since}, cursor: "${page3.nextCursor}" }) or summary: true`] : page3.lines;
-          const cur = readByAgent(id, changes, f.author, name);
+          if (!store.get(id2))
+            throw new NotFound(`board ${id2} not found`);
+          const changes = cf ? filterChanges(store.get(id2), woke, cf) : woke;
+          const allLines = summarize(store.get(id2), changes, { collapseMoves: wake !== "any" });
+          const page3 = pageLines(allLines, { maxChars: numParam(url2, "maxChars"), seq: store.get(id2).seq });
+          const lines2 = boolParam(url2, "summary") && allLines.length > 1 ? [diffSummary(store.get(id2), changes, allLines, { since, last: numParam(url2, "last") ?? 10 })] : page3.left ? [...page3.lines, `\u2026 ${page3.left} more line(s) not shown (size cap) \u2014 canvas_diff({ since: ${since}, cursor: "${page3.nextCursor}" }) or summary: true`] : page3.lines;
+          const cur = readByAgent(id2, changes, f.author, name);
           const last = changes.length ? changes[changes.length - 1].seq : cur.seq;
-          const between = store.changes(id, { since }).filter((c) => c.seq <= last && !isBookkeeping(c) && fromAuthor(c));
+          const between = store.changes(id2, { since }).filter((c) => c.seq <= last && !isBookkeeping(c) && fromAuthor(c));
           const notForYou = all ? 0 : between.filter((c) => !forMe(c)).length;
           const notMentioned = untilMention ? between.filter((c) => forMe(c) && passes(c) && !mentionsMe(cur, c, me) && c.ops.some((op) => !isLayoutOnly(op, c.before[op.kind === "add" ? op.item.id : op.id]))).length : 0;
           const r2 = responderOf(cur.meta);
           const ctx = contextOf(cur.meta);
-          const context = url2.searchParams.get("context") === "changed" ? contextOnce(me, id, ctx) : ctx;
+          const context = url2.searchParams.get("context") === "changed" ? contextOnce(me, id2, ctx) : ctx;
           return reply(200, { since, seq: cur.seq, timedOut: changes.length === 0, changes, lines: lines2, notForYou, ...untilMention ? { notMentioned } : {}, answeredBy: responderLabel(r2), responder: r2 ?? null, context: context ?? null });
         } catch (e) {
           if (!res.headersSent)
@@ -66815,7 +68850,7 @@ function startServer(opts = {}) {
         }
       }
       if (sub === "handover")
-        return handoverRoute(req, res, grant, id, method, parts2[4]);
+        return handoverRoute(req, res, grant, id2, method, parts2[4]);
       if (sub === "settings") {
         if (method === "GET")
           return json4(res, 200, settingsOf(grant, board, req));
@@ -66880,14 +68915,14 @@ function startServer(opts = {}) {
         }
         if (!Object.keys(patch).length)
           return json4(res, 200, { seq: board.seq, ...settingsOf(grant, board, req) });
-        const change = store.setMeta(id, patch, w2.author, notes.join("; "), w2.by);
-        return json4(res, 200, { seq: change.seq, ...settingsOf(grant, store.get(id), req) });
+        const change = store.setMeta(id2, patch, w2.author, notes.join("; "), w2.by);
+        return json4(res, 200, { seq: change.seq, ...settingsOf(grant, store.get(id2), req) });
       }
       if (sub === "cards") {
         const cardIdParam = parts2[4];
         if (!cardIdParam && method === "GET") {
           const since = Number(url2.searchParams.get("since") ?? 0);
-          const changes = store.changes(id, { since });
+          const changes = store.changes(id2, { since });
           return json4(res, 200, { moves: cardMoves(board, changes), seq: board.seq });
         }
         if (!cardIdParam && method === "POST") {
@@ -66920,8 +68955,8 @@ function startServer(opts = {}) {
           const ops = [{ kind: "add", item }];
           if (spot.laneH > column.h)
             ops.push({ kind: "update", id: column.id, patch: { h: spot.laneH } });
-          const change = store.apply(id, ops, author, body.note ?? `added card "${body.title}" to ${column.text}`, who3.by);
-          return json4(res, 201, { card: store.get(id).items[newId2], seq: change.seq });
+          const change = store.apply(id2, ops, author, body.note ?? `added card "${body.title}" to ${column.text}`, who3.by);
+          return json4(res, 201, { card: store.get(id2).items[newId2], seq: change.seq });
         }
         if (cardIdParam && parts2[5] === "move" && method === "POST") {
           const card = board.items[cardIdParam];
@@ -66939,8 +68974,8 @@ function startServer(opts = {}) {
           const ops = [{ kind: "update", id: card.id, patch: { x: spot.x, y: spot.y, parent: column.id, order: 1e6 } }];
           if (spot.laneH > column.h)
             ops.push({ kind: "update", id: column.id, patch: { h: spot.laneH } });
-          const change = store.apply(id, ops, author, body.note ?? `moved "${card.text}" ${fromName} \u2192 ${column.text}`, who3.by);
-          return json4(res, 200, { card: store.get(id).items[card.id], from: fromName, to: column.text, seq: change.seq });
+          const change = store.apply(id2, ops, author, body.note ?? `moved "${card.text}" ${fromName} \u2192 ${column.text}`, who3.by);
+          return json4(res, 200, { card: store.get(id2).items[card.id], from: fromName, to: column.text, seq: change.seq });
         }
         throw new HttpError(404, "not found");
       }
@@ -67000,7 +69035,7 @@ function startServer(opts = {}) {
         if (!parsed.success)
           throw new HttpError(400, `invalid content: ${parsed.error.message}`);
         const now = (/* @__PURE__ */ new Date()).toISOString();
-        const rendered = render(kind, parsed.data, request ? { at: frameOrigin(board.items, request), scope: request.key, now, ...request.source ? { source: request.source } : {} } : { at: body.at, scope: body.scope, now });
+        const rendered = render(kind, parsed.data, request ? { at: frameOrigin(board.items, request), scope: request.key, now, titles: diagramTitles(board), ...request.source ? { source: request.source } : {} } : { at: body.at, scope: body.scope, now, titles: diagramTitles(board) });
         const drawn = request ? placeInFrame(board.items, request, rendered, now).items : rendered;
         const traces2 = resolveTraces(drawn, board.items, now);
         const items = [...drawn, ...traces2.wires];
@@ -67170,7 +69205,7 @@ function startServer(opts = {}) {
         if (e.type !== "access-request" || e.request.via !== "manage" || managesNow(ws))
           sendAccess(ws, e);
   });
-  const presence = (id) => ({ type: "presence", author: "agent", at: (/* @__PURE__ */ new Date()).toISOString(), watching: store.watchers(id) > 0, agents: store.watcherNames(id), seen: store.watcherSeen(id) });
+  const presence = (id2) => ({ type: "presence", author: "agent", at: (/* @__PURE__ */ new Date()).toISOString(), watching: store.watchers(id2) > 0, agents: store.watcherNames(id2), seen: store.watcherSeen(id2) });
   const onBoardSocket = (ws, grant, boardId) => {
     const board = { id: boardId };
     {
@@ -67180,8 +69215,8 @@ function startServer(opts = {}) {
       send({ type: "hello", board: viewOf(grant, store.get(board.id)) });
       send(presence(board.id));
       const offChange = store.subscribe(board.id, (change) => send({ type: "change", change: change.meta && grant.kind !== "local" ? { ...change, meta: redactHolders(change.meta) } : change }));
-      const offPresence = store.onPresence((id) => {
-        if (id === board.id)
+      const offPresence = store.onPresence((id2) => {
+        if (id2 === board.id)
           send(presence(board.id));
       });
       const offStorage = store.onStorage((e) => {
@@ -67691,10 +69726,10 @@ var UpdateService = class {
     void this.run(c.latest, h);
     return { started: true, version: c.latest };
   }
-  say(h, phase, message) {
-    this.job.phase = phase;
+  say(h, phase2, message) {
+    this.job.phase = phase2;
     this.job.message = message;
-    h.emit({ type: "update", phase, message, at: new Date(this.now()).toISOString(), version: this.job.version });
+    h.emit({ type: "update", phase: phase2, message, at: new Date(this.now()).toISOString(), version: this.job.version });
   }
   line = (l) => {
     this.job.log.push(l);
@@ -68060,6 +70095,29 @@ var demoBoards = [
       annotations: [{ on: "Cashier", text: "Cash only at the box office" }],
       groups: [{ text: "Booking", members: ["seating plan", "ticket"] }]
     }
+  },
+  {
+    title: "Town library \u2014 structure",
+    kind: "structure",
+    content: {
+      nodes: [
+        { id: "librarian", name: "Librarian", kind: "person", does: "Buys books and decides who may borrow" },
+        { id: "assistant", name: "Shelf assistant", kind: "agent", does: "Answers readers and proposes what to buy" },
+        { id: "reminders", name: "Reminder job", kind: "program", does: "Every night, finds the loans that are due" },
+        { id: "register", name: "Loan register", kind: "store", does: "One line per loan: who, what, until when" },
+        { id: "room", name: "Reading room", kind: "resource", does: "Quiet seats for readers", limit: "12 seats, 3 hours each" },
+        { id: "supplier", name: "Book supplier", kind: "outside", does: "Sells and delivers books" }
+      ],
+      groups: [{ id: "office", name: "Back office", members: ["reminders", "register"] }],
+      links: [
+        { from: "librarian", to: "assistant", kind: "control", label: "asks for a buying list", back: { kind: "data", label: "proposed titles" } },
+        { from: "librarian", to: "supplier", kind: "control", label: "orders books" },
+        { from: "assistant", to: "register", kind: "data", label: "new loans" },
+        { from: "register", to: "reminders", kind: "data", label: "loans due tomorrow" },
+        { from: "reminders", to: "librarian", kind: "event", label: "loan is overdue" },
+        { from: "assistant", to: "room", kind: "control", label: "books a seat" }
+      ]
+    }
   }
 ];
 
@@ -68076,7 +70134,7 @@ var USAGE = `awd-canvas \u2014 a shared canvas for agents and humans
         (--studio <workflow.yaml> still works: it means that file's repo)
   awd-canvas mcp                                    MCP stdio server over a running canvas server (AWD_CANVAS_URL)
   awd-canvas render <kind> <content.json>           print the items a template produces
-  awd-canvas demo [--url http://localhost:4400]     create sample boards (card pipeline, 6 diagrams) and print URLs
+  awd-canvas demo [--url http://localhost:4400]     create sample boards (card pipeline and one per diagram kind) and print URLs
   awd-canvas outline <boardId>                      print a board's text outline
   awd-canvas diff <boardId> <since>                 print user changes since seq
   awd-canvas card add <boardId> <column> "<title>" [--size S] [--label L]...   add a kanban card

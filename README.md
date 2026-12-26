@@ -80,6 +80,7 @@ Not sure what to ask? With the plugin, type `/unprose:` in Claude Code to see th
 | `/unprose:wireframe <page>` | a wireframe of a page |
 | `/unprose:mockup <screen>` | a screen as real-looking UI you can click through |
 | `/unprose:domain-story <topic>` | a process told as a domain story |
+| `/unprose:structure <topic>` | who is involved, what each is responsible for and what they send each other |
 | `/unprose:critique` | a domain story read by a Domain Storytelling reviewer, who advises and changes nothing |
 | `/unprose:review` | the agent answers every open comment on a board |
 
@@ -114,6 +115,7 @@ Each diagram is one file in `design/`. Several can share one board and link to e
 | EventStorming | discuss how the system behaves, step by step | `design/<name>.es.yaml` | <img src="docs/images/thumb-es.png" width="260" alt="EventStorming"> |
 | Story map | decide what to build first (release lines) | `design/<name>.story-map.yaml` | <img src="docs/images/thumb-story-map.png" width="150" alt="Story map"> |
 | Domain Storytelling | tell one concrete scenario in pictographic sentences, replayed one sentence at a time (import/export with [Egon.io](https://egon.io)) | `design/<name>.domain-story.yaml` | <img src="docs/images/thumb-domain-story.png" width="260" alt="Domain Storytelling"> |
+| Structure | see who and what is involved, what each is responsible for and what they send each other; a card can open another diagram | `design/<name>.structure.yaml` | <img src="docs/images/thumb-structure.png" width="260" alt="Structure"> |
 | Kanban | track the work | `design/<name>.kanban.yaml` | <img src="docs/images/thumb-kanban.png" width="260" alt="Kanban"> |
 | Wireframe | sketch a screen | `design/<name>.wireframe.yaml` | <img src="docs/images/thumb-wireframe.png" width="260" alt="Wireframe"> |
 | UI mock | show what a screen will look like: real components and copy at a device size, light or dark | `design/<name>.ui.yaml` | <img src="site/assets/uimock.webp" width="260" alt="UI mock"> |
@@ -173,7 +175,7 @@ Also on the board:
 
 ## Status
 
-Early and moving fast. Working today: EventStorming, story maps, domain stories, kanban, wireframes, UI mocks,
+Early and moving fast. Working today: EventStorming, story maps, domain stories, structures, kanban, wireframes, UI mocks,
 user journeys and workflows as files; chat on any item, selection, line or board; proposals; annotations and
 TODOs; read receipts; Studio.
 Remote and cloud agents connect with approval (pairing code or token); several agents can share a board and hand

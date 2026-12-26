@@ -6,7 +6,7 @@ Unprose to discuss designs with a person on a shared canvas.
 ## Principles
 
 - **Files are the truth.** Each diagram is a file: `design/<name>.<kind>.yaml` (kinds `es`, `story-map`,
-  `kanban`, `wireframe`, `domain-story`, `journey`) or a workflow yaml. The canvas board is a projection.
+  `kanban`, `wireframe`, `domain-story`, `structure`, `journey`) or a workflow yaml. The canvas board is a projection.
   Domain stories (docs/diagrams.md §6b): actors appear once (a long story may set `layout: { actors: repeat }` so the board draws an actor again where the story comes back to it; `drawAgain: <actor>` on a sentence draws it again right there), every activity gets its own work object, and work objects get icons that fit the domain (draw your own under
   `icons:` — the built-in ones are generic; `skills/domain-storytelling/references/icons.md`); `awd design
   import-egon` / `export-egon` exchange them with Egon.io.
@@ -83,14 +83,15 @@ the canvas; agents on other machines or in the cloud can use the canvas's own en
 
 The MCP server also carries the diagram-file tools (`design_lint`, `design_draw`, `design_propose_stories`,
 `design_egon`), `unprose_help` (what Unprose can do, to pass on to the person) and start prompts (`eventstorm`,
-`storymap`, `kanban`, `wireframe`, `domain-story`, `review`, `help`); in Claude Code the plugin offers the same as
+`storymap`, `kanban`, `wireframe`, `domain-story`, `structure`, `review`, `help`); in Claude Code the plugin offers the same as
 `/unprose:<name>` slash commands.
 
 ## The loop
 
 1. Choose the diagram by the shape of the content — what happens over time, how the system reacts, what does
    **not** happen and why → EventStorming; one concrete case of who does what with what → domain story (one
-   scenario, no conditions, no "not"); a rule or a comparison ("only once per contact") → a definition / policy /
+   scenario, no conditions, no "not"); who and what is involved, what each is responsible for and what they send
+   each other, in no order → structure; a rule or a comparison ("only once per contact") → a definition / policy /
    hotspot or a note, not a story; scope → story map; work → kanban; a page → wireframe / UI mock; an agent
    pipeline → workflow. Link related elements across diagrams with `traces`. A domain story is told with the
    person, not guessed (docs/domain-story-review.md): ask who acts, then tell it back sentence by sentence.

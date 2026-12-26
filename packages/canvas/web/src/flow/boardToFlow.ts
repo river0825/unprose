@@ -4,6 +4,7 @@ import { KANBAN_GAP, KANBAN_HEADER, stackCards } from './kanbanAlign'
 import { KIND_NAMES, diagramData } from '../diagrams/frame'
 import { findingCount } from '../diagrams/findings'
 import { autoSides, planSides, planWindow, type Box } from './route'
+import { portsOf, type Port } from '../../../src/plainWires'
 import { catchAllWires, wireBadges, type WireBadge } from './catchAll'
 import { foldsOf, planWires } from '../../../src/wireGeometry'
 import { foldsKey } from './folds'
@@ -11,6 +12,8 @@ import type { PlacedLabel, Pt } from '../../../src/edgeLabel'
 import type { CommentShown } from './notesView'
 import type { ItemMarks } from './annotationsView'
 import type { ClickOn } from './clickableView'
+import { isStructureLink, structureOf } from '../../../src/structureWires'
+import { STRUCTURE_LABELS, type StructureLinkKind } from '../../../src/diagrams/structure'
 import { calloutOf, isAnnotationDraft, todoOf } from '../../../src/annotations'
 import { isHiddenFrame } from '../../../src/hidden'
 
@@ -20,6 +23,13 @@ import { isHiddenFrame } from '../../../src/hidden'
  * the same), with the end boxes and the folds (flow/folds.ts foldsKey) they were placed for.
  */
 export interface DsWirePlan { seq?: Pt; label?: PlacedLabel; via?: Pt[]; from: Box; to: Box; folds: string }
+
+/**
+ * A structure diagram's line: its kind, and its course and label, routed with the other lines of its diagram
+ * (src/wireGeometry.ts planWires — the snapshot and the layout check draw the same), with the end boxes they were routed
+ * for. No `course`: the person folded it, so it runs through their folds.
+ */
+export interface StructureWirePlan { kind: StructureLinkKind; course?: { d: string; points: Pt[]; label?: PlacedLabel; from: Box; to: Box } }
 
 /** A diagram frame's header (docs/diagrams.md §1): its kind, key, and how many grammar findings it has. */
 export interface DiagramBadge { kind: string; name: string; key: string; findings?: number }
@@ -232,6 +242,8 @@ export function boardToFlow(board: Board, pulse: ReadonlySet<string>, comments: 
             ? {}
             : it.data?.ds
             ? { className: 'ds-activity', style: { stroke: 'var(--ink)', strokeWidth: 1.6 }, markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: 'var(--ink)' } }
+            : isStructureLink(board, it)
+            ? { className: `st-wire${it.data?.pending ? ' wire-pending' : ''}` } // ItemEdge draws its head
             : it.role === 'trace'
             ? { markerEnd: { type: MarkerType.ArrowClosed, width: 9, height: 9, color: 'var(--ink-3)' } }
             : it.role === 'owns' || it.role === 'delegates'
@@ -264,6 +276,7 @@ export function boardToFlow(board: Board, pulse: ReadonlySet<string>, comments: 
   }
   spreadPorts(edges, byId, stacked)
   planDsWires(board, edges, stacked)
+  planStructureWires(board, edges, stacked)
   return { nodes, edges }
 }
 
@@ -287,6 +300,29 @@ function planDsWires(board: Board, edges: Edge[], stacked: Map<string, { x: numb
       to: boxOf(items[it.to!], stacked),
       folds: foldsKey(foldsOf(it.data)),
     }
+  }
+}
+
+/** A structure diagram's lines, routed together (docs/diagrams.md "structure"). */
+function planStructureWires(board: Board, edges: Edge[], stacked: Map<string, { x: number; y: number }>): void {
+  const lines = edges.filter((e) => e.type === 'item' && !e.hidden && isStructureLink(board, board.items[e.id]))
+  if (!lines.length) return
+  const items: Board['items'] = {}
+  for (const it of Object.values(board.items)) items[it.id] = stacked.has(it.id) ? { ...it, ...stacked.get(it.id)! } : it
+  const plan = planWires({ items }, lines.map((e) => e.id))
+  for (const e of lines) {
+    const p = plan.get(e.id)
+    const st = structureOf(items[e.id])
+    if (!p || st?.part !== 'link') continue
+    const { d, points, routed } = p.shape
+    const course = routed ? { d, points, ...(p.label ? { label: p.label } : {}), from: boxOf(items[e.source], stacked), to: boxOf(items[e.target], stacked) } : undefined
+    ;(e.data as { structure?: StructureWirePlan }).structure = { kind: st.kind, ...(course ? { course } : {}) }
+    // read out by its people and words, not by the ids of its ends
+    const [from, to] = [items[e.source], items[e.target]]
+    const said = structureOf(from)
+    const word = (said?.part === 'node' ? said.words?.[st.kind] : undefined) ?? STRUCTURE_LABELS[st.kind]
+    const label = String(e.label ?? '').trim()
+    e.ariaLabel = `${from?.text?.trim() || e.source} → ${to?.text?.trim() || e.target}. ${word}${label ? `: ${label}` : ''}`
   }
 }
 
@@ -424,43 +460,18 @@ export function planWindows<B extends Box>(all: B[]): (a: Box, b: Box) => B[] {
   }
 }
 
-/** Spacing between wires that share a side of a box, in px. */
-const PORT_GAP = 16
-
 /**
  * Wires that share a side of a box no longer meet in its one handle: they are spread along that
  * side (ports), sorted by where their other end is so neighbours do not cross. Each edge gets
  * `data.port = { s, t, si, ti, sn, tn }`: the offsets from the handle along the side, its rank and the count.
  */
 export function spreadPorts(edges: Edge[], byId: Board['items'], stacked: Map<string, { x: number; y: number }>): void {
-  const groups = new Map<string, Array<{ e: Edge; end: 's' | 't'; key: number }>>()
-  for (const e of edges) {
-    if (e.type !== 'item' || e.hidden) continue
-    const [src, tgt] = [byId[e.source], byId[e.target]]
-    if (!src || !tgt || (e.data as { item?: Item } | undefined)?.item?.data?.ds) continue
-    const [sb, tb] = [boxOf(src, stacked), boxOf(tgt, stacked)]
-    const along = (side: string, other: Box) => (side === 'left' || side === 'right' ? other.y + other.h / 2 : other.x + other.w / 2)
-    for (const [end, id, sideName, other] of [['s', e.source, e.sourceHandle!, tb], ['t', e.target, e.targetHandle!, sb]] as const) {
-      const k = `${id}|${sideName}`
-      if (!groups.has(k)) groups.set(k, [])
-      groups.get(k)!.push({ e, end, key: along(sideName, other) })
-    }
-  }
-  for (const [k, list] of groups) {
-    const [id, sideName] = k.split('|')
-    const it = byId[id]
-    const len = sideName === 'left' || sideName === 'right' ? it.h : it.w
-    // a loop under the box: the wire that goes furthest back starts outermost, so loops nest instead of crossing
-    list.sort((a, b) => a.key - b.key || (a.e.id < b.e.id ? -1 : 1))
-    const gap = Math.min(PORT_GAP, (len * 0.8) / Math.max(1, list.length))
-    list.forEach((p, i) => {
-      const d = (p.e.data ??= {}) as { port?: Record<string, number> }
-      const port = (d.port ??= {})
-      port[p.end] = (i - (list.length - 1) / 2) * gap
-      port[`${p.end}i`] = i
-      port[`${p.end}n`] = list.length
-    })
-  }
+  const wires = edges.filter((e) => e.type === 'item' && !e.hidden && byId[e.source] && byId[e.target] && !(e.data as { item?: Item } | undefined)?.item?.data?.ds && !isStructureLink({ items: byId }, byId[e.id]))
+  const ports = portsOf(
+    wires.map((e) => ({ id: e.id, source: e.source, target: e.target, fromSide: e.sourceHandle!, toSide: e.targetHandle! })),
+    (id) => boxOf(byId[id], stacked),
+  )
+  for (const e of wires) ((e.data ??= {}) as { port?: Port }).port = ports.get(e.id)
 }
 
 /** Kanban columns: cards are shown stacked top → bottom in the order of their model `y`, so a dropped card snaps into the pile. */

@@ -34,7 +34,7 @@ const USAGE = `awd-canvas — a shared canvas for agents and humans
         (--studio <workflow.yaml> still works: it means that file's repo)
   awd-canvas mcp                                    MCP stdio server over a running canvas server (AWD_CANVAS_URL)
   awd-canvas render <kind> <content.json>           print the items a template produces
-  awd-canvas demo [--url http://localhost:4400]     create sample boards (card pipeline, 6 diagrams) and print URLs
+  awd-canvas demo [--url http://localhost:4400]     create sample boards (card pipeline and one per diagram kind) and print URLs
   awd-canvas outline <boardId>                      print a board's text outline
   awd-canvas diff <boardId> <since>                 print user changes since seq
   awd-canvas card add <boardId> <column> "<title>" [--size S] [--label L]...   add a kanban card

@@ -7,6 +7,7 @@ import { highlightSeqBox, highlightsOf } from './diagrams/dsHighlights.js'
 import type { Board, Item } from './model.js'
 import { shownText } from './boardLink.js'
 import { measure } from './textMetrics.js'
+import { isStructureLink, structureWires } from './structureWires.js'
 import { EDGE_LABEL, isLabelObstacle, labelControl, labelHits, placeEdgeLabel, type LabelBox, type PlacedLabel, type Pt } from './edgeLabel.js'
 
 export type Side = 'top' | 'right' | 'bottom' | 'left'
@@ -91,6 +92,8 @@ export interface WireShape {
   via: Pt[]
   /** `via` is a detour the board chose (a domain-story line kept off a pictogram), not the person's folds */
   auto?: boolean
+  /** a line of a structure diagram, routed with the others of its diagram (structureWires.ts): drawn exactly as `d` and `points` say */
+  routed?: boolean
 }
 
 /**
@@ -356,6 +359,17 @@ export function planWires(b: Pick<Board, 'items'>, ids?: Iterable<string>): Map<
     out.set(it.id, { shape })
     if (shape.ds) lines.push({ it, shape })
   }
+  // structure diagrams: all their lines together, round the ones the person folded
+  const links = wires.filter((it) => isStructureLink(b, it))
+  if (links.length) {
+    const folds = new Map<string, Pt[]>()
+    for (const it of Object.values(b.items)) if (foldsOf(it.data).length && isStructureLink(b, it)) folds.set(it.id, wireShape(b, it)!.points)
+    const found = structureWires(b, folds)
+    for (const it of links) {
+      const r = found.get(it.id)
+      if (r) out.set(it.id, { shape: { d: r.d, points: r.points, p1: r.points[0], p2: r.points[r.points.length - 1], ds: false, via: [], routed: true }, ...(r.label ? { label: r.label } : {}) })
+    }
+  }
   // detours: a domain-story line the person has not folded, kept off the boxes it would run through (only boxes near the
   // domain-story lines can be in the way of one)
   lines.sort(bySeq)
@@ -376,7 +390,7 @@ export function planWires(b: Pick<Board, 'items'>, ids?: Iterable<string>): Map<
   }
   for (const it of wires) {
     const planned = out.get(it.id)
-    if (planned && (!planned.shape.ds || it.role === 'annotation-link')) planned.label = wireLabel(it, planned.shape, obstacles)
+    if (planned && !planned.shape.routed && (!planned.shape.ds || it.role === 'annotation-link')) planned.label = wireLabel(it, planned.shape, obstacles)
   }
   const ds = lines.filter((l) => l.it.role !== 'annotation-link')
   // a domain-story group's title, above its outline

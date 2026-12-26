@@ -66,6 +66,8 @@ export interface BoardStore {
   /** Apply a user gesture: optimistic local update + POST. Undoable unless said otherwise. */
   commit: (ops: Op[], note: string, opts?: { undoable?: boolean }) => Promise<Change | undefined>
   undo: () => void
+  /** Undo this change, whatever was done after it; nothing when it is undone already. */
+  undoChange: (seq: number) => void
   redo: () => void
   canUndo: boolean
   canRedo: boolean
@@ -418,16 +420,16 @@ export function useBoard(id: string): BoardStore {
   const forget = useCallback((seq: number) => setUndoStack((s) => s.filter((e) => e.change.seq !== seq)), [])
 
   const reverse = useCallback(
-    async (from: 'undo' | 'redo') => {
+    async (from: 'undo' | 'redo', seq?: number) => {
       const stack = from === 'undo' ? undoRef.current : redoRef.current
-      const entry = stack[stack.length - 1]
+      const entry = seq === undefined ? stack[stack.length - 1] : stack.find((e) => e.change.seq === seq)
       const cur = boardRef.current
       if (!entry || !cur) return
       const { ops, skipped } = invert(entry.change, cur)
       if (skipped.length) toast(`Skipped ${skipped.length} item${skipped.length === 1 ? '' : 's'}: the agent changed ${skipped.length === 1 ? 'it' : 'them'} since`)
       const setFrom = from === 'undo' ? setUndoStack : setRedoStack
       const setTo = from === 'undo' ? setRedoStack : setUndoStack
-      setFrom((s) => s.slice(0, -1))
+      setFrom((s) => s.filter((e) => e !== entry))
       if (!ops.length) return
       const change = await post(ops, `${from}: ${entry.label}`, false)
       if (change) setTo((s) => [...s, { change, label: entry.label }].slice(-100))
@@ -436,6 +438,7 @@ export function useBoard(id: string): BoardStore {
   )
 
   const undo = useCallback(() => void reverse('undo'), [reverse])
+  const undoChange = useCallback((seq: number) => void reverse('undo', seq), [reverse])
   const redo = useCallback(() => void reverse('redo'), [reverse])
 
   const handoff = useCallback(async () => {
@@ -467,8 +470,8 @@ export function useBoard(id: string): BoardStore {
   const canRedo = redoStack.length > 0
   // the same object until something in it changes, so callbacks (and the edit context every node and wire reads) that depend on it stay put
   return useMemo(
-    () => ({ unsaved, pending: outbox.length, retry: retryNow, board, error, connected, online, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere }),
-    [unsaved, outbox.length, retryNow, board, error, connected, online, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere],
+    () => ({ unsaved, pending: outbox.length, retry: retryNow, board, error, connected, online, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, undoChange, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere }),
+    [unsaved, outbox.length, retryNow, board, error, connected, online, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, undoChange, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere],
   )
 }
 

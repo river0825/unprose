@@ -57,6 +57,13 @@ export const ASK_HINTS: AskHint[] = [
     command: '/unprose:domain-story',
   },
   {
+    id: 'structure',
+    title: 'Structure',
+    what: 'Who is involved, and what they send each other.',
+    prompt: 'Draw the structure of <our support desk>',
+    command: '/unprose:structure',
+  },
+  {
     id: 'review',
     title: 'Review',
     what: 'Answer every open comment on a board.',

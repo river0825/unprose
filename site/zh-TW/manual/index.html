@@ -211,6 +211,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
         <tr><td><code>/unprose:help</code></td><td>Unprose 能做什麼，以及適合你專案的指令</td></tr>
         <tr><td><code>/unprose:eventstorm &lt;流程&gt;</code></td><td>一個流程的 EventStorming</td></tr>
         <tr><td><code>/unprose:domain-story &lt;流程&gt;</code></td><td>把流程講成 domain story：誰用什麼做了什麼</td></tr>
+        <tr><td><code>/unprose:structure &lt;主題&gt;</code></td><td>有誰參與、各自負責什麼、彼此傳什麼</td></tr>
         <tr><td><code>/unprose:storymap</code></td><td>從 EventStorming 做出 story map，含第一個 release</td></tr>
         <tr><td><code>/unprose:kanban</code></td><td>一個 release 的 story 做成 kanban，連回 story map</td></tr>
         <tr><td><code>/unprose:mockup &lt;畫面&gt;</code></td><td>擬真 UI 畫面，在 canvas 上討論</td></tr>
@@ -291,6 +292,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
       <tbody>
         <tr><td>系統隨時間怎麼運作，以及什麼不會發生、為什麼</td><td>EventStorming</td><td><code>&lt;name&gt;.es.yaml</code></td></tr>
         <tr><td>一個具體案例：誰用什麼做了什麼</td><td>Domain story</td><td><code>&lt;name&gt;.domain-story.yaml</code></td></tr>
+        <tr><td>有誰、有什麼參與，各自負責什麼，彼此傳什麼（不分先後）</td><td>結構圖（structure）</td><td><code>&lt;name&gt;.structure.yaml</code></td></tr>
         <tr><td>先做什麼</td><td>Story map</td><td><code>&lt;name&gt;.story-map.yaml</code></td></tr>
         <tr><td>手上的工作，一欄一欄</td><td>Kanban</td><td><code>&lt;name&gt;.kanban.yaml</code></td></tr>
         <tr><td>一個頁面或畫面</td><td>UI mock 或 wireframe</td><td><code>&lt;name&gt;.ui.yaml</code>、<code>&lt;name&gt;.wireframe.yaml</code></td></tr>
@@ -299,6 +301,7 @@ tool_timeout_sec = 1900</code></pre></div></dd></div>
       </tbody>
     </table>
   </div>
+  <p id="structure">在<strong>結構圖</strong>裡選一張卡片，就會看到它負責什麼、送出什麼、收到什麼；它的線會變明顯，其他的變淡。手機上直接點卡片。卡片最下面有一列的，可以打開另一張圖：點那一列，或按住 <kbd>⌥</kbd> 點卡片；<kbd>⌥</kbd> <kbd>←</kbd> 回到原處。卡片可以搬動，線會自己重新走。</p>
   <p>規則或比較（「每個聯絡人只能一次」）不是 story：它屬於 definition、policy 或 hotspot。各種圖的檔案格式：<a href="https://github.com/river0825/unprose/blob/main/docs/diagrams.md">docs/diagrams.md</a>（英文）。</p>
 </section>
 

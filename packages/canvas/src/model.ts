@@ -2,6 +2,7 @@
 // the templates and the web UI. Keep this file dependency-free.
 
 export type DiagramKind =
+  | 'structure'
   | 'event-storming'
   | 'user-story-map'
   | 'user-journey'

@@ -19,6 +19,7 @@ import {
   type Node,
   type NodeChange,
   type OnSelectionChangeParams,
+  type Viewport,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import './select.css'
@@ -34,6 +35,7 @@ import { SidePanel } from './components/SidePanel'
 import { EditContext, type EditApi } from './flow/EditContext'
 import { absolutePosition, boardToFlow, containerAt, isContainer, threadOf, threadRoot, type ItemNode } from './flow/boardToFlow'
 import { alignKanban, snapColumns } from './flow/kanbanAlign'
+import { deletedWith } from './flow/deletedWith'
 import { drawnBoard, drawnTargets, hiddenOp, hiddenToast, isHiddenFrame } from './flow/hiddenFrames'
 import { bandSelection, rectBetween, type BandNode } from './flow/bandSelect'
 import { SCALES_FONT, scaledFont } from './flow/font'
@@ -63,7 +65,7 @@ import { copyText } from './clipboard'
 import { sameWorkObject } from './diagrams/sameObject'
 import { highlightsOf } from '../../src/diagrams/dsHighlights'
 import { highlightMembers, isHighlightLegend } from './diagrams/highlightMembers'
-import { aboveClear, abovePanel, FIT_PADDING, fitPadding } from './flow/fitAround'
+import { aboveClear, abovePanel, FIT_PADDING, fitPadding, HINT_PADDING } from './flow/fitAround'
 import { applyWireMode, catchAllWires, type WireBadge } from './flow/catchAll'
 import { useBoard } from './store'
 import { RunOverlay } from './run/RunOverlay'
@@ -76,7 +78,7 @@ import { PhoneHeader } from './components/PhoneHeader'
 import { canHover, isPhone, isTouch, useCompactHeader, usePhone } from './usePhone'
 import { useRunsOff } from './headerFits'
 import { ResponderControl } from './components/BoardAgents'
-import { isWorkflowScope } from './diagrams/frame'
+import { diagramOf, isWorkflowScope } from './diagrams/frame'
 import { FrozenHeaders } from './flow/FrozenHeaders'
 import { captureIds } from './flow/captureIds'
 import { copySelectionAsImage, imageFileName } from './flow/copyImage'
@@ -86,8 +88,12 @@ import { EmptyBoardHint } from './components/AskHints'
 import type { FocusRequest } from './store'
 import { ReplayBar } from './components/ReplayBar'
 import { StoryCorner } from './components/StoryCorner'
+import { StructureHint } from './components/StructureHint'
 import { legendAt, storiesOf, type Story } from './flow/boardStories'
 import { ignoreSecondTap } from './secondTap'
+import { structureOf } from '../../src/structureWires'
+import { MeasureAgain } from './flow/unmeasured'
+import { holdUnselected } from './flow/phoneDrag'
 import { applyReplay, replay, replayFrameOf, useReplay } from './flow/replay'
 import { buildReplay } from './diagrams/replay'
 import { reuse, sameEdge, sameNode } from './flow/reuse'
@@ -114,6 +120,9 @@ const KIND_NAMES: Record<string, string> = {
   'ui-mock': 'UI mock',
   wireframe: 'Wireframe',
   workflow: 'Workflow',
+  kanban: 'Kanban',
+  'domain-story': 'Domain story',
+  structure: 'Structure',
   freeform: 'Freeform',
 }
 
@@ -170,6 +179,7 @@ export function BoardPage({ id }: { id: string }) {
 const BACK_ROW = 52
 /** below this zoom a finger cannot aim at a link in a text; iOS gives it presses up to 12 px beside it */
 const LINK_ZOOM = 0.6
+const viewMoved = (a: Viewport, b: Viewport) => Math.hypot(a.x - b.x, a.y - b.y) > 2 || Math.abs(a.zoom - b.zoom) > 0.001
 
 function BoardInner({ id }: { id: string }) {
   const store = useBoard(id)
@@ -504,7 +514,9 @@ function BoardInner({ id }: { id: string }) {
   const playedFrame = playState && playModel?.screens.length ? playModel.screenOf : undefined
   const clickLook = useMemo(() => clickLooks(allClickTags, { on: clickOn, played: playedFrame, hint: hintIds }), [allClickTags, clickOn, playedFrame, hintIds])
   const clickCache = useRef(new WeakMap<ItemNode, { look: ClickOn; out: ItemNode }>())
-  const viewNodes = useMemo(() => applyClickable(playedUi.nodes, clickLook, clickCache.current), [playedUi.nodes, clickLook])
+  const phone = usePhone()
+  const heldCache = useRef(new WeakMap<ItemNode, ItemNode>())
+  const viewNodes = useMemo(() => holdUnselected(applyClickable(playedUi.nodes, clickLook, clickCache.current), phone || isTouch(), heldCache.current, phone && !panelOpen), [playedUi.nodes, clickLook, phone, panelOpen])
 
   // ---- rubber band (flow/bandSelect.ts): a band drawn inside a frame selects the items in it, not the frame; Shift adds
   const rf = useStoreApi()
@@ -594,12 +606,39 @@ function BoardInner({ id }: { id: string }) {
     },
     [flow, aroundCovers, views],
   )
-  // the panel opened on a phone: what is selected is moved out from under it, at the zoom it had
+  // A phone's view of a structure before the panel opened on it, to go back to when it closes; `movedOn`: the structure whose
+  // view was moved by hand since, which is left as the person has it. After a jump to another, that one is shown whole.
+  const movedFrom = useRef<Viewport>({ x: 0, y: 0, zoom: 1 })
+  const movedOn = useRef<string>(undefined)
+  const viewBefore = useRef<{ frame: string; view: Viewport } | null>(null)
+  const [showWhole, setShowWhole] = useState<{ id: string; n: number }>()
+  /** the frame of the structure that is selected, or has the one selected card */
+  const structureSelected = useCallback(
+    (ids: string[]) => {
+      const d = board && ids.length === 1 ? diagramOf(board, board.items[ids[0]]) : undefined
+      return d?.kind === 'structure' ? d.frame?.id : undefined
+    },
+    [board],
+  )
+  // the panel opened on a phone: what is selected (or `about`) is moved out from under it, at the zoom it had
   const openPanel = useCallback(
-    (open: boolean) => {
+    (open: boolean, about?: string) => {
       setPanelOpen(open)
+      const frame = isPhone() ? structureSelected(about ? [about] : selectedIds) : undefined
+      if (open) {
+        viewBefore.current = frame ? { frame, view: flow.getViewport() } : null
+        movedOn.current = undefined
+      } else if (frame) {
+        // a card left selected would keep the others dim
+        select([])
+        if (movedOn.current !== frame) {
+          if (viewBefore.current?.frame === frame) void flow.setViewport(viewBefore.current.view, { duration: glide(300) })
+          else setShowWhole((s) => ({ id: frame, n: (s?.n ?? 0) + 1 }))
+        }
+        viewBefore.current = null
+      }
       const high = slotRef.current?.offsetHeight ?? 0
-      const chosen = flow.getNodes().filter((n) => n.selected && !n.hidden)
+      const chosen = flow.getNodes().filter((n) => (about ? n.id === about : n.selected) && !n.hidden)
       // a story being told moves the view itself (ReplayBar)
       if (!open || !isPhone() || !high || !chosen.length || replay.get()) return
       const { height, transform } = rf.getState()
@@ -607,30 +646,66 @@ function BoardInner({ id }: { id: string }) {
       const box = flow.getNodesBounds(chosen)
       if ((box.y + box.height) * zoom + y > height - high) flow.setCenter(box.x + box.width / 2, box.y + box.height / 2 + high / 2 / zoom, { zoom, duration: 300 })
     },
-    [flow, rf],
+    [flow, rf, structureSelected, selectedIds, select],
   )
   // the whole board in view, nothing of it under the minimap (a frame's empty corner may be): flow/fitAround.ts
-  const fitAll = useCallback(
-    (duration?: number) => {
-      const above = aroundCovers()
-      if (above) {
-        flow.fitView({ padding: above, duration })
-        return
-      }
+  /** the minimap's place on the board; undefined on a phone, which does not show it (no size) */
+  const mapBox = useCallback(() => {
+    const pane = wrapRef.current?.querySelector('.react-flow')?.getBoundingClientRect()
+    const map = wrapRef.current?.querySelector('.react-flow__minimap')?.getBoundingClientRect()
+    return pane && map?.width ? { x: map.left - pane.left, y: map.top - pane.top, w: map.width, h: map.height } : undefined
+  }, [])
+  const clearOfMap = useCallback(
+    (ids?: string[], max?: number) => {
       const { width, height, minZoom, maxZoom } = rf.getState()
-      const pane = wrapRef.current?.querySelector('.react-flow')?.getBoundingClientRect()
-      const map = wrapRef.current?.querySelector('.react-flow__minimap')?.getBoundingClientRect()
-      // no size: a phone does not show it
-      const cover = pane && map?.width ? { x: map.left - pane.left, y: map.top - pane.top, w: map.width, h: map.height } : undefined
-      const shown = flow.getNodes().filter((n) => !n.hidden)
+      const map = mapBox()
+      // after a jump the Back button stands on the minimap, up to 260 px wide (link-back.css)
+      const cover = map && ids && backShown.current ? { ...map, y: map.y - BACK_ROW, w: Math.max(map.w, 262), h: map.h + BACK_ROW } : map
+      const all = flow.getNodes().filter((n) => !n.hidden)
+      const shown = ids ? all.filter((n) => ids.includes(n.id) || (n.parentId && ids.includes(n.parentId))) : all
       const box = (ns: Node[]) => {
         const b = flow.getNodesBounds(ns)
         return { x: b.x, y: b.y, w: b.width, h: b.height }
       }
-      const padding = cover ? fitPadding(box(shown), shown.filter((n) => !isContainer((n as ItemNode).data.item)).map((n) => box([n])), { w: width, h: height }, cover, { min: minZoom, max: maxZoom }) : FIT_PADDING
-      flow.fitView({ padding, duration })
+      return cover ? fitPadding(box(shown), shown.filter((n) => !isContainer((n as ItemNode).data.item)).map((n) => box([n])), { w: width, h: height }, cover, { min: minZoom, max: max ?? maxZoom }) : FIT_PADDING
     },
-    [flow, rf, aroundCovers],
+    [flow, rf, mapBox],
+  )
+  /** On a phone with the panel closed, a whole structure goes below what is said over it (components/StructureHint.tsx) and
+   *  clear of the corner buttons. */
+  const belowHint = useCallback(
+    (frame: string) => {
+      if (!board || !isPhone()) return undefined
+      const { width, height, minZoom, maxZoom } = rf.getState()
+      const box = (ns: Node[]) => {
+        const b = flow.getNodesBounds(ns)
+        return { x: b.x, y: b.y, w: b.width, h: b.height }
+      }
+      const pane = wrapRef.current?.querySelector('.react-flow')?.getBoundingClientRect()
+      const corner = [...(wrapRef.current?.querySelectorAll('.react-flow__controls, .view-toggle, .link-back') ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width)
+      const [left, top] = [Math.min(...corner.map((r) => r.left)), Math.min(...corner.map((r) => r.top))]
+      const cover = pane && corner.length ? { x: left - pane.left, y: top - pane.top, w: pane.right - left, h: pane.bottom - top } : undefined
+      const inside = flow.getNodes().filter((n) => !n.hidden && !isContainer((n as ItemNode).data.item) && diagramOf(board, board.items[n.id])?.frame?.id === frame)
+      return aboveClear(box(flow.getNodes().filter((n) => n.id === frame)), inside.map((n) => box([n])), { w: width, h: height }, HINT_PADDING, cover, { min: minZoom, max: Math.min(maxZoom, 1.2) })
+    },
+    [board, flow, rf],
+  )
+  // once the panel is gone and the corner buttons have come down from above it, so the whole screen is there for it
+  useEffect(() => {
+    if (!showWhole) return
+    let gone = false
+    const corner = [...(wrapRef.current?.querySelectorAll('.react-flow__panel') ?? [])].flatMap((e) => e.getAnimations())
+    void Promise.allSettled(corner.map((a) => a.finished)).then(() => {
+      if (!gone && !openNow.current) void flow.fitView({ nodes: [{ id: showWhole.id }], padding: belowHint(showWhole.id), duration: glide(300), maxZoom: 1.2 })
+    })
+    return () => {
+      gone = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showWhole])
+  const fitAll = useCallback(
+    (duration?: number) => void flow.fitView({ padding: aroundCovers() ?? clearOfMap(), duration }),
+    [flow, aroundCovers, clearOfMap],
   )
   // a jump to something a hidden frame holds lands on that frame, collapsed, and says so (flow/hiddenFrames.ts)
   const throughHidden = useCallback(
@@ -642,6 +717,18 @@ function BoardInner({ id }: { id: string }) {
     },
     [board, store],
   )
+  /** the whole item is on screen, in the part of the board nothing lies over */
+  const inView = (iid: string) => {
+    const n = flow.getNodes().filter((x) => x.id === iid && !x.hidden)
+    if (!n.length) return false
+    const { width, height, transform } = rf.getState()
+    const [x, y, zoom] = transform
+    const b = flow.getNodesBounds(n)
+    const [left, top, right, bottom] = [b.x * zoom + x, b.y * zoom + y, (b.x + b.width) * zoom + x, (b.y + b.height) * zoom + y]
+    const map = mapBox()
+    if (map && left < map.x + map.w && right > map.x && top < map.y + map.h && bottom > map.y) return false
+    return left >= 0 && top >= 0 && right <= width && bottom <= height
+  }
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const flash = useCallback((ids: string[]) => {
     setFlashIds(ids)
@@ -671,17 +758,18 @@ function BoardInner({ id }: { id: string }) {
   )
   // Zoomed out on a phone a legend is too small to hit: a tap on it or just beside it opens the panel at the story's
   // highlights, all of them (docs/canvas.md "On a phone"). Read when tapped: the view has moved since it was drawn.
-  const [showHighlights, setShowHighlights] = useState<{ id: string; n: number }>()
+  const [showHighlights, setShowHighlights] = useState<{ id: string; n: number; checks?: boolean }>()
   const openHighlights = useCallback(
-    (frame: string) => {
+    (frame: string, checks?: boolean) => {
       ignoreSecondTap()
       select([frame])
       setPanelOpen(true)
       setShowSelected((n) => n + 1)
-      setShowHighlights((s) => ({ id: frame, n: (s?.n ?? 0) + 1 }))
+      setShowHighlights((s) => ({ id: frame, n: (s?.n ?? 0) + 1, checks }))
     },
     [select],
   )
+  const openChecks = useCallback((frame: string) => openHighlights(frame, true), [openHighlights])
   const legendTapped = (e: ReactMouseEvent): string | undefined => {
     const pane = wrapRef.current?.querySelector('.react-flow')?.getBoundingClientRect()
     const [x, y, zoom] = rf.getState().transform
@@ -709,11 +797,18 @@ function BoardInner({ id }: { id: string }) {
         setPanelOpen(true)
         setShowSelected((n) => n + 1)
       }
+      // a structure's cards are too small to read on a phone: a tap on one opens the panel on it. With the panel open the
+      // tap only changes what it shows.
+      if (isPhone() && !openNow.current && tool === 'select' && !play.get() && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && structureOf(it)?.part === 'node') {
+        ignoreSecondTap()
+        openPanel(true, node.id)
+        setShowSelected((n) => n + 1)
+      }
       if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || !board || play.get()) return
       const to = clickTargetOf(board, board.items[node.id])
       if (to) clickThrough(to)
     },
-    [board, clickThrough, openHighlights, tool],
+    [board, clickThrough, openHighlights, openPanel, tool],
   )
 
   // "Take me there": fit the view to these items and select them (the palette, ?frame= links, canvas_focus).
@@ -727,9 +822,11 @@ function BoardInner({ id }: { id: string }) {
         return
       }
       select(known)
-      flow.fitView({ nodes: known.map((i) => ({ id: i })), padding: aroundCovers(known, 1.2) ?? 0.2, duration: glide(350), maxZoom: 1.2 })
+      // a structure's legend is at the foot of its frame, where the minimap would lie over it
+      const structure = known.length === 1 && diagramOf(board!, board!.items[known[0]])?.kind === 'structure' && board!.items[known[0]].type === 'frame'
+      flow.fitView({ nodes: known.map((i) => ({ id: i })), padding: aroundCovers(known, 1.2) ?? (structure ? (belowHint(known[0]) ?? clearOfMap(known, 1.2)) : 0.2), duration: glide(350), maxZoom: 1.2 })
     },
-    [board, fitAll, flow, select, aroundCovers, views, throughHidden],
+    [board, fitAll, flow, select, aroundCovers, belowHint, clearOfMap, views, throughHidden],
   )
   // once the panel is open, so the story is shown above it
   useEffect(() => {
@@ -1088,7 +1185,16 @@ function BoardInner({ id }: { id: string }) {
     },
     [board, laid, flow, covered, select, flash, locate, goTo, revealCard, resolvedIds],
   )
-  const links = useLinkJumps({ board, selectedIds, select, show: showItem, flash, views, toast: store.toast })
+  // back on a phone with the panel closed: the structure whole and nothing selected, as closing the panel leaves it
+  const backTo = useCallback(
+    (ids: string[]) => {
+      const frame = isPhone() && !openNow.current ? structureSelected(ids) : undefined
+      select(frame ? [] : ids)
+      if (frame) setShowWhole((s) => ({ id: frame, n: (s?.n ?? 0) + 1 }))
+    },
+    [select, structureSelected],
+  )
+  const links = useLinkJumps({ board, selectedIds, select: backTo, show: showItem, flash, views, toast: store.toast })
   backShown.current = !!links.back
   const [markInput, setMarkInput] = useState<MarkInputState | null>(null)
   const closeMarkInput = useCallback(() => setMarkInput(null), [])
@@ -1283,21 +1389,13 @@ function BoardInner({ id }: { id: string }) {
       targets = targets.filter((t) => !drawn.handled.includes(t))
       const flowWires = targets.filter((t) => isFlowWire(board, board.items[t]))
       const proposed = flowWires.filter((t) => pendingOf(board.items[t])?.kind !== 'remove')
-      const ids = new Set<string>()
-      for (const sid of targets) {
-        if (flowWires.includes(sid)) continue
-        if (!board.items[sid]) continue
-        ids.add(sid)
-        // children and attached comments / arrows go with their container
-        for (const it of Object.values(board.items)) {
-          if ((it.parent === sid && it.type !== 'comment') || it.target === sid || it.from === sid || it.to === sid) ids.add(it.id)
-        }
-      }
+      const ids = deletedWith(board.items, targets.filter((t) => !flowWires.includes(t)))
       for (const it of Object.values(board.items)) if (it.type === 'comment' && ids.has(threadRoot(board, it.id)?.id ?? '')) ids.add(it.id)
       const ops: Op[] = [...ui.ops, ...drawn.ops, ...proposed.flatMap((t) => removeOps(board, board.items[t], now))]
       for (const i of ids) if (!ops.some((o) => o.kind === 'update' && o.id === i)) ops.push({ kind: 'remove', id: i })
       if (!ops.length) return
-      void commit(
+      const diagram = targets.map((t) => board.items[t]).find((it) => it?.type === 'frame' && it.role === 'diagram')
+      const sent = commit(
         ops,
         drawn.ops.length && ids.size === 0 && !proposed.length && !ui.ops.length
           ? `deleted ${drawn.ops.length} item${drawn.ops.length === 1 ? '' : 's'} the file still has (proposed removing ${drawn.ops.length === 1 ? 'it' : 'them'} from the file)`
@@ -1305,10 +1403,16 @@ function BoardInner({ id }: { id: string }) {
           ? `proposed removing ${ui.ops.length} element${ui.ops.length === 1 ? '' : 's'}`
           : proposed.length && ids.size === 0 ? `proposed removing ${proposed.length} wire${proposed.length === 1 ? '' : 's'}` : `deleted ${ids.size} item${ids.size === 1 ? '' : 's'}`,
       )
+      // a whole diagram gone at one press of the bin: said, with the way back, as Undo is lost when the page is reloaded
+      if (diagram)
+        void sent.then((change) => {
+          const name = diagram.text || 'diagram'
+          if (change) store.toast(`Deleted “${name}”`, 'user', { action: { label: 'Undo', name: `Undo: put “${name}” back`, run: () => store.undoChange(change.seq) } })
+        })
       // keep a wire (or UI element) whose removal was just proposed selected, so the panel shows the proposal
       select(ids.size === 0 ? [...ui.handled, ...drawn.handled, ...flowWires] : [])
     },
-    [board, commit, select],
+    [board, commit, select, store],
   )
   const deleteSelection = useCallback(() => {
     // a new comment not sent yet is on this page only: deleting it is its Discard
@@ -1689,6 +1793,14 @@ function BoardInner({ id }: { id: string }) {
       if (e.key === 'Escape') {
         setEditingId(null)
         setTool('select')
+        // From the side panel too, a structure comes back whole. React Flow hears Escape on the item the keyboard is on
+        // and selects it when it is not selected, so on a structure's item it never hears it.
+        if (!typing && !editingId) {
+          const on = target?.closest?.<HTMLElement>('.react-flow__node, .react-flow__edge')?.dataset.id
+          const onStructure = !!on && !!structureOf(board?.items[on])
+          if (onStructure) e.stopPropagation()
+          if (tool === 'select' && selectedIds.length && (onStructure || selectedIds.every((i) => structureOf(board?.items[i])))) select([])
+        }
         return
       }
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'k') {
@@ -1731,6 +1843,10 @@ function BoardInner({ id }: { id: string }) {
         else if (e.key === 'ArrowDown') nudge(0, step)
         return
       }
+      // Enter is for the item the keyboard is on: when another one is selected (a link selects the frame it opens), React
+      // Flow selects the focused one
+      const focused = target?.closest?.<HTMLElement>('.react-flow__node, .react-flow__edge')?.dataset.id
+      if (e.key === 'Enter' && focused && !selectedIds.includes(focused)) return
       if (e.key === 'Enter' && !mod && !e.repeat && !target?.closest?.('a.item-link, .link-back') && selectedIds.length === 1 && board?.items[selectedIds[0]]) {
         e.preventDefault()
         e.stopPropagation()
@@ -1774,7 +1890,7 @@ function BoardInner({ id }: { id: string }) {
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [editingId, deleteSelection, addItem, flow, fitAll, nudge, selectedIds, store, duplicate, menu, helpOpen, markInput, board, openMenu, startEdit, copyAsImage, cycleWires, traceView.mode, setTraceView, cycleNotes, cycleAnnotations, cycleTodos, views, links, locate])
+  }, [editingId, deleteSelection, addItem, flow, fitAll, nudge, selectedIds, store, duplicate, menu, helpOpen, markInput, board, openMenu, startEdit, copyAsImage, cycleWires, traceView.mode, setTraceView, cycleNotes, cycleAnnotations, cycleTodos, views, links, locate, select, tool])
 
   // React Flow hands these to every node and wire (and writes the tracked ones into its store, waking every
   // subscriber), so a new function on each render re-rendered the whole board: the same functions are given every
@@ -1825,7 +1941,6 @@ function BoardInner({ id }: { id: string }) {
   )
 
   // on a phone, the one open thread that is selected has its actions in the board's corner (flow/ThreadBar.tsx)
-  const phone = usePhone()
   // what a folded comment's touch area and the reply box are measured by (styles.css .comment-badge::before, .reply-box)
   useEffect(() => {
     if (!phone) return
@@ -1910,7 +2025,7 @@ function BoardInner({ id }: { id: string }) {
 
   return (
     <div className={`app ${panelOpen ? 'panel-open' : ''}`} style={{ '--panel-w': `${panelWidth}px` } as CSSProperties}>
-      <Header store={store} title={board.title} kind={KIND_NAMES[board.kind] ?? board.kind} panelOpen={panelOpen} setPanelOpen={openPanel} onHandoff={handoff} handed={handed} onGoTo={() => setGotoOpen(true)} highlights={stories.filter((s) => s.highlights)} onHighlights={openHighlights} />
+      <Header store={store} title={board.title} kind={KIND_NAMES[board.kind] ?? board.kind} panelOpen={panelOpen} setPanelOpen={openPanel} onHandoff={handoff} handed={handed} onGoTo={() => setGotoOpen(true)} highlights={stories.filter((s) => s.highlights)} onHighlights={(id) => openHighlights(id)} />
       <Rail
         color={color}
         setColor={setColor}
@@ -1964,6 +2079,13 @@ function BoardInner({ id }: { id: string }) {
             onEdgeDoubleClick={handlers.onEdgeDoubleClick}
             onSelectionChange={onSelectionChange}
             onNodeClick={onNodeClick}
+            onMove={(e, v) => {
+              // a tap comes as a move of nothing
+              if (e && viewMoved(movedFrom.current, v)) movedOn.current = structureSelected(selectedIds)
+            }}
+            onMoveStart={(_, v) => {
+              movedFrom.current = v
+            }}
             onNodeMouseEnter={handlers.onNodeMouseEnter}
             onNodeMouseLeave={handlers.onNodeMouseLeave}
             onEdgeClick={handlers.onEdgeClick}
@@ -2025,8 +2147,10 @@ function BoardInner({ id }: { id: string }) {
         </WireBadgeContext.Provider>
         </BoardLinkContext.Provider>
         </EditContext.Provider>
+        <MeasureAgain />
         <LinkBack jumps={links} />
         {phone && !panelOpen && !replayView && !playState && !barThread ? <StoryCorner stories={stories} /> : null}
+        {phone && !panelOpen && tool === 'select' && !replayView && !playState && !barThread && !store.focusRequest ? <StructureHint board={board} below={LINK_ZOOM} onChecks={openChecks} /> : null}
         {Object.keys(board.items).length === 0 && !newComments.size && <EmptyBoardHint />}
         <RunOverlay board={board} />
         <FocusBanner
@@ -2118,6 +2242,8 @@ function BoardInner({ id }: { id: string }) {
                 const it = laid?.items[sid] ?? board.items[sid]
                 // a wire has no place of its own on the board: show its two ends
                 if (it?.type === 'arrow') locate([it.from, it.to].filter((x): x is string => !!x))
+                // a structure is read as a whole: with the other card already in view, only what is selected changes
+                else if (it && !isPhone() && structureOf(it) && inView(it.id)) return
                 else if (it) {
                   views.mark()
                   const zoom = Math.max(flow.getZoom(), 0.8)

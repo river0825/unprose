@@ -1,0 +1,4 @@
+/* above the board, out of the way of the corner buttons; a finger goes through all but the button */
+.structure-hint { position: absolute; top: 12px; left: 8px; right: 8px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.structure-hint-tap { padding: 8px 14px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 15px; }
+.structure-hint-checks { pointer-events: auto; min-height: 44px; padding: 0 14px; border: 1px solid var(--rule-2); border-left: 4px solid var(--c-yellow); border-radius: var(--radius); background: var(--paper); color: var(--ink); box-shadow: var(--shadow-lift); font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }

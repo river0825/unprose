@@ -433,7 +433,7 @@ Agent 永遠不算像素。它給的是結構：
 Template 負責時間軸從左到右、橘色事件在主軸、藍色 command 在上、紫色 policy 在下、紅色 hotspot 斜貼在旁邊。
 Item id 由 `<scope>.<role>.<slug>-<hash>` 決定——**同樣的內容再 render 一次得到同樣的 id**，所以 agent 重畫是 `update` 而不是複製一份。這和 reducer 的 `commandId` 是同一個想法：id 從內容推導，replay 才穩定。
 
-七種 kind：`event-storming`（big-picture / process / software 三個 level）、`user-story-map`、`user-journey`（情緒曲線）、`wireframe`（12 欄格線）、`workflow`（吃 `awd graph --json` 的輸出，含 Agents frame）、`kanban`（§3.6）、`freeform`。
+各種 kind：`event-storming`（big-picture / process / software 三個 level）、`user-story-map`、`user-journey`（情緒曲線）、`wireframe`（12 欄格線）、`workflow`（吃 `awd graph --json` 的輸出，含 Agents frame）、`kanban`（§3.6）、`structure`（docs/diagrams.md §6d；線的走法在畫的時候才算）、`freeform`。
 
 `workflow` 這個 kind 是兩個產品的接縫：`awd graph --json` 的 `{nodes, edges}` 直接變成一張板子。以後改 yaml → 重畫；在板子上留言 → agent 改 yaml。
 

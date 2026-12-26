@@ -9,6 +9,7 @@ import { PanelLink } from '../inspector/panelNav'
 import { KIND_WORDS, linkKind, lineLabel, linksOf, type LinkRow } from '../inspector/links'
 import { REL_NAMES, relOf } from '../diagrams/traces'
 import { diagramOf } from '../diagrams/frame'
+import { structureOf } from '../../../src/structureWires'
 
 const nameOf = (it: Item | undefined) => {
   const t = it?.text && shownText(it.text).split('\n')[0].trim()
@@ -76,7 +77,8 @@ export function Links({ board, item, onSelect, wiring }: { board: Board; item: I
     )
   }
   const links = linksOf(board, item)
-  const inDiagram = wiring ? links.inDiagram.filter((r) => r.kind !== 'wire') : links.inDiagram
+  // a structure card's own lines are listed above, by direction (StructurePanel.tsx)
+  const inDiagram = links.inDiagram.filter((r) => !(wiring && r.kind === 'wire') && structureOf(r.line)?.part !== 'link')
   if (!wiring && !inDiagram.length && !links.across.length && !links.drawn.length) return null
   const group = (title: string, rows: LinkRow[], head?: ReactNode, note?: ReactNode) =>
     head || rows.length ? (

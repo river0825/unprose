@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unprose：和 AI agent 在同一張 board 上討論設計</title>
-<meta name="description" content="Unprose 是開源的共享 board，讓你和 AI coding agent（Claude Code、Codex 或任何 MCP agent）一起討論設計：EventStorming、domain story、story map、kanban、UI mock 和 agent workflow，都從 repo 裡的設計檔畫出來。">
+<meta name="description" content="Unprose 是開源的共享 board，讓你和 AI coding agent（Claude Code、Codex 或任何 MCP agent）一起討論設計：EventStorming、domain story、結構圖、story map、kanban、UI mock 和 agent workflow，都從 repo 裡的設計檔畫出來。">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f0f1f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161b" media="(prefers-color-scheme: dark)">
@@ -46,7 +46,7 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="wrap">
       <h1 id="hero-title">和你的 AI agent 在同一張 board 上討論設計。</h1>
-      <p class="lede">Unprose 是你和 coding agent 一起用的 board。Agent 依照 repo 裡的設計檔，畫出 <strong>EventStorming、domain story、story map、kanban、UI mock 和 agent workflow</strong>。你指著一個方塊發問，它在對話串裡回答；要等你同意，才會修改檔案。</p>
+      <p class="lede">Unprose 是你和 coding agent 一起用的 board。Agent 依照 repo 裡的設計檔，畫出 <strong>EventStorming、domain story、結構圖、story map、kanban、UI mock 和 agent workflow</strong>。你指著一個方塊發問，它在對話串裡回答；要等你同意，才會修改檔案。</p>
       <p class="works-with">給用 Claude Code、Codex 或任何 MCP agent 寫軟體的人。開源（Apache-2.0），在你自己的電腦上執行。</p>
       <div class="cta">
         <a class="btn btn-primary" href="#start">開始使用</a>
@@ -137,6 +137,14 @@
         </article>
         <article class="diagram">
           <div class="diagram-text">
+            <h3><span class="swatch" style="--c: var(--c-blue)" aria-hidden="true"></span>結構圖（Structure）</h3>
+            <p>有誰、有什麼參與，各自負責什麼，彼此傳什麼。卡片的位置和線的走法由 canvas 決定。卡片可以打開另一張圖。</p>
+            <p class="file">design/&lt;name&gt;.structure.yaml</p>
+          </div>
+          <a class="frame" href="../assets/structure.webp"><img src="../assets/structure.webp" width="1600" height="1241" loading="lazy" alt="一間圖書館的結構圖：Librarian 向 Shelf assistant 要採購清單，收回建議書目；Back office 群組裡有 Reminder job 和 Loan register；Book supplier 和 Reading room 在群組外；下方圖例說明卡片和線的種類。"></a>
+        </article>
+        <article class="diagram">
+          <div class="diagram-text">
             <h3><span class="swatch" style="--c: var(--c-orange)" aria-hidden="true"></span>EventStorming</h3>
             <p>依照《Introducing EventStorming》的畫法，討論系統隨時間怎麼運作：event、command、policy、read model 和 hotspot 由左到右排列，並有文法檢查。</p>
             <p class="file">design/&lt;name&gt;.es.yaml</p>
@@ -176,7 +184,7 @@
           <a class="frame" href="../assets/workflow.webp"><img src="../assets/workflow.webp" width="1800" height="755" loading="lazy" alt="Issue triage 的 workflow board：trigger、fetch、由 @triager 執行的 AI step triage、route gate、ask-reporter、confirm 和 park。右側 Inspector 顯示 triage step 的 agent、model、prompt、input、output 和限制。"></a>
         </article>
       </div>
-      <p class="note">裝了 Claude Code plugin 後，輸入 <code>/unprose:</code> 就能開始：<code>/unprose:eventstorm</code>、<code>/unprose:domain-story</code>、<code>/unprose:storymap</code>、<code>/unprose:kanban</code>、<code>/unprose:mockup</code>、<code>/unprose:wireframe</code>，或用 <code>/unprose:help</code> 找出適合的那一個。Codex 和其他 MCP agent 會以 MCP prompts 取得同樣的功能。User journey 也是支援的圖之一。</p>
+      <p class="note">裝了 Claude Code plugin 後，輸入 <code>/unprose:</code> 就能開始：<code>/unprose:eventstorm</code>、<code>/unprose:domain-story</code>、<code>/unprose:structure</code>、<code>/unprose:storymap</code>、<code>/unprose:kanban</code>、<code>/unprose:mockup</code>、<code>/unprose:wireframe</code>，或用 <code>/unprose:help</code> 找出適合的那一個。Codex 和其他 MCP agent 會以 MCP prompts 取得同樣的功能。User journey 也是支援的圖之一。</p>
     </div>
   </section>
 

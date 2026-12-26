@@ -1,0 +1,343 @@
+/* A structure diagram (docs/diagrams.md "structure"): StructureNode.tsx, and its lines in ItemEdge.tsx.
+   Sizes and places come from src/structureCard.ts, which the snapshot uses too: change them there. */
+
+/* a kind's colours, [icon tile, card, outline], in the theme shown */
+.st-colors {
+  --st-tile: var(--st-l0);
+  --st-fill: var(--st-l1);
+  --st-edge: var(--st-l2);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .st-colors {
+    --st-tile: var(--st-d0);
+    --st-fill: var(--st-d1);
+    --st-edge: var(--st-d2);
+  }
+}
+:root[data-theme='dark'] .st-colors {
+  --st-tile: var(--st-d0);
+  --st-fill: var(--st-d1);
+  --st-edge: var(--st-d2);
+}
+
+.item.st-card {
+  border-radius: 4px;
+  background: var(--st-fill);
+  /* drawn inside the box, so what is in it starts at the box's own corner, as in the snapshot */
+  box-shadow: inset 0 0 0 1px var(--st-edge);
+}
+.react-flow__node.dragging .item.st-card {
+  box-shadow: inset 0 0 0 1px var(--st-edge), var(--shadow-lift);
+}
+.react-flow__node.selected .item.st-card,
+.react-flow__node:focus-visible .item.st-card {
+  outline-offset: 4px;
+}
+.capturing .react-flow__node.selected .item.st-card {
+  box-shadow: inset 0 0 0 1px var(--st-edge) !important;
+}
+/* an element the agent proposed is dashed: this card's outline is a shadow, so it gets a border for that */
+.react-flow__node.node-pending > .item.st-card {
+  box-shadow: none;
+  outline: 1px dashed var(--st-edge);
+  outline-offset: -1px;
+}
+.st-body {
+  position: absolute;
+  inset: 0;
+  transition: opacity 140ms ease-out;
+}
+.st-card.st-faint {
+  opacity: 0.4;
+}
+.capturing .st-card.st-faint {
+  opacity: 1;
+}
+.st-art {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.st-tile {
+  fill: var(--st-tile);
+}
+.st-icon {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st-icon.on-tile {
+  stroke: var(--sticky-ink);
+}
+.st-icon.ink {
+  stroke: var(--ink);
+}
+.st-icon.ink2 {
+  stroke: var(--ink-2);
+}
+.st-icon.marker {
+  stroke: var(--marker);
+}
+.st-rule {
+  fill: none;
+  stroke: var(--st-edge);
+  stroke-width: 1;
+}
+.st-rule.soft {
+  stroke-opacity: 0.45;
+}
+.st-text {
+  fill: var(--ink);
+  font-family: var(--font-ui);
+}
+.st-text.ink2 {
+  fill: var(--ink-2);
+}
+.st-text.marker {
+  fill: var(--marker);
+}
+.st-text[text-anchor='end'] {
+  font-variant-numeric: tabular-nums;
+}
+.st-name-edit {
+  position: absolute;
+  top: 7px;
+  left: 48px;
+  right: 8px;
+  padding: 2px;
+  background: var(--paper);
+  outline: 1px solid var(--st-edge);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+/* what a card opens: the whole bottom row is the link, its words are in the drawing under it */
+.item-link.st-opens {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 0 0 4px 4px;
+  background: none;
+  cursor: pointer;
+}
+.item-link.st-opens.on-board:hover {
+  background: color-mix(in srgb, var(--marker) 14%, transparent);
+}
+.item-link.st-opens.missing {
+  cursor: help;
+}
+.item-link.st-opens:focus-visible {
+  outline: 2px solid var(--marker);
+  outline-offset: -2px;
+}
+
+.item.st-group {
+  border: 1px solid var(--rule-2);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--chrome-2) 60%, transparent);
+}
+.item.st-group.inner {
+  background: var(--paper);
+}
+.st-group-title {
+  position: absolute;
+  top: 6px;
+  line-height: 18px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.st-group-title textarea.edit {
+  width: 240px;
+  height: 20px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* the lines: all in ink, told apart by dashes, weight and head */
+.react-flow__edge-path.st-line,
+.st-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: var(--st-width);
+}
+.st-head {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 140ms ease-out;
+}
+.st-head.st-control {
+  fill: var(--ink);
+  stroke: none;
+}
+.st-ring {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  transition: opacity 140ms ease-out;
+}
+.react-flow__edge.st-wire .st-line.wire-focus-on {
+  stroke: var(--marker);
+  stroke-width: max(2.25, var(--st-width));
+}
+.react-flow__edge.st-wire .st-head.wire-focus-on,
+.react-flow__edge.st-wire .st-ring.wire-focus-on {
+  stroke: var(--marker);
+}
+.react-flow__edge.st-wire .st-head.st-control.wire-focus-on {
+  fill: var(--marker);
+  stroke: none;
+}
+.st-head.wire-focus-off,
+.st-ring.wire-focus-off {
+  opacity: 0.1;
+}
+.react-flow__edge:focus-visible .st-line {
+  stroke: var(--marker);
+}
+.capturing .react-flow__edge.st-wire .st-line,
+.capturing .react-flow__edge.st-wire .st-ring,
+.capturing .react-flow__edge.st-wire .st-head:not(.st-control) {
+  stroke: var(--ink) !important;
+  opacity: 1 !important;
+}
+.capturing .react-flow__edge.st-wire .st-line {
+  stroke-width: var(--st-width) !important;
+}
+.capturing .react-flow__edge.st-wire .st-head.st-control {
+  fill: var(--ink) !important;
+  opacity: 1 !important;
+}
+.edge-label.st-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+}
+.edge-label.st-label.on {
+  font-weight: 700;
+}
+.edge-label.st-label.selected {
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-body,
+  .st-head,
+  .st-ring {
+    transition: none;
+  }
+}
+
+/* ── the side panel (components/StructurePanel.tsx) ── */
+.panel .st-kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.panel .st-does {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.panel .st-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--marker);
+  color: var(--marker-ink, #fff);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.panel .st-open:focus-visible,
+.panel .st-row:focus-visible {
+  outline: 2px solid var(--marker);
+  outline-offset: 2px;
+}
+.panel .st-open-missing {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.panel .st-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.panel .st-facts dt {
+  color: var(--ink-2);
+}
+.panel .st-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.panel .st-facts dd .muted {
+  font-weight: 400;
+}
+.panel .st-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.panel .st-rows li + li {
+  border-top: 1px solid var(--rule);
+}
+.panel .st-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.panel .st-row:hover {
+  background: var(--chrome-2, var(--rule));
+}
+.panel .st-row svg {
+  flex: none;
+}
+.panel .st-row-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.panel .st-row-note {
+  margin-left: auto;
+  max-width: 55%;
+  color: var(--ink-2);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* a structure's list of cards comes before the frame's own details */
+.dg-panel > .insp-sec + .kv {
+  margin-top: 16px;
+}

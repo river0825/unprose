@@ -18,7 +18,10 @@ import { threadRoot } from './routing.js'
 import { dsGlyphMarkup, parseDsIcon } from './diagrams/dsIcons.js'
 import { fitText, measure, wrap } from './textMetrics.js'
 import { EDGE_LABEL } from './edgeLabel.js'
-import { planWires, type WirePlan } from './wireGeometry.js'
+import type { Pt } from './edgeLabel.js'
+import { foldedPath, planWires, type WirePlan } from './wireGeometry.js'
+import { structureOf } from './structureWires.js'
+import { GROUP_TITLE, cardOf, opensFrame, STRUCTURE_COLORS, STRUCTURE_HEADS, STRUCTURE_ICONS, STRUCTURE_LINES, titleOf, trimmed, type StructureData } from './structureCard.js'
 
 export interface SnapshotOptions {
   /** A diagram key (`studio-es`), a frame id (`diagram.studio-es`) or any container item id. */
@@ -101,7 +104,7 @@ type UiPal = typeof UI_LIGHT
 
 const KIND_NAMES: Record<string, string> = {
   'event-storming': 'EventStorming', 'user-story-map': 'Story map', kanban: 'Kanban', wireframe: 'Wireframe', workflow: 'Workflow',
-  'domain-story': 'Domain story', 'user-journey': 'User journey', 'ui-mock': 'UI mock',
+  'domain-story': 'Domain story', 'user-journey': 'User journey', 'ui-mock': 'UI mock', structure: 'Structure',
 }
 
 /** Domain Storytelling glyphs (web/src/flow/nodes/DsIconNode.tsx), 24×24 line drawings. */
@@ -830,6 +833,8 @@ function drawArrow(c: Ctx, it: Item): string {
       parts.push(hlTab(c, t, at.x + o.x, at.y + o.y, HL_SEQ_TAB))
     })
   }
+  const link = structureOf(it)
+  if (link?.part === 'link') parts.splice(0, parts.length, structureLine(p, link.kind, shape.routed ? shape.d : foldedPath(trimmed(shape.points, link.kind)), shape.p1, shape.p2, shape.points[shape.points.length - 2]))
   // the label: smaller than card text, on a light backing, never on a card (edgeLabel.ts); a dot when it fits nowhere
   const label = c.text ? planned.label : undefined
   if (label?.mode === 'dot') {
@@ -838,16 +843,67 @@ function drawArrow(c: Ctx, it: Item): string {
     const lh = (label.h - 2 * EDGE_LABEL.padY) / Math.max(1, label.lines.length)
     const top = label.y - label.h / 2
     parts.push(
-      rect({ x: label.x - label.w / 2, y: top, w: label.w, h: label.h }, `fill="${p.paper}" fill-opacity="0.78"`, 3),
-      textBlock(label.lines, { x: label.x, y: top + EDGE_LABEL.padY, font: label.font, lh, fill: ds ? p.ink : p.ink2, anchor: 'middle' }),
+      rect({ x: label.x - label.w / 2, y: top, w: label.w, h: label.h }, `fill="${p.paper}" fill-opacity="${link ? 0.9 : 0.78}"`, 3),
+      textBlock(label.lines, { x: label.x, y: top + EDGE_LABEL.padY, font: label.font, lh, fill: ds || link ? p.ink : p.ink2, anchor: 'middle', ...(link ? { weight: 500 } : {}) }),
     )
   }
   return parts.join('')
 }
 
+/** A structure diagram's cards, groups and legend (docs/diagrams.md "structure"). */
+function drawStructure(c: Ctx, it: Item, s: StructureData): string {
+  const { p } = c
+  const bx = boxOf(it)
+  const dark = p === DARK
+  const tone = { ink: p.ink, ink2: p.ink2, marker: p.marker }
+  const icon = (name: keyof typeof STRUCTURE_ICONS, x: number, y: number, size: number, stroke: string) => `<path d="${STRUCTURE_ICONS[name]}" transform="translate(${n(x)} ${n(y)}) scale(${n(size / 24)})" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+  if (s.part === 'group') {
+    const title = c.text && it.text ? `<text x="${n(bx.x + GROUP_TITLE.x)}" y="${n(bx.y + GROUP_TITLE.baseline)}" font-size="${GROUP_TITLE.font}" font-weight="600" fill="${p.ink2}">${esc(it.text)}</text>` : ''
+    return rect(bx, `${s.depth ? `fill="${p.paper}"` : `fill="${p.chrome2}" fill-opacity="0.6"`} stroke="${p.rule2}"`, 4) + title
+  }
+  if (s.part === 'legend') {
+    if (!c.text) return ''
+    return s.entries
+      .map((e) => {
+        const [x, y] = [bx.x + e.x, bx.y + e.y]
+        const text = (dx: number) => `<text x="${n(x + dx)}" y="${n(y + 14.5)}" font-size="12.5" fill="${p.ink2}">${esc(e.text)}</text>`
+        if (e.what === 'node') {
+          const k = e.kind as keyof typeof STRUCTURE_COLORS
+          return rect({ x, y, w: 20, h: 20 }, `fill="${STRUCTURE_COLORS[k][dark ? 'dark' : 'light'][0]}"`, 2) + icon(k, x + 3, y + 3, 14, p.stickyInk) + text(28)
+        }
+        const k = e.kind as keyof typeof STRUCTURE_LINES
+        return structureLine(p, k, `M${n(x)} ${n(y + 10)}H${n(x + (k === 'control' ? 40 : 47))}`, { x, y: y + 10 }, { x: x + 48, y: y + 10 }, { x, y: y + 10 }) + text(56)
+      })
+      .join('')
+  }
+  if (s.part !== 'node') return ''
+  const [tile, fill, edge] = STRUCTURE_COLORS[s.node.kind][dark ? 'dark' : 'light']
+  // what `opens` names, by its title when it is on the board
+  const card = cardOf(it, s, titleOf(opensFrame(c.b, s.node), s.node.opens ?? ''))
+  const parts = [rect(bx, `fill="${fill}" stroke="${edge}"`, 4), rect({ x: bx.x + 12, y: bx.y + 12, w: 28, h: 28 }, `fill="${tile}"`, 2), icon(s.node.kind, bx.x + 16, bx.y + 16, 20, p.stickyInk)]
+  const across = (y: number, x0: number, o: number) => `<path d="M${n(bx.x + x0)} ${n(bx.y + y)}H${n(bx.x + bx.w - x0)}" stroke="${edge}" stroke-opacity="${o}"/>`
+  if (card.rule !== undefined) parts.push(across(card.rule, 12, 0.45))
+  if (card.limitIcon) parts.push(icon('limit', bx.x + card.limitIcon.x, bx.y + card.limitIcon.y, 15, p.ink))
+  if (card.opens) parts.push(across(card.opens.y, 0, 1), icon('opens', bx.x + card.opens.icon.x, bx.y + card.opens.icon.y, 16, card.opens.missing ? p.ink2 : p.marker))
+  if (c.text) for (const t of card.texts) parts.push(`<text x="${n(bx.x + t.x)}" y="${n(bx.y + t.y)}" font-size="${t.font}"${t.weight > 400 ? ` font-weight="${t.weight}"` : ''}${t.end ? ' text-anchor="end"' : ''} fill="${tone[t.tone]}">${esc(t.text)}</text>`)
+  return parts.join('')
+}
+
+/** A structure line: its course, its head at `tip` (coming from `before`), and for an event an open ring where it starts. */
+function structureLine(p: Palette, kind: keyof typeof STRUCTURE_LINES, d: string, start: Pt, tip: Pt, before: Pt): string {
+  const l = STRUCTURE_LINES[kind]
+  const turn = (Math.atan2(tip.y - before.y, tip.x - before.x) * 180) / Math.PI
+  const at = `transform="translate(${n(tip.x)} ${n(tip.y)}) rotate(${n(turn)})"`
+  const head = kind === 'control' ? `<path d="${STRUCTURE_HEADS.control}" ${at} fill="${p.ink}"/>` : `<path d="${STRUCTURE_HEADS.open}" ${at} fill="none" stroke="${p.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+  const ring = kind === 'event' ? `<circle cx="${n(start.x)}" cy="${n(start.y)}" r="3.5" fill="${p.paper}" stroke="${p.ink}" stroke-width="1.75"/>` : ''
+  return `<path d="${d}" fill="none" stroke="${p.ink}" stroke-width="${l.width}"${l.dash ? ` stroke-dasharray="${l.dash}"` : ''}${l.round ? ' stroke-linecap="round"' : ''} stroke-linejoin="round"/>${head}${ring}`
+}
+
 function drawItem(c: Ctx, it: Item): string {
   let s: string
-  if (typeof it.data?.ds === 'string' && DS_ICONS.has(it.data.ds)) s = drawDsIcon(c, it)
+  const st = structureOf(it)
+  if (st && st.part !== 'link') s = drawStructure(c, it, st)
+  else if (typeof it.data?.ds === 'string' && DS_ICONS.has(it.data.ds)) s = drawDsIcon(c, it)
   else if (it.type === 'frame') s = drawFrame(c, it)
   else if (it.type === 'lane') s = drawLane(c, it)
   else if (it.type === 'sticky') s = drawSticky(c, it)

@@ -233,4 +233,27 @@ export const demoBoards: Array<{ title: string; kind: DiagramKind; content: unkn
       groups: [{ text: 'Booking', members: ['seating plan', 'ticket'] }],
     },
   },
+  {
+    title: 'Town library — structure',
+    kind: 'structure',
+    content: {
+      nodes: [
+        { id: 'librarian', name: 'Librarian', kind: 'person', does: 'Buys books and decides who may borrow' },
+        { id: 'assistant', name: 'Shelf assistant', kind: 'agent', does: 'Answers readers and proposes what to buy' },
+        { id: 'reminders', name: 'Reminder job', kind: 'program', does: 'Every night, finds the loans that are due' },
+        { id: 'register', name: 'Loan register', kind: 'store', does: 'One line per loan: who, what, until when' },
+        { id: 'room', name: 'Reading room', kind: 'resource', does: 'Quiet seats for readers', limit: '12 seats, 3 hours each' },
+        { id: 'supplier', name: 'Book supplier', kind: 'outside', does: 'Sells and delivers books' },
+      ],
+      groups: [{ id: 'office', name: 'Back office', members: ['reminders', 'register'] }],
+      links: [
+        { from: 'librarian', to: 'assistant', kind: 'control', label: 'asks for a buying list', back: { kind: 'data', label: 'proposed titles' } },
+        { from: 'librarian', to: 'supplier', kind: 'control', label: 'orders books' },
+        { from: 'assistant', to: 'register', kind: 'data', label: 'new loans' },
+        { from: 'register', to: 'reminders', kind: 'data', label: 'loans due tomorrow' },
+        { from: 'reminders', to: 'librarian', kind: 'event', label: 'loan is overdue' },
+        { from: 'assistant', to: 'room', kind: 'control', label: 'books a seat' },
+      ],
+    },
+  },
 ]

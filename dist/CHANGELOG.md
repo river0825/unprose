@@ -6,6 +6,23 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.40.0] — 2026-12-26
+
+### Added
+- **Structure, a new kind of diagram** (`design/<name>.structure.yaml`): who and what is involved, what each one is
+  responsible for, and what they send each other. The canvas places the cards and runs the lines, clear of the cards and of
+  each other. A card can open another diagram on the board, and ⌥ ← comes back. `/unprose:structure <topic>` starts one
+  (docs/diagrams.md §6d).
+- **The layout check names two lines of a structure that lie on each other** (`wire-overlap`), which can happen after cards are
+  moved close together.
+- **On a phone, a structure says how to read it**: *Tap a card to read it*, while the cards are too small to read. A button says
+  when its file has problems, or was never checked, and opens the panel there. Closing the panel puts the view back.
+- **Deleting a whole diagram says so, with *Undo* in the message.** The bin on a phone used to remove it without a word.
+
+### Fixed
+- **All wires of a board could be missing after it loaded**, now and then on a phone, until the next reload.
+- **Deleting a diagram takes the cards in its groups with it.** They used to stay on the board, outside any frame.
+
 ## [0.39.0] — 2026-12-24
 
 ### Added
@@ -1465,7 +1482,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/river0825/unprose/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/river0825/unprose/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/river0825/unprose/compare/v0.37.2...v0.38.0
 [0.37.2]: https://github.com/river0825/unprose/compare/v0.37.1...v0.37.2

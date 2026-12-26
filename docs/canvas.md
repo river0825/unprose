@@ -7,7 +7,7 @@ packages/canvas/
   src/model.ts            the contract: Board · Item · Op · Change (shared with the web UI)
   src/ports/boardRepository.ts   the port; src/adapters/boards/{file,memory}.ts implement it
                           (file = boards/<id>.json snapshot + boards/<id>.changes.ndjson log); src/store.ts is a shim
-  src/templates/          pure render(kind, content) → Item[]   (the agent never computes pixels) — seven kinds
+  src/templates/          pure render(kind, content) → Item[]   (the agent never computes pixels) — one per diagram kind
   src/diff.ts             summarize(changes) → lines the agent reads · filterChanges / diffSummary / pageLines · cardMoves(board, changes)
   src/outline.ts · read.ts   the outline (diagram frame → lane / column → items) · readBoard: filters, formats, pages, size cap
   src/snapshot.ts · raster.ts   server-side SVG of a frame / items / the board; PNG with resvg (npm package, else a pinned download)
@@ -33,7 +33,7 @@ packages/canvas/
 npm install
 npm run build -w @awd/canvas          # → packages/canvas/dist
 node packages/canvas/dist/cli.js serve --port 4400   # http://localhost:4400 · boards in ~/.awd/boards
-node packages/canvas/dist/cli.js demo  # seven sample boards (one per kind) drawn from the card-pipeline example
+node packages/canvas/dist/cli.js demo  # sample boards (one per kind) drawn from the card-pipeline example
 ```
 
 **Boards live in the project they belong to** (see [Projects](#projects)): a board made from a session or a design file of a project is stored in `<project>/.unprose/boards/`. Boards of no project — the **personal** space — are stored in `--dir`, else `$AWD_BOARDS_DIR` (the older `AWD_CANVAS_DIR` also works), else `$XDG_DATA_HOME/awd/boards`, else `~/.awd/boards` — never inside a checkout or plugin install by default, because a plugin reinstall replaces its directory (the server warns if `--dir` points into a `plugins/cache` folder, and a board whose save fails shows "Changes are not being saved" in the page). `AWD_CANVAS_URL` tells the MCP server / CLI where the server is (default `http://localhost:4400`). If `packages/canvas/web/dist` exists it is served at `/` and `/b/:id`; otherwise a plain page lists the boards.
@@ -86,7 +86,7 @@ canvas tools alone). Its instructions open with what Unprose is for, so an agent
 | `unprose_feedback` | `text, kind? = bug\|idea, title?, board?, about?` | tell the owner what was hard or missing in Unprose itself; kept on the canvas machine. The answer has a prefilled GitHub issue link to pass on — the person files it if they want it tracked ([Feedback](#feedback-about-unprose)) |
 | `unprose_feedback_list` | `limit?` | read that feedback — a local agent only |
 | `canvas_open` | `id` | print the URL (and `open` it on macOS) |
-| `design_lint` | `file` | `awd design lint`: schema, unknown fields, the EventStorming / Domain Storytelling grammar (with book pages) |
+| `design_lint` | `file` | `awd design lint`: schema, unknown fields, the EventStorming / Domain Storytelling grammar (with book pages), the rules of a structure |
 | `design_draw` | `file, board, at?, applied?` | `awd design draw`: draw or refresh the file's frame, keeping the person's layout; refuses a file with lint errors, and a diagram whose files another agent holds (before drawing anything — [the guard](#handing-over-the-files)); returns the `?frame=` link; records you as the holder of a diagram nobody holds yet; `applied` = the proposal thread this redraw applies ([Applying](#applying---applied-and-committing)) |
 | `design_propose_stories` | `from, into, board` | `awd design propose-stories`: story candidates from EventStorming / a domain story as dashed proposals; the story-map file is not written |
 | `design_egon` | `action: import\|export, file, out` | `awd design import-egon` / `export-egon` (Egon.io) |
@@ -266,7 +266,7 @@ text likely cut off (the same text metrics), items outside their parent or off t
 their siblings or far larger than the template sticky (160×110), wire labels that do not fit beside their wire (cut
 with …, or only a dot — [Wires → Wire labels](#wires)), labels and domain-story number circles that sit on each
 other or on a pictogram, a line that runs through a pictogram or card (kind `wire-through`: a domain-story line no
-detour clears, or any line folded through one by hand), domain-story group outlines that intersect (kind `group`), links in a text to a
+detour clears, or any line folded through one by hand), a structure's lines that lie on each other (kind `wire-overlap`), domain-story group outlines that intersect (kind `group`), links in a text to a
 place this board does not have (kind `dead-link`, one finding per item, naming each — [Links in text](#links-in-text)), items drawn elsewhere than
 stored (a kanban card's x / y are not where it shows — its stored y only orders the column), and comments: one whose box covers an item
 (kind `comment-covers` — a frame or lane is the paper a comment sits on, a UI-mock screen is the product; the fix names the screen's
@@ -284,8 +284,8 @@ Layout: 5 finding(s) — 5 clipped (198 items and 64 wires checked; positions as
 
 ### Start prompts and slash commands
 
-Eight ways to start a conversation, written once in `packages/cli/src/prompts.ts`: `help`, `eventstorm <topic>`,
-`storymap`, `kanban`, `wireframe <page>`, `mockup <screen>`, `domain-story <topic>`, `review`. MCP clients (Codex and others) get
+Ways to start a conversation, written once in `packages/canvas/src/prompts.ts`: `help`, `eventstorm <topic>`,
+`storymap`, `kanban`, `wireframe <page>`, `mockup <screen>`, `domain-story <topic>`, `structure <topic>`, `critique [story]`, `review`. MCP clients (Codex and others) get
 them as MCP prompts. The Claude Code plugin gets them as slash commands `/unprose:<name>` (`commands/*.md`,
 written by `npm run gen:commands`; a test fails when they drift) and turns the MCP prompts off
 (`UNPROSE_MCP_PROMPTS=0`) so the menu does not list them twice.
@@ -618,7 +618,7 @@ A later option, not built: proposals as a git branch / pull request.
 An annotation says **what an item is for** — not a question, not a conversation. It lives in the design file (files
 are the truth): a top-level list in every kind, `annotations: [{ id?, on, text }]` (docs/diagrams.md "Annotations"),
 plus `note:` on a wireframe or UI mock element. The drawing shows each as a **numbered card** beside the drawing — a
-band below an EventStorming, story map, journey, kanban or workflow; a gutter right of a wireframe or UI mock screen —
+band below an EventStorming, story map, journey, kanban, workflow or structure; a gutter right of a wireframe or UI mock screen —
 and a pin with the same number on the item. A card is a comment with role `note`, `data.callout` (its number, 1…n per
 frame in the reading order of what the cards are about; a UI mock per screen) and `data.annotation = { on, file }`;
 it has no reply box and is not a thread. A domain story keeps Egon.io's notes (text and a dashed line).
@@ -1197,6 +1197,20 @@ work-object card (`role: work-object`, or `activity-node` when it has none) on t
 (`role: annotation`), group outlines (`role: group`), a legend and the scope complete it. Cards carry
 `data.element`; a sentence's card also `data.sentence` (read out) and `data.traces`.
 
+### `structure` (docs/diagrams.md §6d — who is involved and what they send each other)
+
+```json
+{ "nodes": [{ "id": "librarian", "name": "Librarian", "kind": "person", "does": "Buys books and decides who may borrow" },
+            { "id": "register", "name": "Loan register", "kind": "store", "does": "One line per loan" }],
+  "groups": [{ "id": "office", "name": "Back office", "members": ["register"] }],
+  "links": [{ "from": "librarian", "to": "register", "kind": "data", "label": "new loans" }] }
+```
+
+A card per node (`role: node`), a frame per group (`role: structure-group`), an arrow per link and one more for its `back`
+(`role: link`), and a legend of the kinds in use (`role: legend`, locked). Each carries `data.structure`; nodes and groups
+also `data.element`. Arrows store no course: it is worked out from where the cards are, for the page, the snapshot and
+the layout check alike.
+
 ### `freeform`
 
 `{ items: [{ type?, text?, x?, y?, w?, h?, color?, role?, parent?, from?, to?, target?, id? }] }` — missing geometry is filled on a grid. This is also how the agent replies to a comment: `{ items: [{ type: 'comment', text: '…', target: '<item id>' }] }`.
@@ -1536,6 +1550,11 @@ What shrinks with the board has a second way that does not. **Play story**, in t
 domain story; with several it asks which. Zoomed out, a tap on a story's highlight legend, or just beside it, lists all its
 highlights in the panel, as does **⋯** → *Highlights*. Opening the panel while a story plays pauses it: the bar keeps the
 sentence, back, next, play and stop, and the sentence is shown between the bar and the panel. Buttons are at least 44 px.
+
+A structure's cards are read in the panel: a tap on one opens it, and the board says so while the cards are too small to
+read. Closing the panel deselects the card and puts the view back, unless you moved it yourself; after a jump to another
+structure it shows that one whole. With the panel closed a swipe never moves a card. When the check of its file
+found something, or there is no file to check, a button over the board says so and opens the panel there.
 
 ### A phone on its side, a tablet
 

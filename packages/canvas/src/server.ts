@@ -13,6 +13,7 @@ import { pickBoardByTitle } from './boardLookup.js'
 import type { Handoff, UpdateService } from './updater.js'
 import { redactPaths } from './updatePolicy.js'
 import { agentSeenOps, cardMoves, summarize } from './diff.js'
+import { diagramTitles } from './structureCard.js'
 import { contentSchemas, diagramKinds, render, cardHeight, columnsOf, bottomOf, cardId as kanbanCardId, CARD_W, CARD_SIZES, frameOrigin, placeInFrame, resolveTraces, type FrameRequest } from './templates/index.js'
 import { DIAGRAM_KEY } from './diagrams/ids.js'
 import { findDocsDir, renderDoc, renderIndex, resolveDocAsset } from './docs.js'
@@ -1301,7 +1302,7 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
         const parsed = contentSchemas[kind].safeParse(content)
         if (!parsed.success) throw new HttpError(400, `invalid content: ${parsed.error.message}`)
         const now = new Date().toISOString()
-        const rendered = render(kind, parsed.data, request ? { at: frameOrigin(board.items, request), scope: request.key, now, ...(request.source ? { source: request.source } : {}) } : { at: body.at, scope: body.scope, now })
+        const rendered = render(kind, parsed.data, request ? { at: frameOrigin(board.items, request), scope: request.key, now, titles: diagramTitles(board), ...(request.source ? { source: request.source } : {}) } : { at: body.at, scope: body.scope, now, titles: diagramTitles(board) })
         const drawn = request ? placeInFrame(board.items, request, rendered, now).items : rendered
         // traces whose target is not on the board are reported, not silently dropped (river0825/unprose#6)
         const traces = resolveTraces(drawn, board.items, now)

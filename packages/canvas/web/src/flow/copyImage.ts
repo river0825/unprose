@@ -60,22 +60,34 @@ function pinEdgeStyles(viewport: HTMLElement, req: CaptureRequest): () => void {
       svg.style.height = `${Math.ceil(req.bounds.y + req.bounds.height + 100)}px`
       undo.push(() => ((svg.style.width = width), (svg.style.height = height)))
     }
-    for (const path of g.querySelectorAll<SVGPathElement>('path.react-flow__edge-path')) {
-      const cs = getComputedStyle(path)
-      const before = { stroke: path.getAttribute('stroke'), width: path.getAttribute('stroke-width'), dash: path.getAttribute('stroke-dasharray'), fill: path.getAttribute('fill') }
-      path.setAttribute('stroke', cs.stroke)
-      path.setAttribute('stroke-width', cs.strokeWidth)
-      if (cs.strokeDasharray && cs.strokeDasharray !== 'none') path.setAttribute('stroke-dasharray', cs.strokeDasharray)
-      path.setAttribute('fill', 'none')
-      undo.push(() => {
-        for (const [attr, v] of [['stroke', before.stroke], ['stroke-width', before.width], ['stroke-dasharray', before.dash], ['fill', before.fill]] as const) {
-          if (v === null) path.removeAttribute(attr)
-          else path.setAttribute(attr, v)
-        }
-      })
-    }
+    // a structure line's head and ring keep their fill; a wire has none
+    for (const path of g.querySelectorAll<SVGElement>('path.react-flow__edge-path, .st-head, .st-ring')) undo.push(pinPaint(path, path.matches('.st-head, .st-ring')))
+  }
+  // a structure's cards and legend are drawings too: their icons, rules, line samples and words
+  for (const node of viewport.querySelectorAll<HTMLElement>('.react-flow__node')) {
+    if (!req.nodes.has(node.dataset.id ?? '')) continue
+    for (const el of node.querySelectorAll<SVGElement>('.st-tile, .st-icon, .st-rule, .st-line, .st-head, .st-ring, .st-text')) undo.push(pinPaint(el, true))
   }
   return () => undo.reverse().forEach((f) => f())
+}
+
+/** Write what CSS paints a shape with onto its attributes; the returned function puts them back. */
+function pinPaint(el: SVGElement, filled: boolean): () => void {
+  const cs = getComputedStyle(el)
+  const paint: Record<string, string> = { stroke: cs.stroke, 'stroke-width': cs.strokeWidth, fill: filled ? cs.fill : 'none' }
+  if (cs.strokeDasharray && cs.strokeDasharray !== 'none') paint['stroke-dasharray'] = cs.strokeDasharray
+  if (cs.strokeLinecap === 'round') paint['stroke-linecap'] = 'round'
+  if (cs.strokeLinejoin === 'round') paint['stroke-linejoin'] = 'round'
+  if (cs.strokeOpacity !== '1') paint['stroke-opacity'] = cs.strokeOpacity
+  if (el instanceof SVGTextElement) paint['font-family'] = cs.fontFamily
+  const before = Object.keys(paint).map((k) => [k, el.getAttribute(k)] as const)
+  for (const [k, v] of Object.entries(paint)) el.setAttribute(k, v)
+  return () => {
+    for (const [k, v] of before) {
+      if (v === null) el.removeAttribute(k)
+      else el.setAttribute(k, v)
+    }
+  }
 }
 
 function keep(node: Node, req: CaptureRequest): boolean {

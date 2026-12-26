@@ -7,7 +7,7 @@ import { esFindings, type Finding } from './es'
 import { uiFindings } from './uiFindings'
 
 /** Kinds whose frames show findings: the badge on the frame, the list in its panel. */
-export const FINDING_KINDS = new Set(['event-storming', 'domain-story', 'ui-mock'])
+export const FINDING_KINDS = new Set(['event-storming', 'domain-story', 'ui-mock', 'structure'])
 
 const cache = new Map<string, Finding[]>()
 const cacheKey = (board: Board, frameId: string) => `${board.id}:${frameId}:${board.seq}`

@@ -77,6 +77,7 @@ Agent 會在你的 repo 寫出 `design/signup.es.yaml`，並畫到 board 上。
 | `/unprose:wireframe <頁面>` | 畫一個頁面的 wireframe |
 | `/unprose:mockup <畫面>` | 把一個畫面做成接近實際樣子的 UI，可以點著走 |
 | `/unprose:domain-story <主題>` | 把一個流程講成 domain story |
+| `/unprose:structure <主題>` | 有誰參與、各自負責什麼、彼此傳什麼 |
 | `/unprose:critique` | 請 Domain Storytelling 審查者讀一則 domain story，只給建議、不改檔案 |
 | `/unprose:review` | agent 回覆 board 上所有未回覆的留言 |
 
@@ -109,6 +110,7 @@ Event、command、system、policy 依時間由左到右排列。
 | EventStorming | 一步步討論系統怎麼運作 | `design/<name>.es.yaml` | <img src="docs/images/thumb-es.png" width="260" alt="EventStorming"> |
 | Story map | 決定先做什麼（release 切線） | `design/<name>.story-map.yaml` | <img src="docs/images/thumb-story-map.png" width="150" alt="Story map"> |
 | Domain Storytelling | 用圖示句子講一個具體情境，可以一句一句重播（可與 [Egon.io](https://egon.io) 匯入／匯出） | `design/<name>.domain-story.yaml` | <img src="docs/images/thumb-domain-story.png" width="260" alt="Domain Storytelling"> |
+| 結構圖（Structure） | 看有誰、有什麼參與，各自負責什麼，彼此傳什麼；卡片可以打開另一張圖 | `design/<name>.structure.yaml` | <img src="docs/images/thumb-structure.png" width="260" alt="結構圖"> |
 | Kanban | 追蹤工作進度 | `design/<name>.kanban.yaml` | <img src="docs/images/thumb-kanban.png" width="260" alt="Kanban"> |
 | Wireframe | 畫出畫面草稿 | `design/<name>.wireframe.yaml` | <img src="docs/images/thumb-wireframe.png" width="260" alt="Wireframe"> |
 | UI mock | 呈現畫面實際會長什麼樣子：真的元件和文案、指定裝置尺寸、淺色或深色 | `design/<name>.ui.yaml` | <img src="site/assets/uimock.webp" width="260" alt="UI mock"> |
@@ -167,7 +169,7 @@ Board 上還有：
 
 ## 目前狀態
 
-仍在早期，變動很快。目前可用：EventStorming、story map、domain story、kanban、wireframe、UI mock、
+仍在早期，變動很快。目前可用：EventStorming、story map、domain story、結構圖、kanban、wireframe、UI mock、
 user journey 和 workflow 都以檔案保存；可以針對項目、選取範圍、某幾行或整張 board 聊天；提案；註記與 TODO；
 已讀狀態；Studio。
 遠端與雲端 agent 經核准（配對碼或 token）即可連線；多個 agent 可以共用一張 board，並把檔案交接給另一個 agent。

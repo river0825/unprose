@@ -57,7 +57,7 @@ test('it lists the canvas tools, the design tools and unprose_help', async () =>
 
 test('unprose_help explains the diagrams, the tools and how to start', async () => {
   const t = textOf(await call('unprose_help'))
-  for (const s of ['EventStorming', 'Story map', 'Domain Storytelling', 'design_draw', 'canvas_wait', '/unprose:eventstorm', srv.url]) assert.ok(t.includes(s), s)
+  for (const s of ['EventStorming', 'Story map', 'Domain Storytelling', 'Structure', 'design_draw', 'canvas_wait', '/unprose:eventstorm', srv.url]) assert.ok(t.includes(s), s)
   assert.match(t, /MCP prompts on this server: help, eventstorm/)
 })
 

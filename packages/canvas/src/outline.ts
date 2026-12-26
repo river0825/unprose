@@ -9,6 +9,7 @@ import { hiddenFramesLine, hiddenTotal, isHiddenFrame, itemCount, type HiddenVie
 import { diagramSpecOf, type Board, type Item } from './model.js'
 import { displayName, framelessLines, holdersOf, isSettledThread, proposalHolderOf, settingsLines, threadOf } from './routing.js'
 import { resolvedLine, resolvedMark, resolvedText } from './resolved.js'
+import { structureOf } from './structureWires.js'
 import { aboutText, isTodo, todoLines } from './todos.js'
 
 export const short = (s: string | undefined, n = 60) => {
@@ -26,6 +27,7 @@ export const KIND_LABEL: Record<string, string> = {
   kanban: 'kanban',
   'domain-story': 'domain story',
   'ui-mock': 'UI mock',
+  structure: 'structure',
 }
 
 /** Holds other items: frames, lanes (incl. kanban columns, story-map releases), wireframe screens, UI mock containers. */
@@ -324,6 +326,14 @@ export function outline(board: Board, opts: OutlineOptions = {}): string {
       if (typeof i.data?.size === 'string') f.push(`size ${i.data.size}`)
       if (typeof i.data?.assignee === 'string') f.push(`@${i.data.assignee}`)
     }
+    const st = structureOf(i)
+    if (st?.part === 'node') {
+      const n = st.node as { kind?: unknown; does?: unknown; limit?: unknown; opens?: unknown } | undefined
+      if (typeof n?.kind === 'string') f.push(n.kind)
+      if (typeof n?.does === 'string') f.push(short(n.does, 100))
+      if (typeof n?.limit === 'string') f.push(`limit ${short(n.limit, 40)}`)
+      if (typeof n?.opens === 'string') f.push(`opens ${n.opens}`)
+    }
     if (i.updatedBy === 'user') f.push('edited by user')
     const n = threadsOn.get(i.id)?.length
     if (n && only) f.push(`${n} thread${n === 1 ? '' : 's'}`)
@@ -331,7 +341,7 @@ export function outline(board: Board, opts: OutlineOptions = {}): string {
   }
   const line = (i: Item, indent: string) => {
     printed.add(i.id)
-    if (i.role === 'pivotal') return // a bare marker line; the event carries the flag
+    if (i.role === 'pivotal' || structureOf(i)?.part === 'legend') return // a bare marker line (the event carries the flag); a legend
     // a later drawing of an actor: its first drawing's line names it (unless that one is left out)
     if (i.data?.ds === 'actor' && i.data.occurrence && !threadsOn.get(i.id)?.length) {
       const first = firstDrawing.get(actorKey(i))
@@ -393,7 +403,7 @@ export function outline(board: Board, opts: OutlineOptions = {}): string {
       const bits = [`key ${spec.key}`, spec.source, spec.level, hiddenTag(c) ?? `${n} items`, holder ? `files held by ${displayName(holder.holder.agent)}` : ''].filter(Boolean)
       out.push(`${indent}## ${KIND_LABEL[spec.kind] ?? spec.kind} "${short(c.text, 60)}" — ${bits.join(' · ')}  #${c.id}`)
     } else {
-      const role = c.type === 'ui' ? String((c.data?.ui as { type?: string } | undefined)?.type ?? 'ui') : (c.role ?? c.type)
+      const role = c.type === 'ui' ? String((c.data?.ui as { type?: string } | undefined)?.type ?? 'ui') : c.role === 'structure-group' ? 'group' : (c.role ?? c.type)
       const f = c.type === 'lane' && c.role === 'column' ? [`${(tree.children.get(c.id) ?? []).filter((k) => k.type === 'card').length} cards${typeof c.data?.wip === 'number' ? `, WIP ${c.data.wip}` : ''}`] : []
       if (c.data?.ds === 'group' && Array.isArray(c.data?.members)) f.push(`members: ${(c.data.members as unknown[]).join(', ')}`)
       const pend = pendingTag(c)

@@ -39,6 +39,24 @@ export {
   type DsFinding,
   type DsRule,
 } from './domainStory.js'
+export {
+  structureSchema,
+  normalizeStructure,
+  checkStructure,
+  STRUCTURE_KINDS,
+  STRUCTURE_LINK_KINDS,
+  STRUCTURE_LABELS,
+  type StructureContent,
+  type StructureModel,
+  type StructureNode,
+  type StructureGroup,
+  type StructureLink,
+  type StructureFact,
+  type StructureKind,
+  type StructureLinkKind,
+  type StructureFinding,
+  type StructureRule,
+} from './structure.js'
 export { DS_HIGHLIGHT_COLORS, highlightLetter, highlightsOf, type DsHighlightColor, type DsHighlightMark } from './dsHighlights.js'
 export {
   uiMockSchema,

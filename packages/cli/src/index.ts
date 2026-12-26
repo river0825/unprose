@@ -27,7 +27,7 @@ const HELP = `awd — small event-driven agent workflows
               --applied: you applied that proposal (after the person agreed): answers "Applied to <file>" in its thread;
               UNPROSE_APPLY_COMMIT=1 also commits the file (message links the thread), UNPROSE_APPLY_PUSH=1 pushes
               draws (or refreshes) one diagram frame from its file; the board keeps your layout (docs/diagrams.md)
-  awd design  lint <file>                # schema + the EventStorming / Domain Storytelling grammar
+  awd design  lint <file>                # schema + the EventStorming / Domain Storytelling / structure rules
   awd design  propose-stories <es | domain-story file> --into <story-map file> --board <…>   # story candidates as pending cards
   awd design  import-egon <story.egn | .egn.svg> --out design/<name>.domain-story.yaml   # from Egon.io
   awd design  export-egon <domain-story file> --out <story.egn>                         # to Egon.io

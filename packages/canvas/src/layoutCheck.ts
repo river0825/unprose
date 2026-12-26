@@ -5,6 +5,8 @@
 // with a card, domain-story lines (and lines folded by hand) that run through a pictogram or a card, domain-story group outlines that intersect, comments that cover an item or lie outside the diagram
 // frame their target is in. What a hidden frame holds is not drawn, so not checked. Each finding says what to do in
 // plain words. Shared by the server (`GET /api/boards/:id/layout`, MCP `canvas_check_layout`) and the web's frame panel.
+import { layoutCard, nodeOf } from './structureCard.js'
+import { structureOf } from './structureWires.js'
 import { deadLinks, shownText } from './boardLink.js'
 import { isAnnotationDraft } from './annotations.js'
 import { hiddenOf, isHiddenFrame } from './hidden.js'
@@ -15,12 +17,13 @@ import { threadRoot } from './routing.js'
 import { fitText, measure } from './textMetrics.js'
 import { EDGE_LABEL, labelControl, labelHits, labelLines, labelSize } from './edgeLabel.js'
 import { DS_SEQ, foldsOf, labelObstacles, planWires, runsThrough, seqBox, wireText } from './wireGeometry.js'
+import { plainWireRuns } from './plainWires.js'
 import { isUiScreen, uiGutterOf } from './diagrams/uiMock.js'
 /** The template sticky (templates/util.ts STICKY_W × STICKY_H) — not imported: util.ts pulls node:crypto, and the web bundles this file. */
 const STICKY_W = 160
 const STICKY_H = 110
 
-export type LayoutKind = 'overlap' | 'clipped' | 'group' | 'label' | 'wire-through' | 'outside-parent' | 'off-lane' | 'oversized' | 'moved-by-layout' | 'comment-covers' | 'comment-outside' | 'dead-link'
+export type LayoutKind = 'overlap' | 'clipped' | 'group' | 'label' | 'wire-through' | 'wire-overlap' | 'outside-parent' | 'off-lane' | 'oversized' | 'moved-by-layout' | 'comment-covers' | 'comment-outside' | 'dead-link'
 
 export interface LayoutFinding {
   /** the item the finding is about */
@@ -59,7 +62,7 @@ export class LayoutError extends Error {
   }
 }
 
-const KINDS: LayoutKind[] = ['clipped', 'overlap', 'group', 'label', 'wire-through', 'off-lane', 'outside-parent', 'oversized', 'moved-by-layout', 'comment-covers', 'comment-outside', 'dead-link']
+const KINDS: LayoutKind[] = ['clipped', 'overlap', 'group', 'label', 'wire-through', 'wire-overlap', 'off-lane', 'outside-parent', 'oversized', 'moved-by-layout', 'comment-covers', 'comment-outside', 'dead-link']
 
 /** Overlaps smaller than this (in both directions) are hairline touches, not overlaps. */
 const OVERLAP_TOL = 6
@@ -83,6 +86,20 @@ const GROUP_TITLE = 26
 const MARK_TOL = 2
 /** Roles whose size follows their content by design (a backbone activity spans its steps). */
 const SPANNING_ROLES = new Set(['activity', 'phase', 'legend-title', 'scope', 'release-cut', 'title', 'heading', 'annotation'])
+
+/** Two lines closer than this look like one… */
+const SAME_LINE = 4
+/** …and it matters from this length on. */
+const SHARED_RUN = 12
+type Run = readonly [{ x: number; y: number }, { x: number; y: number }]
+/** How far two runs lie on each other (0: they cross, are apart, or one slants). */
+function sharedRun([a, b]: Run, [c, d]: Run): number {
+  for (const [along, off] of [['x', 'y'], ['y', 'x']] as const) {
+    if (Math.abs(a[off] - b[off]) > 0.5 || Math.abs(c[off] - d[off]) > 0.5 || Math.abs(a[off] - c[off]) >= SAME_LINE) continue
+    return Math.max(0, Math.min(Math.max(a[along], b[along]), Math.max(c[along], d[along])) - Math.max(Math.min(a[along], b[along]), Math.min(c[along], d[along])))
+  }
+  return 0
+}
 
 const isContainer = (it: Item) =>
   it.type === 'frame' || it.type === 'lane' || (it.type === 'wireframe' && it.role === 'screen') || (it.type === 'ui' && Boolean((it.data?.ui as { container?: boolean } | undefined)?.container))
@@ -176,6 +193,13 @@ export function checkLayout(stored: Board, opts: { frame?: string; limit?: numbe
       continue
     }
     if (it.type !== 'sticky' && it.type !== 'card' && it.type !== 'text' && !(it.type === 'wireframe' && it.role !== 'screen' && it.role !== 'image' && it.role !== 'nav')) continue
+    const part = structureOf(it)
+    if (part) {
+      // sized to its text by the template; a longer name given on the board may not fit
+      const need = part.part === 'node' ? layoutCard({ ...nodeOf(it, part), opens: undefined }, it.w, part.words).h + (part.node.opens ? 32 : 0) : 0
+      if (need > it.h + 1) add(it, { kind: 'clipped', message: `"${nameOf(it)}" needs ${need - Math.round(it.h)} px more height for its text`, suggestion: 'shorten the name, or change it in the file and redraw: the card is then sized to it' })
+      continue
+    }
     if (typeof it.data?.ds === 'string' && it.data.ds !== 'annotation') continue // pictograms draw their label under the icon
     // a kanban card keeps a row for labels / assignee / size under its title
     const meta = it.role === 'card' && (Array.isArray(it.data?.labels) && (it.data.labels as unknown[]).length || it.data?.size || it.data?.assignee) ? 26 : 0
@@ -279,6 +303,7 @@ export function checkLayout(stored: Board, opts: { frame?: string; limit?: numbe
   // the page and the snapshot place them alike) ----
   const obstacles = labelObstacles(shown)
   const plan = planWires(shown)
+  const plainRuns = plainWireRuns(shown)
   type Mark = { wire: Item; what: string; box: { x: number; y: number; w: number; h: number }; circle: boolean }
   const marks: Mark[] = []
   let wires = 0
@@ -301,10 +326,12 @@ export function checkLayout(stored: Board, opts: { frame?: string; limit?: numbe
       }
     }
     // a line through a pictogram or a card: a domain-story line no detour could take round it (its route is the page's
-    // exactly), or a line the person folded through one (the page draws a folded line as planned too)
+    // exactly), a line the person folded through one (the page draws a folded line as planned too), or a plain arrow, on
+    // the runs the page draws (plainWires.ts); a trace is a faint link across diagrams, not a line to keep clear
     const folds = foldsOf(w.data)
-    if (planned && (planned.shape.ds || folds.length)) {
-      const through = runsThrough(planned.shape.points, obstacles, w.from, w.to)
+    const drawn = planned && (planned.shape.ds || planned.shape.routed || folds.length) ? planned.shape.points : w.role === 'trace' ? undefined : plainRuns.get(w.id)
+    if (planned && drawn) {
+      const through = runsThrough(drawn, obstacles, w.from, w.to)
       if (through.length) {
         const names = through.slice(0, 3).map((o) => nameOf(shown.items[o.id])).join(', ')
         const at = (o: { x: number; y: number; w: number; h: number }) => `(${r(o.x + o.w + 40)}, ${r(o.y - 40)})`
@@ -344,6 +371,26 @@ export function checkLayout(stored: Board, opts: { frame?: string; limit?: numbe
       others: [a.id, z.id],
     })
   }
+  // two lines of a structure on top of each other: one of them cannot be followed. A fresh drawing has none; cards the
+  // person moved close together, or a line folded onto another, can.
+  const lines = Object.values(shown.items).flatMap((w) => {
+    const pts = w.type === 'arrow' && w.from && w.to && inScope.has(w.from) && inScope.has(w.to) && structureOf(w)?.part === 'link' ? plan.get(w.id)?.shape.points : undefined
+    return pts ? [{ w, runs: pts.slice(1).map((q, i) => [pts[i], q] as const) }] : []
+  })
+  for (let i = 0; i < lines.length; i++)
+    for (let j = i + 1; j < lines.length; j++) {
+      const [l1, l2] = [lines[i], lines[j]]
+      const long = Math.max(0, ...l1.runs.flatMap((s) => l2.runs.map((t) => sharedRun(s, t))))
+      if (long < SHARED_RUN) continue
+      const name = (w: Item) => `${nameOf(shown.items[w.from!])} → ${nameOf(shown.items[w.to!])}`
+      const folded = [l1.w, l2.w].find((w) => foldsOf(w.data).length)
+      add(l2.w, {
+        kind: 'wire-overlap',
+        message: `the wire ${name(l2.w)} lies on the wire ${name(l1.w)} for ${r(long)} px`,
+        suggestion: folded ? `straighten ${name(folded)} (clear its data.bend) or fold it elsewhere` : `move ${nameOf(shown.items[l2.w.to!])} further from the cards round it, so there is room for both`,
+        others: [l1.w.id],
+      })
+    }
   // labels and number circles on each other (a wire's own label and circle included)
   for (let i = 0; i < marks.length; i++)
     for (let j = i + 1; j < marks.length; j++) {
