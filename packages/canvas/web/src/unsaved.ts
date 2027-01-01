@@ -1,4 +1,4 @@
-// The page shows the person's own edit before the canvas has it (Q1113, docs/evidence/Q1093/design.md §2).
+// The page shows the person's own edit before the canvas has it.
 // - The canvas could not be reached: the edit stays on the page, marked, in an outbox that is sent in order once the page
 //   is back online (kept for this browser tab, like drafts.ts).
 // - The canvas refused it: the edit is taken off the page again, so nobody thinks it is saved.

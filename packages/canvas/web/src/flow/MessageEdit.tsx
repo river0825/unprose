@@ -7,9 +7,9 @@ import { useEdit } from './EditContext'
 import { replyKey } from './replyKeys'
 
 /**
- * A message of a thread, edited in place (Q1093, docs/evidence/Q1093/design.md §1 F). Said to the agent, so only Save
+ * A message of a thread, edited in place. Said to the agent, so only Save
  * (Enter, on touch a new line; ⌘/Ctrl+Enter) saves; leaving keeps the change, as the item's edit draft (drafts.ts), and
- * Cancel drops it. Offline nothing is saved and the change stays in the field, with why under it (Q1113).
+ * Cancel drops it. Offline nothing is saved and the change stays in the field, with why under it.
  */
 export function MessageEdit({ item }: { item: Item }) {
   const edit = useEdit()

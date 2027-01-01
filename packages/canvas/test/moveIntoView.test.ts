@@ -1,4 +1,4 @@
-// A new comment's card that opens off the screen brings the board along, and only then (web/src/flow/moveIntoView.ts, Q1093).
+// A new comment's card that opens off the screen brings the board along, and only then (web/src/flow/moveIntoView.ts).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { moveIntoView } from '../web/src/flow/moveIntoView.js'

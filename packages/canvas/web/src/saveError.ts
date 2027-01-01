@@ -1,4 +1,4 @@
-// Why something the person did did not reach the canvas, in words they can act on (Q1113). Pure.
+// Why something the person did did not reach the canvas, in words they can act on. Pure.
 
 /** `offline`: the request never got an answer; `readOnly`: the canvas refused it for this person; else its message. */
 export type Why = 'offline' | 'readOnly' | { message: string }

@@ -51586,7 +51586,7 @@ function issueUrl(input2) {
 }
 
 // packages/canvas/dist/version.js
-var VERSION = "0.40.0";
+var VERSION = "0.41.0";
 function userAgent(component) {
   return `unprose/${VERSION} (${component.replace(/[^\w .:/-]+/g, " ").trim() || "client"})`;
 }
@@ -52920,7 +52920,7 @@ ${some ? `<fieldset class="list" id="projects" hidden>${legend2("Projects", o.pr
   const body = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect ${esc2(o.client)} \u2014 Unprose</title><style>${STYLE}</style>
 <main><h1>${esc2(o.client)} wants to connect</h1>
 ${o.local ? (
-    // opened on the canvas itself: which canvas is no news, and a small phone needs the room for Allow (Q1079)
+    // opened on the canvas itself: which canvas is no news, and a small phone needs the room for Allow
     `<p>It asks to <strong>${asks}</strong>${o.redirectHost ? `, then returns to <code>${esc2(o.redirectHost)}</code>` : ""}.</p>`
   ) : `<p>to the Unprose canvas at <code>${esc2(o.canvas)}</code>${o.redirectHost ? `, and will return to <code>${esc2(o.redirectHost)}</code>` : ""}. It asks to <strong>${asks}</strong>.</p>`}
 ${o.local ? localForm : remote}
@@ -65652,7 +65652,7 @@ function idleLine(id2, seq, skipped = "") {
   return `nothing new on ${id2} (seq ${seq}${skipped ? `; ${skipped}` : ""}) \u2014 wait again with since: ${seq}`;
 }
 function createMcpServer(client = new CanvasClient(), opts = {}) {
-  const server = new McpServer({ name: "unprose", version: "0.40.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
+  const server = new McpServer({ name: "unprose", version: "0.41.0" }, { instructions: `${ABOUT} When the person asks what Unprose can do, or how to start, call unprose_help. ${LOOP_HELP} The person's draft annotation (a comment with data.annotation.draft) is a proposal to the agent holding the files: judge it in its thread and apply it when it is sound \u2014 they wrote it, so that counts as consent. A TODO (data.todo) is a note to confirm something with someone else, not a question to you; its answer comes back as a reply.` });
   let extra = {};
   const seenContext = /* @__PURE__ */ new Map();
   const contextLines = (id2, c) => {
@@ -68751,7 +68751,8 @@ function startServer(opts = {}) {
         const cf = changeFilterOf(url2);
         const read = (from) => agentScale(() => cf ? filterChanges(store.get(id2), store.changes(id2, { since: from, ...f }), cf) : store.changes(id2, { since: from, ...f }));
         const last = numParam(url2, "last");
-        const changes = last === void 0 ? read(since) : lastChanges(store.get(id2).seq, Number.isFinite(since) ? since : 0, last, read);
+        const only = numParam(url2, "seq");
+        const changes = only !== void 0 ? read(only - 1).filter((c) => c.seq === only) : last === void 0 ? read(since) : lastChanges(store.get(id2).seq, Number.isFinite(since) ? since : 0, last, read);
         return json4(res, 200, { changes: boolParam(url2, "brief") ? changes.map(briefChange) : changes, seq: store.get(id2).seq });
       }
       if (sub === "redraw-inputs" && method === "GET")

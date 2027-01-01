@@ -55,6 +55,11 @@ export const api = {
     fetch(`/api/boards/${encodeURIComponent(id)}/changes?last=${last}&brief=1`)
       .then((r) => json<{ changes: BriefChange[] }>(r))
       .then((r) => r.changes),
+  /** One change, whole, as the log has it; undefined when it is not there (any more). */
+  change: (id: string, seq: number) =>
+    fetch(`/api/boards/${encodeURIComponent(id)}/changes?seq=${seq}`)
+      .then((r) => json<{ changes: Change[] }>(r))
+      .then((r) => r.changes.find((c) => c.seq === seq)),
   /** The board's meta without its items (the files snapshot is set after a redraw's ops: inspector/useFreshMeta.ts). */
   boardMeta: (id: string) =>
     fetch(`/api/boards/${encodeURIComponent(id)}/meta`).then((r) => json<{ id: string; seq: number; meta: Board['meta'] | null }>(r)),

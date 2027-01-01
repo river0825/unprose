@@ -31,7 +31,7 @@ export interface EditApi {
   setCommentOpen: (id: string, open: boolean) => void
   /** add a reply to a comment thread; empty text is ignored. Not ok: it did not go through, and why (saveError.ts) */
   reply: (rootId: string, text: string) => Promise<Sent> | void
-  /** a new comment's Comment button: send its card's text (Q1093) */
+  /** a new comment's Comment button: send its card's text */
   sendComment?: (draftId: string, text: string) => Promise<Sent>
   /** a new comment's Discard: drop its card and text, with Undo */
   discardComment?: (draftId: string) => void

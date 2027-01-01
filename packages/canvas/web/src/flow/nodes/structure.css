@@ -319,8 +319,11 @@
   text-align: left;
   cursor: pointer;
 }
-.panel .st-row:hover {
-  background: var(--chrome-2, var(--rule));
+/* not after a tap: the next card's row in that place looked picked */
+@media (hover: hover) {
+  .panel .st-row:hover {
+    background: var(--chrome-2, var(--rule));
+  }
 }
 .panel .st-row svg {
   flex: none;

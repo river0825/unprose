@@ -30,6 +30,14 @@ export function linesOf(board: Pick<Board, 'items'>, item: Item): { to: LineRow[
   return out
 }
 
+/** A card and the cards it is directly connected to, each once: what a phone shows above the panel. */
+export function withNeighbours(board: Pick<Board, 'items'>, id: string): string[] {
+  const it = board.items[id]
+  if (!it) return []
+  const { to, from } = linesOf(board, it)
+  return [...new Set([id, ...[...to, ...from].map((r) => r.other.id)])]
+}
+
 /** The cards of a structure diagram, as drawn: top to bottom, left to right. */
 export function cardsOf(board: Pick<Board, 'items'>, key: string): Item[] {
   return Object.values(board.items)

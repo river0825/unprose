@@ -6,6 +6,23 @@ behaviour). Each released version is tagged `vX.Y.Z` on GitHub, with these notes
 
 ## [Unreleased]
 
+## [0.41.0] — 2027-01-01
+
+### Changed
+- **Undo and redo survive a reload**, on every board, for as long as the browser tab is open. A link to something you have just
+  deleted says so, with *Undo* in the message.
+- **On a phone, the panel has a close button**, at the right of its tabs.
+- **On a phone, a structure's card is shown with the cards it is connected to**, above the panel. The same goes for a card
+  opened from a line in the panel. *Lines*, *Fit view* and zoom are hidden while the panel is open, so they cover nothing.
+
+### Fixed
+- **Opening a link to a diagram on a phone no longer selects the whole diagram**, where one press of the bin deleted it. The
+  panel is still about that diagram.
+- **On an iPhone, the first scroll of the panel works after a card is opened from a line in it.** It used to stop after a
+  few pixels.
+- **Closing a phone's panel puts a structure's view back after a tap on the empty board too.**
+- **On a phone, *Lines* no longer looks switched off.**
+
 ## [0.40.0] — 2026-12-26
 
 ### Added
@@ -1482,7 +1499,8 @@ First public version.
 - A plugin for Claude Code (skill + MCP server) and setup for Codex and other MCP clients (`AGENTS.md`,
   `docs/agents-setup.md`). Apache-2.0.
 
-[Unreleased]: https://github.com/river0825/unprose/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/river0825/unprose/compare/v0.41.0...HEAD
+[0.41.0]: https://github.com/river0825/unprose/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/river0825/unprose/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/river0825/unprose/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/river0825/unprose/compare/v0.37.2...v0.38.0

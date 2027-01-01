@@ -49,6 +49,18 @@ export function aboveClear(content: Box, items: Box[], pane: { w: number; h: num
   return view(beside).zoom > view(above).zoom ? beside : above
 }
 
+/** Every one of `items` is whole in the pane, 4 px clear of what `room` leaves out (the 16 px of a fit are more than is needed). */
+export function allShown(items: Box[], v: { x: number; y: number; zoom: number }, pane: { w: number; h: number }, room: Padding): boolean {
+  const px = (s: string) => parseFloat(s) - 12 // of the 16 px beside what lies over the board
+  return (
+    items.length > 0 &&
+    items.every((i) => {
+      const [left, top] = [i.x * v.zoom + v.x, i.y * v.zoom + v.y]
+      return left >= px(room.left) && top >= px(room.top) && left + i.w * v.zoom <= pane.w - px(room.right) && top + i.h * v.zoom <= pane.h - px(room.bottom)
+    })
+  )
+}
+
 /** With a phone's panel over the lower part of the board (`sheet` px high), what is shown goes above it, and below what
  *  lies over the top (`head` px). */
 export const abovePanel = (sheet: number, head = 0): Padding => ({ top: `${Math.round(head) + 16}px`, right: '16px', bottom: `${Math.round(sheet) + 16}px`, left: '16px' })

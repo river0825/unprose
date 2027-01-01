@@ -1,6 +1,6 @@
 // The desktop header's row can still run off the window when it is at its widest (Studio on and a long agent's
 // suggestion, even with the read-only parts hidden: styles.css "the desktop header"). Then the compact header takes
-// over until the window is wider than it was when the row ran off (Q1084).
+// over until the window is wider than it was when the row ran off.
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
 
 /** The row holds more than it shows: its own width is the window's, so what does not fit is in scrollWidth. */

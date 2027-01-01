@@ -296,7 +296,7 @@ test('OAuth 2.1: register → authorize (pending, code shown remotely) → one-c
   ws.close()
 })
 
-test('the OAuth page on this machine: one line of what it asks (no canvas address), lists that say how many (Q1079)', async () => {
+test('the OAuth page on this machine: one line of what it asks (no canvas address), lists that say how many', async () => {
   const { client_id } = await (await post('/register', { client_name: 'Claude Code on my work laptop', redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }, remote())).json()
   const q = (scope: string) => new URLSearchParams({ response_type: 'code', client_id, redirect_uri: 'https://claude.ai/api/mcp/auth_callback', code_challenge: pkce().challenge, code_challenge_method: 'S256', scope })
   const here = await (await call(`/authorize?${q('write')}`)).text()

@@ -1,4 +1,4 @@
-// A change the canvas did not take is taken off the page again (web/src/unsaved.ts, Q1113): offline, the page used to
+// A change the canvas did not take is taken off the page again (web/src/unsaved.ts): offline, the page used to
 // keep showing what was never saved.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

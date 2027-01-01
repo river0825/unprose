@@ -6,6 +6,7 @@ import { drawnOps, invert } from './invert'
 import { resolvedMark } from '../../src/resolved'
 import { applyOptimistic, overlay, readOutbox, takeBack, unsavedIds, writeOutbox, type Applied, type Pending } from './unsaved'
 import { because, isOffline, whyNot, type Why } from './saveError'
+import { deletionOf, entryOf, putBack, readUndo, writeUndo, type Stacks } from './undoKept'
 
 export interface Toast {
   id: number
@@ -32,12 +33,6 @@ const ACTION_TOASTS = 2
 
 /** What came of a change the page waited for: the change, or why there is none. */
 export type Settled = { change: Change } | { change?: undefined; readOnly: boolean; why?: Why }
-
-/** One entry on the undo/redo stack: the echoed change plus the note it was made with. */
-interface StackEntry {
-  change: Change
-  label: string
-}
 
 export type FocusRequest = Extract<WsMessage, { type: 'focus' }>
 
@@ -68,6 +63,8 @@ export interface BoardStore {
   undo: () => void
   /** Undo this change, whatever was done after it; nothing when it is undone already. */
   undoChange: (seq: number) => void
+  /** the change that deleted this item, when it was made in this tab and can still be undone */
+  deletedHere: (itemId: string) => Promise<{ seq: number; name?: string } | undefined>
   redo: () => void
   canUndo: boolean
   canRedo: boolean
@@ -112,16 +109,24 @@ export function useBoard(id: string): BoardStore {
   const [changes, setChanges] = useState<Array<Change | BriefChange>>([])
   const [toasts, setToasts] = useState<Toast[]>([])
   const [pulse, setPulse] = useState<Set<string>>(new Set())
-  const [undoStack, setUndoStack] = useState<StackEntry[]>([])
-  const [redoStack, setRedoStack] = useState<StackEntry[]>([])
+  const [stacks, setStacksState] = useState<Stacks>({ undo: [], redo: [] })
   // seq of the latest change we have folded in; refs so ws handlers see fresh values
   const seqRef = useRef(0)
   const boardRef = useRef<Board | null>(null)
   boardRef.current = board
-  const undoRef = useRef(undoStack)
-  undoRef.current = undoStack
-  const redoRef = useRef(redoStack)
-  redoRef.current = redoStack
+  const stacksRef = useRef(stacks)
+  /** the ref at once, so a second press before the next render takes the next entry */
+  const setStacks = useCallback(
+    (change: (s: Stacks) => Partial<Stacks>) => {
+      const next = { ...stacksRef.current, ...change(stacksRef.current) }
+      stacksRef.current = next
+      setStacksState(next)
+      writeUndo(id, next)
+    },
+    [id],
+  )
+  /** A new edit: it can be undone, and what was undone before it can no longer be redone. */
+  const undoable = useCallback((change: Change, label: string) => setStacks((s) => ({ undo: putBack(s.undo, entryOf(change, label)), redo: [] })), [setStacks])
 
   const resolvedHere = useRef(new Set<string>()).current
   // an edit the canvas did not take was taken off the page: the next snapshot is the truth, even at the same seq
@@ -194,8 +199,7 @@ export function useBoard(id: string): BoardStore {
     setBoard(null)
     setChanges([])
     setError(null)
-    setUndoStack([])
-    setRedoStack([])
+    setStacksState((stacksRef.current = { undo: [], redo: [] }))
     // the Changes tab lists the latest 300, trimmed (the server drops bookkeeping); live ones arrive whole
     Promise.all([api.getBoard(id), api.recentChanges(id).catch(() => [] as BriefChange[])])
       .then(([b, cs]) => {
@@ -205,6 +209,8 @@ export function useBoard(id: string): BoardStore {
         const kept = readOutbox(id)
         outboxRef.current = kept
         setOutboxState(kept)
+        // and what it did before can still be undone
+        setStacksState((stacksRef.current = readUndo(id, b.seq)))
         setBoard(overlay(b, kept))
         setChanges(cs.sort((a, z) => z.seq - a.seq))
       })
@@ -302,7 +308,7 @@ export function useBoard(id: string): BoardStore {
         return res.change
       } catch (e) {
         if (ops.length && isOffline(e)) {
-          // not reached: kept on the page, marked, and sent when the page is back online (Q1113)
+          // not reached: kept on the page, marked, and sent when the page is back online
           hold({ ops, note, undoable })
           return undefined
         }
@@ -336,10 +342,7 @@ export function useBoard(id: string): BoardStore {
           saved++
           if (res.change) {
             foldChange(res.change)
-            if (p.undoable) {
-              setUndoStack((s) => [...s, { change: res.change!, label: p.note }].slice(-100))
-              setRedoStack([])
-            }
+            if (p.undoable) undoable(res.change, p.note)
           }
         } catch (e) {
           if (isOffline(e)) {
@@ -365,7 +368,7 @@ export function useBoard(id: string): BoardStore {
     } finally {
       sending.current = false
     }
-  }, [id, foldChange, toast, dropToast, sayOffline, setOutbox])
+  }, [id, foldChange, toast, dropToast, sayOffline, setOutbox, undoable])
   const retryRef = useRef<() => void>(() => {})
   retryRef.current = () => void retry()
 
@@ -390,13 +393,10 @@ export function useBoard(id: string): BoardStore {
     async (ops: Op[], note: string, opts?: { undoable?: boolean }) => {
       if (!ops.length) return undefined
       const change = await post(ops, note, opts?.undoable !== false)
-      if (change && opts?.undoable !== false) {
-        setUndoStack((s) => [...s, { change, label: note }].slice(-100))
-        setRedoStack([])
-      }
+      if (change && opts?.undoable !== false) undoable(change, note)
       return change
     },
-    [post],
+    [post, undoable],
   )
 
   const settle = useCallback(
@@ -405,41 +405,54 @@ export function useBoard(id: string): BoardStore {
         const { change } = await api.postOps(id, ops, note)
         if (!change) return { readOnly: false }
         foldChange(change)
-        if (opts?.undoable !== false) {
-          setUndoStack((s) => [...s, { change, label: note }].slice(-100))
-          setRedoStack([])
-        }
+        if (opts?.undoable !== false) undoable(change, note)
         return { change }
       } catch (e) {
         const why = whyNot(e)
         return { readOnly: why === 'readOnly', why }
       }
     },
-    [id, foldChange],
+    [id, foldChange, undoable],
   )
-  const forget = useCallback((seq: number) => setUndoStack((s) => s.filter((e) => e.change.seq !== seq)), [])
+  const forget = useCallback((seq: number) => setStacks((s) => ({ undo: s.undo.filter((e) => e.seq !== seq) })), [setStacks])
 
+  // changes from before a reload are asked for one after the other, so quick presses undo in order
+  const asking = useRef<Promise<unknown>>(Promise.resolve())
   const reverse = useCallback(
     async (from: 'undo' | 'redo', seq?: number) => {
-      const stack = from === 'undo' ? undoRef.current : redoRef.current
-      const entry = seq === undefined ? stack[stack.length - 1] : stack.find((e) => e.change.seq === seq)
+      const stack = stacksRef.current[from]
+      const entry = seq === undefined ? stack[stack.length - 1] : stack.find((e) => e.seq === seq)
+      if (!entry || !boardRef.current) return
+      const to = from === 'undo' ? 'redo' : 'undo'
+      setStacks((s) => ({ [from]: s[from].filter((e) => e !== entry) }))
+      let whole = entry.change
+      if (!whole) {
+        const asked = asking.current.then(() => api.change(id, entry.seq))
+        asking.current = asked.catch(() => undefined)
+        try {
+          whole = await asked
+        } catch (e) {
+          setStacks((s) => ({ [from]: putBack(s[from], entry) }))
+          toast(`Not ${from === 'undo' ? 'undone' : 'redone'}: ${because(whyNot(e))}`, 'error')
+          return
+        }
+        if (!whole) return void toast(`That change can no longer be ${from === 'undo' ? 'undone' : 'redone'}`, 'error')
+      }
       const cur = boardRef.current
-      if (!entry || !cur) return
-      const { ops, skipped } = invert(entry.change, cur)
+      if (!cur) return
+      const { ops, skipped } = invert(whole, cur)
       if (skipped.length) toast(`Skipped ${skipped.length} item${skipped.length === 1 ? '' : 's'}: the agent changed ${skipped.length === 1 ? 'it' : 'them'} since`)
-      const setFrom = from === 'undo' ? setUndoStack : setRedoStack
-      const setTo = from === 'undo' ? setRedoStack : setUndoStack
-      setFrom((s) => s.filter((e) => e !== entry))
       if (!ops.length) return
       const change = await post(ops, `${from}: ${entry.label}`, false)
-      if (change) setTo((s) => [...s, { change, label: entry.label }].slice(-100))
+      if (change) setStacks((s) => ({ [to]: putBack(s[to], entryOf(change, entry.label)) }))
     },
-    [post, toast],
+    [id, post, toast, setStacks],
   )
 
   const undo = useCallback(() => void reverse('undo'), [reverse])
   const undoChange = useCallback((seq: number) => void reverse('undo', seq), [reverse])
   const redo = useCallback(() => void reverse('redo'), [reverse])
+  const deletedHere = useCallback((itemId: string) => deletionOf(stacksRef.current.undo, itemId, (seq) => api.change(id, seq)).catch(() => undefined), [id])
 
   const handoff = useCallback(async () => {
     await post([], 'handoff')
@@ -453,7 +466,7 @@ export function useBoard(id: string): BoardStore {
         const b = await api.updateBoard(id, { title: t })
         setBoard((cur) => (cur ? { ...cur, title: b.title } : cur))
       } catch (e) {
-        // offline: the name typed is kept in the toast, with Retry (Q1093)
+        // offline: the name typed is kept in the toast, with Retry
         if (isOffline(e)) toast("Not renamed — you're offline.", 'error', { hint: `“${t.slice(0, 80)}”`, ms: 20_000, action: { label: 'Retry', name: 'Rename again', run: () => void setTitleRef.current(t) } })
         else toast(`Could not rename: ${because(whyNot(e))}`, 'error')
       }
@@ -466,12 +479,12 @@ export function useBoard(id: string): BoardStore {
   const clearFocus = useCallback(() => setFocusRequest(null), [])
   const unsaved = useMemo(() => unsavedIds(outbox), [outbox])
   const retryNow = useCallback(() => void retry(), [retry])
-  const canUndo = undoStack.length > 0
-  const canRedo = redoStack.length > 0
+  const canUndo = stacks.undo.length > 0
+  const canRedo = stacks.redo.length > 0
   // the same object until something in it changes, so callbacks (and the edit context every node and wire reads) that depend on it stay put
   return useMemo(
-    () => ({ unsaved, pending: outbox.length, retry: retryNow, board, error, connected, online, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, undoChange, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere }),
-    [unsaved, outbox.length, retryNow, board, error, connected, online, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, undoChange, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere],
+    () => ({ unsaved, pending: outbox.length, retry: retryNow, board, error, connected, online, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, undoChange, deletedHere, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere }),
+    [unsaved, outbox.length, retryNow, board, error, connected, online, agentWatching, agentNames, agentSeen, storageError, focusRequest, clearFocus, changes, toasts, pulse, commit, undo, undoChange, deletedHere, redo, canUndo, canRedo, handoff, setTitle, toast, dropToast, settle, forget, resolvedHere],
   )
 }
 

@@ -152,7 +152,7 @@ function Message({ item, placeholder }: { item: Item; placeholder?: string }) {
   return <EditableText text={item.text ?? ''} editing={false} onCommit={() => undefined} onCancel={edit.cancelEdit} placeholder={placeholder} />
 }
 
-/** A new comment on an item, not sent yet (Q1093): only Comment sends it; Discard drops it, with Undo. */
+/** A new comment on an item, not sent yet: only Comment sends it; Discard drops it, with Undo. */
 function NewComment({ root }: { root: Item }) {
   const edit = useEdit()
   const about = root.target ? edit.nameOf?.(root.target) : undefined

@@ -43,6 +43,10 @@ interface Props {
   selectedId: string | null
   /** the whole selection (the Chat tab is about all of it) */
   selectedIds: string[]
+  /** that is not selected on the board, only what a phone was taken to (landing.ts) */
+  notSelected?: boolean
+  /** a phone's panel has its own close button */
+  onClose: () => void
   /** "open this block's source" from the canvas: shows the Inspector, which opens the large view */
   sourceRequest?: { id: string; mode: 'view' | 'edit'; n: number } | null
   /** counts up when the board asks for the Selected tab (a tap on a legend's category, on a phone) */
@@ -128,7 +132,7 @@ const opCountOf = (c: Change | BriefChange) => ('opCount' in c ? c.opCount : c.o
 
 type Filter = 'all' | 'agent' | 'user'
 
-export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, sourceRequest, showSelected, showHighlights, onComment, onChat, onReply, onAnchoredComment, onEditText, onSelect, onMoveToContainer, onLocate, onToast, onWireChat, onUndoWire, onEditChat, onUndoUiText, onUiOps, onPickWireEvent, onDismiss, onHoverItems, onReveal, onAnnotate, onAddTodo, onCheckTodo, onReopenTodo, onShowMark, onResolve, onReopenThread, onShowThread }: Props) {
+export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, notSelected, onClose, sourceRequest, showSelected, showHighlights, onComment, onChat, onReply, onAnchoredComment, onEditText, onSelect, onMoveToContainer, onLocate, onToast, onWireChat, onUndoWire, onEditChat, onUndoUiText, onUiOps, onPickWireEvent, onDismiss, onHoverItems, onReveal, onAnnotate, onAddTodo, onCheckTodo, onReopenTodo, onShowMark, onResolve, onReopenThread, onShowThread }: Props) {
   // counts up when a list's "2 resolved" is pressed: the Chats tab opens on them
   const [toResolved, setToResolved] = useState(0)
   const showResolved = () => {
@@ -219,17 +223,51 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
   // Connected / Wiring links: a click shows the item on the board, › opens it (inspector/panelNav.tsx)
   const panelNav = useMemo<PanelNav | null>(() => (onReveal ? { reveal: onReveal, open: (id) => onSelect(id) } : null), [onReveal, onSelect])
 
+  const tabs = (
+    <div className="panel-tabs" role="tablist">
+      <button role="tab" aria-selected={activeTab === 'feed'} onClick={() => setTab('feed')}>
+        Changes
+      </button>
+      <button role="tab" aria-selected={activeTab === 'item'} onClick={() => setTab('item')} disabled={!selected}>
+        {selected ? (detail ? 'Inspector' : notSelected ? 'Diagram' : 'Selected') : selectedIds.length > 1 ? `${selectedIds.length} selected` : 'Select an item'}
+      </button>
+      <button role="tab" aria-selected={activeTab === 'chat'} onClick={() => setTab('chat')} title={selectedIds.length ? 'Chat about the selection' : 'Chat about this board'}>
+        Chat
+      </button>
+      <button role="tab" aria-selected={activeTab === 'chats'} onClick={() => (setToResolved(0), setTab('chats'))} title="Every chat on this board">
+        Chats{needYou ? <span className="tab-badge" aria-label={`${needYou} unread`}>{needYou}</span> : null}
+      </button>
+      {hasFiles && (
+        <button role="tab" aria-selected={activeTab === 'files'} onClick={() => setTab('files')}>
+          Files
+        </button>
+      )}
+    </div>
+  )
+
   return (
     <PanelNavContext.Provider value={panelNav}>
     <aside
       id="board-panel"
       className="panel"
       aria-label="Board panel"
-      onPointerOver={(e) => onHoverItems?.(linkIds(e.target))}
+      // a finger does not hover: a tap left what it pressed lit on the board until the next touch
+      onPointerOver={(e) => e.pointerType !== 'touch' && onHoverItems?.(linkIds(e.target))}
       onPointerLeave={() => onHoverItems?.([])}
       onFocus={(e) => onHoverItems?.(linkIds(e.target))}
       onBlur={() => onHoverItems?.([])}
     >
+      {phone ? (
+        // first on a phone, so the way out is always in the same place
+        <div className="panel-top">
+          {tabs}
+          <button type="button" className="panel-close" aria-label="Close panel" onClick={onClose}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+      ) : null}
       {aboutBoard ? (
         <>
           <BoardContextPanel board={board} onToast={onToast} />
@@ -237,25 +275,7 @@ export function SidePanel({ board: liveBoard, changes, selectedId, selectedIds, 
           <BoardTodos board={liveBoard} actions={todoActions} onAdd={(text, ask) => onAddTodo(null, text, ask)} />
         </>
       ) : null}
-      <div className="panel-tabs" role="tablist">
-        <button role="tab" aria-selected={activeTab === 'feed'} onClick={() => setTab('feed')}>
-          Changes
-        </button>
-        <button role="tab" aria-selected={activeTab === 'item'} onClick={() => setTab('item')} disabled={!selected}>
-          {selected ? (detail ? 'Inspector' : 'Selected') : selectedIds.length > 1 ? `${selectedIds.length} selected` : 'Select an item'}
-        </button>
-        <button role="tab" aria-selected={activeTab === 'chat'} onClick={() => setTab('chat')} title={selectedIds.length ? 'Chat about the selection' : 'Chat about this board'}>
-          Chat
-        </button>
-        <button role="tab" aria-selected={activeTab === 'chats'} onClick={() => (setToResolved(0), setTab('chats'))} title="Every chat on this board">
-          Chats{needYou ? <span className="tab-badge" aria-label={`${needYou} unread`}>{needYou}</span> : null}
-        </button>
-        {hasFiles && (
-          <button role="tab" aria-selected={activeTab === 'files'} onClick={() => setTab('files')}>
-            Files
-          </button>
-        )}
-      </div>
+      {phone ? null : tabs}
       <div className="panel-body" ref={body}>
         {activeTab === 'item' && selectedIds.length ? (
           // a link in the panel moves the view away while the selection stays here: this brings the view back (also 2)
@@ -494,7 +514,7 @@ function ItemDetail({
   return (
     <div>
       <div className="selected-head">
-        {/* a comment is said to the agent: it is edited on its card, with Save (Q1093), not saved on leaving a field here */}
+        {/* a comment is said to the agent: it is edited on its card, with Save, not saved on leaving a field here */}
         {item.type !== 'comment' && <TextField key={item.id} label={item.type === 'arrow' ? 'Arrow label' : 'Text'} value={(item.type === 'arrow' ? (item.label ?? item.text) : item.text) ?? ''} onSave={(t) => onEditText(item.id, t)} />}
         <button type="button" className="ghost small" onClick={copyLink}>
           Copy link

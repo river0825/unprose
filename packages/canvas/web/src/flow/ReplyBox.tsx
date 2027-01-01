@@ -12,7 +12,7 @@ import { ThreadButton } from './ThreadButton'
 export function useUnsentReply(rootId: string, messages?: readonly Item[]): boolean {
   const boardId = useEdit().boardId ?? ''
   const reply = Boolean(useDraft(boardId, 'reply', rootId)[0].trim())
-  // a change to one of its messages not saved yet (Q1093) folds under the same pencil
+  // a change to one of its messages not saved yet folds under the same pencil
   const ids = messages?.map((m) => m.id) ?? []
   const editing = useAnyDraft(boardId, 'edit', ids, (id) => messages?.find((m) => m.id === id)?.text ?? '')
   return reply || editing
@@ -39,7 +39,7 @@ export function ReplyBox({
   onFocus: () => void
   placeholder?: string
   thread?: { resolved: boolean; act: (rootId: string, byKey: boolean) => Promise<boolean> }
-  /** the draft it types into (drafts.ts): a reply to this thread, or a new comment on an item (Q1093) */
+  /** the draft it types into (drafts.ts): a reply to this thread, or a new comment on an item */
   kind?: Extract<DraftKind, 'reply' | 'comment'>
   about?: string
   /** the send button's word */
@@ -52,7 +52,7 @@ export function ReplyBox({
   const edit = useEdit()
   const boardId = edit.boardId ?? ''
   const [draft, setDraft] = useDraft(boardId, kind, about)
-  // why the last press did not send: said under the field until more is typed or a send goes through (Q1113)
+  // why the last press did not send: said under the field until more is typed or a send goes through
   const [failed, setFailed] = useState<Why | null>(null)
   useEffect(() => {
     if (autoFocus) requestAnimationFrame(() => {
@@ -134,7 +134,7 @@ export function ReplyBox({
         className="primary reply-send nodrag nopan"
         data-no-board-keys
         // not `disabled` while empty: a press on a disabled button takes the focus from the box (the second press of a
-        // double click, the reply on its way: Q1113), so it says so and does nothing
+        // double click, the reply on its way), so it says so and does nothing
         aria-disabled={!typed || acting}
         // the box keeps the focus until the press is over: a keyboard that went away would move the button from under the finger
         onMouseDown={(e) => {

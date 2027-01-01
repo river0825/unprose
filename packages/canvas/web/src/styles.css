@@ -120,7 +120,7 @@ body,
   height: 100%;
   margin: 0;
 }
-/* iOS Safari enlarges some words after the phone turns on its side (the second row's names, Q1084) */
+/* iOS Safari enlarges some words after the phone turns on its side (the second row's names) */
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -338,7 +338,7 @@ a {
 .app {
   position: relative;
   display: grid;
-  /* the board never higher than the window, whatever the rail holds (a phone on its side: Q1084); the header may grow a second row (PhoneHeader) */
+  /* the board never higher than the window, whatever the rail holds (a phone on its side); the header may grow a second row (PhoneHeader) */
   grid-template-rows: minmax(var(--header-h), auto) minmax(0, 1fr);
   grid-template-columns: var(--rail-w) 1fr var(--panel-slot, 0px);
   height: 100%;
@@ -1666,6 +1666,9 @@ textarea.selected-title:focus {
     pointer-events: none;
     z-index: 9;
     overflow: visible;
+    /* keep: without it iPhone Safari drops the first scroll of the panel after the board has moved under it. Measured on
+       iOS 27: the same on .panel does not help */
+    will-change: transform;
   }
   .panel {
     width: 100%;
@@ -1684,23 +1687,38 @@ textarea.selected-title:focus {
   .react-flow__minimap {
     display: none;
   }
-  /* the corner controls above the open panel (as flow/wires.css does for the run drawer) */
-  .react-flow__panel.bottom.right {
-    transition: margin-bottom 200ms var(--ease);
+  .panel-top {
+    flex: none;
+    display: flex;
+    border-bottom: 1px solid var(--rule);
   }
-  .app.panel-open > .canvas-wrap .react-flow .react-flow__panel.bottom.right {
-    margin-bottom: calc(var(--sheet-h) + 8px);
+  .panel-top .panel-tabs {
+    flex: 1;
+    min-width: 0;
+    border-bottom: 0;
   }
-  .panel-open .react-flow__controls-zoomin,
-  .panel-open .react-flow__controls-zoomout,
-  /* the replay bar takes what is left */
-  .panel-open .replaying .react-flow__panel.bottom.right {
+  .panel-top .panel-tabs button {
+    padding-inline: 4px;
+  }
+  .panel-close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--rule);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+  }
+  .panel-close:focus-visible {
+    outline-offset: -2px;
+  }
+  /* what is left of the board above the panel is for the board: Lines, Fit and zoom come back with the whole screen */
+  .app.panel-open .react-flow__panel.bottom.right {
     display: none;
-  }
-}
-@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
-  .react-flow__panel.bottom.right {
-    transition: none;
   }
 }
 /* iPhone Safari zooms the page into a field whose text is under 16px, and stays there */
@@ -1867,7 +1885,7 @@ textarea.selected-title:focus {
   width: min(40vw, 420px);
 }
 /* the desktop header (1200px and up): nothing folds onto two lines or slides under its neighbour, only the title gives
-   way (Q1084); what "Answered by" has to say ends in "…" (its full text stays in the tooltip). Still too wide — Studio
+   way; what "Answered by" has to say ends in "…" (its full text stays in the tooltip). Still too wide — Studio
    with a long agent's suggestion — and Header switches to the compact header (BoardPage.tsx). */
 .header:not(.phone) > :not(.spacer, .title-btn, .title-input) {
   flex: none;
@@ -2381,14 +2399,14 @@ kbd {
     min-height: 44px;
     padding: 0 12px;
     font-size: 13px;
+    /* as dark as Fit beside it: grey looked switched off */
+    border-color: var(--rule-2);
+    color: var(--ink);
   }
   .view-pop {
     max-width: calc(100vw - var(--rail-w) - 84px);
     max-height: calc(100dvh - var(--header-h) - 74px);
     overflow: auto;
-  }
-  .panel-open .view-pop {
-    max-height: calc(100dvh - var(--header-h) - var(--sheet-h) - 68px);
   }
 }
 .view-check {
@@ -2475,7 +2493,7 @@ kbd {
   border-color: var(--ink-2);
 }
 
-/* ---------- not sent, not saved (Q1093, Q1113: docs/evidence/Q1093/design.md) ---------- */
+/* ---------- not sent, not saved ---------- */
 /* why the last press did not send: under the field, the whole width; once back online, a quiet "press … to send" */
 .comment .send-error { flex: 0 0 100%; order: 9; margin: 0; color: var(--danger); font-size: 12px; line-height: 1.35; }
 .comment .send-error.ready { color: var(--ink-2); }

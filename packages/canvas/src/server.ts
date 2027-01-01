@@ -1034,7 +1034,9 @@ export function startServer(opts: ServerOptions = {}): Promise<RunningServer> {
         const read = (from: number) => agentScale(() => (cf ? filterChanges(store.get(id)!, store.changes(id, { since: from, ...f }), cf) : store.changes(id, { since: from, ...f })))
         // ?last=N: the latest N that are not bookkeeping, read from the log's tail; ?brief=1: trimmed for a list (the page's Changes tab)
         const last = numParam(url, 'last')
-        const changes = last === undefined ? read(since) : lastChanges(store.get(id)!.seq, Number.isFinite(since) ? since : 0, last, read)
+        // ?seq=N: that change alone, whole (the page's Undo after a reload)
+        const only = numParam(url, 'seq')
+        const changes = only !== undefined ? read(only - 1).filter((c) => c.seq === only) : last === undefined ? read(since) : lastChanges(store.get(id)!.seq, Number.isFinite(since) ? since : 0, last, read)
         return json(res, 200, { changes: boolParam(url, 'brief') ? changes.map(briefChange) : changes, seq: store.get(id)!.seq })
       }
       // what a redraw needs from the whole log (who placed, added and deleted what) — not the log (docs/canvas.md "HTTP API")

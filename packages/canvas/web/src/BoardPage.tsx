@@ -65,7 +65,9 @@ import { copyText } from './clipboard'
 import { sameWorkObject } from './diagrams/sameObject'
 import { highlightsOf } from '../../src/diagrams/dsHighlights'
 import { highlightMembers, isHighlightLegend } from './diagrams/highlightMembers'
-import { aboveClear, abovePanel, FIT_PADDING, fitPadding, HINT_PADDING } from './flow/fitAround'
+import { aboveClear, abovePanel, allShown, FIT_PADDING, fitPadding, HINT_PADDING } from './flow/fitAround'
+import { withNeighbours } from './diagrams/structurePanel'
+import { landing, openedOn } from './landing'
 import { applyWireMode, catchAllWires, type WireBadge } from './flow/catchAll'
 import { useBoard } from './store'
 import { RunOverlay } from './run/RunOverlay'
@@ -192,7 +194,7 @@ function BoardInner({ id }: { id: string }) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [color, setColor] = useState<ColorToken>('yellow')
   const [tool, setTool] = useState<Tool>('select')
-  // open where the board keeps room beside it: not on a tablet or a phone on its side (Q1084: a header that is compact, a screen that is low)
+  // open where the board keeps room beside it: not on a tablet or a phone on its side (a header that is compact, a screen that is low)
   const [panelOpen, setPanelOpen] = useState(() => window.innerWidth >= 1200 && window.innerHeight > 640)
   const [panelWidth, setPanelWidth] = usePanelWidth()
   // how much of the board a phone's open panel, or else its open run drawer, covers from the bottom (px); on a wider
@@ -299,7 +301,7 @@ function BoardInner({ id }: { id: string }) {
   }, [board])
 
   // Derived flow graph; local `nodes` tracks in-progress drags/selection between board updates.
-  // a new comment stays on this page until Comment sends it (Q1093): left with text, its card stays and its text is the
+  // a new comment stays on this page until Comment sends it: left with text, its card stays and its text is the
   // item's comment draft (drafts.ts, shared with the panel); left empty, it goes
   const [draftComments, setDraftComments] = useState<Record<string, Item>>({})
   const discardRef = useRef<(draftId: string) => void>(() => {})
@@ -435,7 +437,7 @@ function BoardInner({ id }: { id: string }) {
     const on = new Set([...panelHover, ...flashIds])
     return nodes.map((n) => {
       const count = traceBadges?.get(n.id)
-      // an edit the canvas has not got yet (offline, Q1113): marked until it is saved
+      // an edit the canvas has not got yet (offline): marked until it is saved
       if (unsaved.has(n.id)) n = { ...n, className: `${n.className ?? ''} unsaved`, domAttributes: { ...n.domAttributes, title: 'Not saved yet' } }
       if (pulsed.has(n.id)) n = { ...n, data: { ...n.data, pulse: true } }
       const lit = litPins.get(n.id)
@@ -620,25 +622,67 @@ function BoardInner({ id }: { id: string }) {
     },
     [board],
   )
+  // the diagram a phone was taken to, which is not selected (landing.ts): the panel is about it while nothing is selected
+  const [shownFrame, setShownFrame] = useState<string>()
+  const aboutIds = useMemo(() => (selectedIds.length || !phone || !shownFrame || !board?.items[shownFrame] ? selectedIds : [shownFrame]), [selectedIds, phone, shownFrame, board])
+  /** the view has gone to these items by itself */
+  const landOn = useCallback(
+    (ids: string[]) => {
+      const to = board ? landing(board, ids, isPhone()) : { select: ids }
+      if (to.about) setShownFrame(to.about)
+      select(to.select)
+    },
+    [board, select],
+  )
+  // A structure's card on a phone, with the cards it is connected to: above the panel, large enough to read where there is
+  // room. All of them in sight already: nothing moves, unless the panel has only just opened over them.
+  const [around, setAround] = useState<{ id: string; opened: boolean; n: number }>()
+  const showAround = useCallback((id: string, opened: boolean) => setAround((a) => ({ id, opened, n: (a?.n ?? 0) + 1 })), [])
+  // once the panel is open, and the corner buttons are gone for it
+  useEffect(() => {
+    if (!around || !board || replay.get()) return
+    const ids = withNeighbours(board, around.id)
+    const nodes = flow.getNodes().filter((n) => ids.includes(n.id) && !n.hidden)
+    if (!nodes.length) return
+    const { width, height, transform } = rf.getState()
+    const [x, y, zoom] = transform
+    const { low, head } = covered()
+    const boxes = nodes.map((n) => {
+      const b = flow.getNodesBounds([n])
+      return { x: b.x, y: b.y, w: b.width, h: b.height }
+    })
+    if (!around.opened) {
+      if (allShown(boxes, { x, y, zoom }, { w: width, h: height }, abovePanel(low, head))) return
+      ignoreSecondTap() // another card is under the finger by then
+      views.mark()
+    }
+    const max = Math.max(zoom, 0.8)
+    void flow.fitView({ nodes: nodes.map((n) => ({ id: n.id })), padding: aroundCovers(ids, max) ?? 0.2, duration: glide(300), maxZoom: max })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [around])
   // the panel opened on a phone: what is selected (or `about`) is moved out from under it, at the zoom it had
   const openPanel = useCallback(
     (open: boolean, about?: string) => {
       setPanelOpen(open)
-      const frame = isPhone() ? structureSelected(about ? [about] : selectedIds) : undefined
+      const ids = about ? [about] : aboutIds
+      const on = isPhone() ? structureSelected(ids) : undefined
+      const frame = open || !isPhone() ? on : openedOn(ids, on, viewBefore.current?.frame)
       if (open) {
         viewBefore.current = frame ? { frame, view: flow.getViewport() } : null
         movedOn.current = undefined
       } else if (frame) {
-        // a card left selected would keep the others dim
+        // a card left selected would keep the others dim; Panel is then about its structure
         select([])
+        setShownFrame(on)
         if (movedOn.current !== frame) {
           if (viewBefore.current?.frame === frame) void flow.setViewport(viewBefore.current.view, { duration: glide(300) })
           else setShowWhole((s) => ({ id: frame, n: (s?.n ?? 0) + 1 }))
         }
         viewBefore.current = null
       }
+      if (open && frame && !replay.get() && structureOf(board?.items[ids[0]])?.part === 'node') return showAround(ids[0], true)
       const high = slotRef.current?.offsetHeight ?? 0
-      const chosen = flow.getNodes().filter((n) => (about ? n.id === about : n.selected) && !n.hidden)
+      const chosen = flow.getNodes().filter((n) => ids.includes(n.id) && !n.hidden)
       // a story being told moves the view itself (ReplayBar)
       if (!open || !isPhone() || !high || !chosen.length || replay.get()) return
       const { height, transform } = rf.getState()
@@ -646,7 +690,7 @@ function BoardInner({ id }: { id: string }) {
       const box = flow.getNodesBounds(chosen)
       if ((box.y + box.height) * zoom + y > height - high) flow.setCenter(box.x + box.width / 2, box.y + box.height / 2 + high / 2 / zoom, { zoom, duration: 300 })
     },
-    [flow, rf, structureSelected, selectedIds, select],
+    [board, flow, rf, structureSelected, aboutIds, select, showAround],
   )
   // the whole board in view, nothing of it under the minimap (a frame's empty corner may be): flow/fitAround.ts
   /** the minimap's place on the board; undefined on a phone, which does not show it (no size) */
@@ -762,12 +806,12 @@ function BoardInner({ id }: { id: string }) {
   const openHighlights = useCallback(
     (frame: string, checks?: boolean) => {
       ignoreSecondTap()
-      select([frame])
+      landOn([frame])
       setPanelOpen(true)
       setShowSelected((n) => n + 1)
       setShowHighlights((s) => ({ id: frame, n: (s?.n ?? 0) + 1, checks }))
     },
-    [select],
+    [landOn],
   )
   const openChecks = useCallback((frame: string) => openHighlights(frame, true), [openHighlights])
   const legendTapped = (e: ReactMouseEvent): string | undefined => {
@@ -798,20 +842,24 @@ function BoardInner({ id }: { id: string }) {
         setShowSelected((n) => n + 1)
       }
       // a structure's cards are too small to read on a phone: a tap on one opens the panel on it. With the panel open the
-      // tap only changes what it shows.
-      if (isPhone() && !openNow.current && tool === 'select' && !play.get() && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && structureOf(it)?.part === 'node') {
-        ignoreSecondTap()
-        openPanel(true, node.id)
-        setShowSelected((n) => n + 1)
+      // tap changes what it shows, and the view only when a card it is connected to is out of sight.
+      if (isPhone() && tool === 'select' && !play.get() && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && structureOf(it)?.part === 'node') {
+        if (openNow.current) showAround(node.id, false)
+        else {
+          ignoreSecondTap()
+          openPanel(true, node.id)
+          setShowSelected((n) => n + 1)
+        }
       }
       if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || !board || play.get()) return
       const to = clickTargetOf(board, board.items[node.id])
       if (to) clickThrough(to)
     },
-    [board, clickThrough, openHighlights, openPanel, tool],
+    [board, clickThrough, openHighlights, openPanel, showAround, tool],
   )
 
-  // "Take me there": fit the view to these items and select them (the palette, ?frame= links, canvas_focus).
+  // "Take me there": fit the view to these items and select them (the palette, ?frame= links, canvas_focus); on a phone a
+  // whole diagram is shown without selecting it (landing.ts).
   // No ids = a legacy board's whole diagram → fit everything.
   const goTo = useCallback(
     (ids: string[]) => {
@@ -821,12 +869,12 @@ function BoardInner({ id }: { id: string }) {
         fitAll(300)
         return
       }
-      select(known)
+      landOn(known)
       // a structure's legend is at the foot of its frame, where the minimap would lie over it
       const structure = known.length === 1 && diagramOf(board!, board!.items[known[0]])?.kind === 'structure' && board!.items[known[0]].type === 'frame'
       flow.fitView({ nodes: known.map((i) => ({ id: i })), padding: aroundCovers(known, 1.2) ?? (structure ? (belowHint(known[0]) ?? clearOfMap(known, 1.2)) : 0.2), duration: glide(350), maxZoom: 1.2 })
     },
-    [board, fitAll, flow, select, aroundCovers, belowHint, clearOfMap, views, throughHidden],
+    [board, fitAll, flow, landOn, aroundCovers, belowHint, clearOfMap, views, throughHidden],
   )
   // once the panel is open, so the story is shown above it
   useEffect(() => {
@@ -952,7 +1000,7 @@ function BoardInner({ id }: { id: string }) {
 
   /**
    * A comment on an item, or a reply in a thread. Said to the agent, so it is drawn only once the canvas has it: offline
-   * nothing is drawn, and the text is not lost (Q1113). Empty text: a new comment's card, sent by its Comment button.
+   * nothing is drawn, and the text is not lost. Empty text: a new comment's card, sent by its Comment button.
    * `quiet`: the caller says what went wrong where the text was typed; else a toast does, with Retry.
    */
   const addComment = useCallback(
@@ -1006,7 +1054,7 @@ function BoardInner({ id }: { id: string }) {
   // A new comment opens at its item's right edge: beside a frame as wide as a phone that is off the screen, with its
   // field and its Comment button. The board moves just enough to show the card, before the field takes the focus: iOS
   // Safari scrolls the board's boxes for a moment to reach a field off the screen, and the card's place on the screen
-  // says nothing then. So it is worked out from the board, not measured (Q1093).
+  // says nothing then. So it is worked out from the board, not measured.
   const draftOpen = editingId && draftComments[editingId] ? editingId : null
   const laidNow = useRef(laid)
   laidNow.current = laid
@@ -1029,7 +1077,7 @@ function BoardInner({ id }: { id: string }) {
       const rect = wrapRef.current?.getBoundingClientRect()
       const at = rect ? flow.screenToFlowPosition({ x: rect.left + 48, y: rect.top + 48 }) : { x: 0, y: 0 }
       const item = makeItem({ type: 'comment', x: at.x, y: at.y, w: 200, h: 64, text, ...(data ? { data } : {}) })
-      // said to the agent: drawn once the canvas has it (Q1113); the panel puts the text back when it does not
+      // said to the agent: drawn once the canvas has it; the panel puts the text back when it does not
       const saved = store.settle([{ kind: 'add', item }], 'commented on the board').then((r): Sent => {
         if (r.change) {
           setOpenComment(item.id, true)
@@ -1190,6 +1238,8 @@ function BoardInner({ id }: { id: string }) {
     (ids: string[]) => {
       const frame = isPhone() && !openNow.current ? structureSelected(ids) : undefined
       select(frame ? [] : ids)
+      // not the one the link led to any more
+      setShownFrame(structureSelected(ids))
       if (frame) setShowWhole((s) => ({ id: frame, n: (s?.n ?? 0) + 1 }))
     },
     [select, structureSelected],
@@ -1403,7 +1453,7 @@ function BoardInner({ id }: { id: string }) {
           ? `proposed removing ${ui.ops.length} element${ui.ops.length === 1 ? '' : 's'}`
           : proposed.length && ids.size === 0 ? `proposed removing ${proposed.length} wire${proposed.length === 1 ? '' : 's'}` : `deleted ${ids.size} item${ids.size === 1 ? '' : 's'}`,
       )
-      // a whole diagram gone at one press of the bin: said, with the way back, as Undo is lost when the page is reloaded
+      // a whole diagram gone at one press of the bin: said, with the way back
       if (diagram)
         void sent.then((change) => {
           const name = diagram.text || 'diagram'
@@ -1649,7 +1699,7 @@ function BoardInner({ id }: { id: string }) {
     isGone: (iid: string) => !board?.items[iid],
     nameOf: (iid: string) => board?.items[iid]?.text?.trim().split('\n')[0].slice(0, 60) || undefined,
     cancelEdit: () => {
-      // a new comment left with text stays, and "Ask agent" still hands over once it is sent (Q1093)
+      // a new comment left with text stays, and "Ask agent" still hands over once it is sent
       const kept = editingId && draftComments[editingId] && draftNow(id, 'comment', draftComments[editingId].target ?? '').trim()
       if (!kept) pendingAsk.current = null
       setEditingId(null)
@@ -1690,7 +1740,7 @@ function BoardInner({ id }: { id: string }) {
     sendComment,
     discardComment,
     leaveComment: sweepComments,
-    // a message of a thread, edited in place: said to the agent, so drawn once the canvas has it (Q1093, Q1113)
+    // a message of a thread, edited in place: said to the agent, so drawn once the canvas has it
     saveMessage: async (iid: string, text: string): Promise<Sent> => {
       const it = board?.items[iid]
       if (!it) return { ok: false, why: { message: 'the message is gone' } }
@@ -1928,6 +1978,7 @@ function BoardInner({ id }: { id: string }) {
       },
       onPaneClick: (e: React.MouseEvent) => {
         setEditingId(null)
+        setShownFrame(undefined) // the panel is about the whole board again
         if (live.current.tool === 'comment') setTool('select')
         // while a mock plays, the paper of the screen on view (its empty area lets the click through) leads nowhere
         const s = playScreen.current
@@ -1967,7 +2018,12 @@ function BoardInner({ id }: { id: string }) {
     const arrive = () => {
       // Safari may not have measured the canvas yet: a view centred in no space puts the item in the corner, off screen
       if (!rf.getState().width) return void (wrapRef.current && setTimeout(arrive, 30)) // gone: the person left the board
-      if (missing) store.toast(missingText(missing), 'error', { ms: MISSING_MS })
+      if (missing)
+        void store.deletedHere(focus ? focus : `diagram.${missing}`).then((gone) => {
+          const name = gone?.name || missing
+          if (gone) store.toast(`You deleted “${name}”`, 'user', { action: { label: 'Undo', name: `Undo: put “${name}” back`, run: () => store.undoChange(gone.seq) } })
+          else store.toast(missingText(missing), 'error', { ms: MISSING_MS })
+        })
       if (frame && !it) {
         goTo([frame.id])
       } else if (it) {
@@ -2081,7 +2137,7 @@ function BoardInner({ id }: { id: string }) {
             onNodeClick={onNodeClick}
             onMove={(e, v) => {
               // a tap comes as a move of nothing
-              if (e && viewMoved(movedFrom.current, v)) movedOn.current = structureSelected(selectedIds)
+              if (e && viewMoved(movedFrom.current, v)) movedOn.current = openedOn(aboutIds, structureSelected(aboutIds), viewBefore.current?.frame)
             }}
             onMoveStart={(_, v) => {
               movedFrom.current = v
@@ -2191,8 +2247,14 @@ function BoardInner({ id }: { id: string }) {
           <SidePanel
             board={board}
             changes={store.changes}
-            selectedId={selectedId}
-            selectedIds={selectedIds}
+            selectedId={selectedId ?? (aboutIds.length === 1 && board.items[aboutIds[0]] ? aboutIds[0] : null)}
+            selectedIds={aboutIds}
+            notSelected={aboutIds !== selectedIds}
+            onClose={() => {
+              ignoreSecondTap() // the board is under the finger by then
+              openPanel(false)
+              document.querySelector<HTMLElement>('.panel-btn')?.focus()
+            }}
             sourceRequest={sourceRequest}
             showSelected={showSelected}
             showHighlights={showHighlights}
@@ -2225,7 +2287,7 @@ function BoardInner({ id }: { id: string }) {
             onLocate={(asked) => {
               const ids = throughHidden(asked)
               locate(ids)
-              select(ids)
+              landOn(ids)
             }}
             onToast={(t) => store.toast(t)}
             onAnnotate={(iid, text) => void addAnnotation(iid, text)}
@@ -2244,6 +2306,7 @@ function BoardInner({ id }: { id: string }) {
                 if (it?.type === 'arrow') locate([it.from, it.to].filter((x): x is string => !!x))
                 // a structure is read as a whole: with the other card already in view, only what is selected changes
                 else if (it && !isPhone() && structureOf(it) && inView(it.id)) return
+                else if (it && isPhone() && structureOf(it)?.part === 'node') showAround(sid, false)
                 else if (it) {
                   views.mark()
                   const zoom = Math.max(flow.getZoom(), 0.8)
@@ -2404,7 +2467,7 @@ function Header({
       )
   const watching = watchingLabel(store.agentWatching, store.agentNames)
   const answeredBy = store.board ? <ResponderControl board={store.board} watching={store.agentNames} seen={store.agentSeen} onToast={store.toast} /> : null
-  // edits made offline wait to be sent: the count says so, and a press sends them now (Q1113)
+  // edits made offline wait to be sent: the count says so, and a press sends them now
   const unsavedButton = store.pending ? (
     <button type="button" className="status unsaved-count" aria-live="polite" aria-label={`${store.pending} change${store.pending === 1 ? '' : 's'} not saved. Retry now`} onClick={store.retry}>
       <span className={`dot ${store.online ? 'on' : 'off'}`} aria-hidden="true" />

@@ -343,7 +343,7 @@ test('manage rights for a browser elsewhere: request → a managing page types t
   const wrong = await send('POST', `/api/access/requests/${ref}`, { allow: true, code: 'AAAA-AAAA' }, m)
   assert.equal(wrong.status, 403)
   assert.equal((await wrong.json()).attemptsLeft, MAX_CODE_ATTEMPTS - 1)
-  // typed into "Enter a code" it is stopped, whatever boards were chosen: that form does not say who asks (Q1067)
+  // typed into "Enter a code" it is stopped, whatever boards were chosen: that form does not say who asks
   for (const [who, h2] of [['this machine', localPage()], ['a managing browser', m]] as const)
     for (const body of [{ allBoards: true }, {}]) {
       const r = await send('POST', '/api/access/approve', { code: code.toLowerCase(), ...body }, h2)

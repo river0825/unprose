@@ -158,7 +158,7 @@ export function PhoneHeader({ back, title, editing, narrow = true, kind, answere
       {menu ? (
         <>
           {answeredBy}
-          {/* edits made offline wait to be sent: out of the menu, where they are seen (Q1113) */}
+          {/* edits made offline wait to be sent: out of the menu, where they are seen */}
           {unsaved}
           <MoreMenu {...menu} />
           {narrow ? (

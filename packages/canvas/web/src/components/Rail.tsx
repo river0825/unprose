@@ -116,7 +116,7 @@ export function Rail({ color, setColor, tool, setTool, onAdd, onDelete, selected
   const popRef = useRef<HTMLDivElement>(null)
   const colourBtn = useRef<HTMLButtonElement>(null)
   // where the colours are: beside the button, moved up to stay on the screen. Outside the rail (a portal), which
-  // scrolls on a low screen and would cut them off (Q1084).
+  // scrolls on a low screen and would cut them off.
   const [at, setAt] = useState<{ left: number; top: number } | null>(null)
 
   useLayoutEffect(() => {

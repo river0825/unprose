@@ -540,7 +540,7 @@ ${some ? `<fieldset class="list" id="projects" hidden>${legend('Projects', o.pro
   const body = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect ${esc(o.client)} — Unprose</title><style>${STYLE}</style>
 <main><h1>${esc(o.client)} wants to connect</h1>
 ${o.local
-    ? // opened on the canvas itself: which canvas is no news, and a small phone needs the room for Allow (Q1079)
+    ? // opened on the canvas itself: which canvas is no news, and a small phone needs the room for Allow
       `<p>It asks to <strong>${asks}</strong>${o.redirectHost ? `, then returns to <code>${esc(o.redirectHost)}</code>` : ''}.</p>`
     : `<p>to the Unprose canvas at <code>${esc(o.canvas)}</code>${o.redirectHost ? `, and will return to <code>${esc(o.redirectHost)}</code>` : ''}. It asks to <strong>${asks}</strong>.</p>`}
 ${o.local ? localForm : remote}

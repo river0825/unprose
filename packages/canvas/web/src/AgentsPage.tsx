@@ -885,7 +885,7 @@ function EnterCode({ onDone }: { onDone: () => void }) {
   const button = useBackToButton(busy)
   const reach = useReachChoice('Approve', () => setMsg(null))
   // Approved: the request card above and the board list go away and the page gets shorter, which would leave the
-  // message far above the screen (Q1079). Bring it into view and keep it there while that happens.
+  // message far above the screen. Bring it into view and keep it there while that happens.
   const said = useRef<HTMLParagraphElement>(null)
   useEffect(() => {
     const el = said.current

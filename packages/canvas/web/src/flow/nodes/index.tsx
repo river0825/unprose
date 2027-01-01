@@ -105,7 +105,7 @@ export function Shell({
       onPointerDown={(e) => {
         if (e.pointerType !== 'touch') return
         clearPress()
-        // a press on a button or a field in the card is that control's own, however long (Q1093)
+        // a press on a button or a field in the card is that control's own, however long
         if (onControl(e.target)) return
         const { clientX, clientY } = e
         press.current = setTimeout(() => edit.openMenu(item.id, clientX, clientY), 500)
